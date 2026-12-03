@@ -1658,10 +1658,33 @@ protected:
     bool Result = (FRequests->Count > 0);
     if (Result)
     {
-      // Try only: We cannot read from the socket here as we are already called
-      // from TSecureShell::HandleNetworkEvents as it would cause a recursion
-      // that would potentially make PuTTY code process the SSH packets in wrong order.
-      ReceivePacket(NULL, SSH_FXP_STATUS, -1, NULL, true);
+      try
+      {
+        // Try only: We cannot read from the socket here as we are already called
+        // from TSecureShell::HandleNetworkEvents as it would cause a recursion
+        // that would potentially make PuTTY code process the SSH packets in wrong order.
+        ReceivePacket(NULL, SSH_FXP_STATUS, -1, NULL, true);
+      }
+      catch (Exception & E)
+      {
+        // We are deep in PuTTY code, if we want to keep using the connection, we cannot throw here.
+        if (FFileSystem->FTerminal->Active)
+        {
+          if (FException.get() == nullptr)
+          {
+            FFileSystem->FTerminal->LogEvent(1, L"Non-fatal error while processing response, postponing until sending is finished...");
+            FException.reset(CloneException(&E));
+          }
+          else
+          {
+            FFileSystem->FTerminal->LogEvent(1, L"Non-fatal error while processing response, with another pending error already, ignoring...");
+          }
+        }
+        else
+        {
+          throw;
+        }
+      }
     }
     return Result;
   }
@@ -1674,6 +1697,11 @@ protected:
   virtual bool __fastcall SendRequest()
   {
     bool Result = TSFTPAsynchronousQueue::SendRequest();
+    if (FException.get() != nullptr)
+    {
+      std::unique_ptr<Exception> ExceptionOwner = std::move(FException);
+      RethrowException(ExceptionOwner.get());
+    }
     if (FRequests->Count >= FQueueMaxLen)
     {
       FFileSystem->FTerminal->LogEvent(1, L"Too many outstanding requests, waiting for responses...");
@@ -1703,6 +1731,7 @@ private:
   int FConvertParams;
   TEncryption * FEncryption;
   int FQueueMaxLen;
+  std::unique_ptr<Exception> FException;
 };
 //---------------------------------------------------------------------------
 class TSFTPLoadFilesPropertiesQueue : public TSFTPFixedLenQueue
