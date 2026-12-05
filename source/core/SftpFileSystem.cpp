@@ -1551,6 +1551,16 @@ public:
     return TSFTPAsynchronousQueue::Init();
   }
 
+  virtual void __fastcall Dispose(int ExpectedType)
+  {
+    if ((ExpectedType >= 0) && (FException.get() != nullptr))
+    {
+      std::unique_ptr<Exception> ExceptionOwner = std::move(FException);
+      RethrowException(ExceptionOwner.get());
+    }
+    TSFTPAsynchronousQueue::Dispose(ExpectedType);
+  }
+
   void __fastcall DisposeSafeWithErrorHandling()
   {
     DisposeSafe(SSH_FXP_STATUS);
