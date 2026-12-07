@@ -407,13 +407,13 @@ UnicodeString __fastcall LastSysErrorMessage()
   return SysErrorMessageForError(GetLastError());
 }
 //---------------------------------------------------------------------------
-__fastcall EOSExtException::EOSExtException(UnicodeString Msg) :
+EOSExtException::EOSExtException(const UnicodeString & Msg) :
   ExtException(Msg, LastSysErrorMessage())
 {
 }
 //---------------------------------------------------------------------------
-__fastcall EOSExtException::EOSExtException(UnicodeString Msg, int LastError) :
-  ExtException(Msg, SysErrorMessageForError(LastError))
+EOSExtException::EOSExtException(const UnicodeString & Msg, int LastError, const UnicodeString & HelpKeyword) :
+  ExtException(Msg, SysErrorMessageForError(LastError), HelpKeyword)
 {
 }
 //---------------------------------------------------------------------------

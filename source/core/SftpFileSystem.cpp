@@ -1551,6 +1551,15 @@ public:
     return TSFTPAsynchronousQueue::Init();
   }
 
+  virtual void __fastcall Dispose(int ExpectedType)
+  {
+    if (ExpectedType >= 0)
+    {
+      RethrowAnyException();
+    }
+    TSFTPAsynchronousQueue::Dispose(ExpectedType);
+  }
+
   void __fastcall DisposeSafeWithErrorHandling()
   {
     DisposeSafe(SSH_FXP_STATUS);
@@ -1694,14 +1703,19 @@ protected:
     return FEnd;
   }
 
-  virtual bool __fastcall SendRequest()
+  void RethrowAnyException()
   {
-    bool Result = TSFTPAsynchronousQueue::SendRequest();
     if (FException.get() != nullptr)
     {
       std::unique_ptr<Exception> ExceptionOwner = std::move(FException);
       RethrowException(ExceptionOwner.get());
     }
+  }
+
+  virtual bool __fastcall SendRequest()
+  {
+    bool Result = TSFTPAsynchronousQueue::SendRequest();
+    RethrowAnyException();
     if (FRequests->Count >= FQueueMaxLen)
     {
       FFileSystem->FTerminal->LogEvent(1, L"Too many outstanding requests, waiting for responses...");
