@@ -43,6 +43,8 @@ void __fastcall DoAboutDialog(TConfiguration * Configuration,
   {
     // This happens particularly on Wine that does not support some
     // functionality of embedded IE we need.
+    // Probably not needed anymore:
+    // https://bugs.winehq.org/show_bug.cgi?id=40446
     DoAboutDialog(Configuration, AllowLicense, Registration, false);
   }
 }
