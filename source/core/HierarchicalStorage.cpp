@@ -1814,7 +1814,12 @@ bool TIniFileStorage::Flush()
         // "access denied" errors upon implicit saves to existing file are ignored
         if (Explicit || !Exists || (Error != ERROR_ACCESS_DENIED))
         {
-          throw EOSExtException(FMTLOAD((Exists ? WRITE_ERROR : CREATE_FILE_ERROR), (Storage)));
+          UnicodeString HelpKeyword;
+          if (Error == ERROR_ACCESS_DENIED)
+          {
+            HelpKeyword = HELP_INI_ACCESS_DENIED;
+          }
+          throw EOSExtException(FMTLOAD((Exists ? WRITE_ERROR : CREATE_FILE_ERROR), (Storage)), Error, HelpKeyword);
         }
       }
       else

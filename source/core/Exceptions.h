@@ -142,9 +142,9 @@ public:
 class EOSExtException : public ExtException
 {
 public:
-  __fastcall EOSExtException();
-  __fastcall EOSExtException(UnicodeString Msg);
-  __fastcall EOSExtException(UnicodeString Msg, int LastError);
+  EOSExtException();
+  EOSExtException(const UnicodeString & Msg);
+  EOSExtException(const UnicodeString & Msg, int LastError, const UnicodeString & HelpKeyword = L"");
 };
 //---------------------------------------------------------------------------
 class ECRTExtException : public EOSExtException

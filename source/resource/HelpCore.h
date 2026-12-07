@@ -35,5 +35,6 @@
 #define HELP_SFTP_INITIALIZE_ERROR             "message_cannot_initialize_sftp_protocol"
 #define HELP_AUTH_TRANSL_KEY_REFUSED           "message_key_refused"
 #define HELP_FILE_ENCRYPTION                   "file_encryption"
+#define HELP_INI_ACCESS_DENIED                 "message_error_writing_ini"
 
 #endif // HelpCoreH
