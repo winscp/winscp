@@ -1553,10 +1553,9 @@ public:
 
   virtual void __fastcall Dispose(int ExpectedType)
   {
-    if ((ExpectedType >= 0) && (FException.get() != nullptr))
+    if (ExpectedType >= 0)
     {
-      std::unique_ptr<Exception> ExceptionOwner = std::move(FException);
-      RethrowException(ExceptionOwner.get());
+      RethrowAnyException();
     }
     TSFTPAsynchronousQueue::Dispose(ExpectedType);
   }
@@ -1704,14 +1703,19 @@ protected:
     return FEnd;
   }
 
-  virtual bool __fastcall SendRequest()
+  void RethrowAnyException()
   {
-    bool Result = TSFTPAsynchronousQueue::SendRequest();
     if (FException.get() != nullptr)
     {
       std::unique_ptr<Exception> ExceptionOwner = std::move(FException);
       RethrowException(ExceptionOwner.get());
     }
+  }
+
+  virtual bool __fastcall SendRequest()
+  {
+    bool Result = TSFTPAsynchronousQueue::SendRequest();
+    RethrowAnyException();
     if (FRequests->Count >= FQueueMaxLen)
     {
       FFileSystem->FTerminal->LogEvent(1, L"Too many outstanding requests, waiting for responses...");
