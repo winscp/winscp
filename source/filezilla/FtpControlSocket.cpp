@@ -5025,6 +5025,46 @@ void CFtpControlSocket::SetVerifyCertResult(int nResult, t_SslCertData *pData)
   m_LastRecvTime = Now();
 }
 
+int CFtpControlSocket::VerifyTransferCertificate(const t_SslCertData & TransferData)
+{
+  t_SslCertData ControlData;
+  const wchar_t * CertError = nullptr;
+  bool Result =
+    (m_pSslLayer != nullptr) &&
+    m_pSslLayer->GetPeerCertificateData(ControlData, CertError) &&
+    (ControlData.certificateLen == TransferData.certificateLen) &&
+    (memcmp(ControlData.certificate, TransferData.certificate, TransferData.certificateLen) == 0);
+  return Result ? 1 : 0;
+}
+
+void CFtpControlSocket::ShowSslFailureStatus(int Failure)
+{
+  UINT nID = 0;
+  switch (Failure)
+  {
+  case SSL_FAILURE_UNKNOWN:
+    nID = IDS_ERRORMSG_UNKNOWNSSLERROR;
+    break;
+  case SSL_FAILURE_ESTABLISH:
+    nID = IDS_ERRORMSG_CANTESTABLISHSSLCONNECTION;
+    break;
+  case SSL_FAILURE_INITSSL:
+    nID = IDS_ERRORMSG_CANTINITSSL;
+    break;
+  case SSL_FAILURE_VERIFYCERT:
+    nID = IDS_ERRORMSG_SSLCERTIFICATEERROR;
+    break;
+  case SSL_FAILURE_CERTREJECTED:
+    nID = IDS_ERRORMSG_CERTREJECTED;
+    break;
+  }
+
+  if (nID != 0)
+  {
+    ShowStatus(nID, FZ_LOG_ERROR);
+  }
+}
+
 void CFtpControlSocket::OnTimer()
 {
   CheckForTimeout();
@@ -5262,28 +5302,17 @@ int CFtpControlSocket::OnLayerCallback(std::list<t_callbackMsg>& callbacks)
           }
           break;
         case SSL_FAILURE:
-          switch (iter->nParam2)
           {
-          case SSL_FAILURE_UNKNOWN:
             // CTransferSocket has a special treatment of SSL_FAILURE_UNKNOWN,
             // as an indication of a re-key failure.
-            ShowStatus(IDS_ERRORMSG_UNKNOWNSSLERROR, FZ_LOG_ERROR);
-            break;
-          case SSL_FAILURE_ESTABLISH:
-            ShowStatus(IDS_ERRORMSG_CANTESTABLISHSSLCONNECTION, FZ_LOG_ERROR);
-            break;
-          case SSL_FAILURE_INITSSL:
-            ShowStatus(IDS_ERRORMSG_CANTINITSSL, FZ_LOG_ERROR);
-            break;
-          case SSL_FAILURE_VERIFYCERT:
-            ShowStatus(IDS_ERRORMSG_SSLCERTIFICATEERROR, FZ_LOG_ERROR);
-            break;
-          case SSL_FAILURE_CERTREJECTED:
-            ShowStatus(IDS_ERRORMSG_CERTREJECTED, FZ_LOG_ERROR);
-            m_bDidRejectCertificate = TRUE;
-            break;
+            int Failure = iter->nParam2;
+            ShowSslFailureStatus(Failure);
+            if (Failure == SSL_FAILURE_CERTREJECTED)
+            {
+              m_bDidRejectCertificate = TRUE;
+            }
+            TriggerEvent(FD_CLOSE);
           }
-          TriggerEvent(FD_CLOSE);
           break;
         case SSL_VERIFY_CERT:
           t_SslCertData *pData = new t_SslCertData;

@@ -119,6 +119,8 @@ protected:
   virtual int OnLayerCallback(std::list<t_callbackMsg> & callbacks);
   void SetFileExistsAction(int nAction, COverwriteRequestData * pData);
   void SetVerifyCertResult(int nResult, t_SslCertData * pData);
+  int VerifyTransferCertificate(const t_SslCertData & TransferData);
+  void ShowSslFailureStatus(int Failure);
   void ResetOperation(int nSuccessful = -1);
   void ResetTransferSocket(int Error);
   int OpenTransferFile(CFileTransferData * pData);
