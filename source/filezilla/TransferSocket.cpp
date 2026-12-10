@@ -784,19 +784,12 @@ int CTransferSocket::OnLayerCallback(std::list<t_callbackMsg>& callbacks)
         case SSL_FAILURE:
           {
             int Mode = CSMODE_TRANSFERERROR;
-            switch (iter->nParam2)
+            int Failure = iter->nParam2;
+            m_pOwner->ShowSslFailureStatus(Failure);
+            if (Failure == SSL_FAILURE_UNKNOWN)
             {
-            case SSL_FAILURE_UNKNOWN:
-              m_pOwner->ShowStatus(IDS_ERRORMSG_UNKNOWNSSLERROR, FZ_LOG_ERROR);
               // This may indicate re-key failure, make sure we retry
               Mode |= CSMODE_TRANSFERTIMEOUT;
-              break;
-            case SSL_FAILURE_ESTABLISH:
-              m_pOwner->ShowStatus(IDS_ERRORMSG_CANTESTABLISHSSLCONNECTION, FZ_LOG_ERROR);
-              break;
-            case SSL_FAILURE_INITSSL:
-              m_pOwner->ShowStatus(IDS_ERRORMSG_CANTINITSSL, FZ_LOG_ERROR);
-              break;
             }
             CloseAndEnsureSendClose(Mode);
           }
@@ -805,7 +798,10 @@ int CTransferSocket::OnLayerCallback(std::list<t_callbackMsg>& callbacks)
           t_SslCertData data;
           const wchar_t * CertError = NULL;
           if (m_pSslLayer->GetPeerCertificateData(data, CertError))
-            m_pSslLayer->SetNotifyReply(data.priv_data, SSL_VERIFY_CERT, 1);
+          {
+            int RequestResult = m_pOwner->VerifyTransferCertificate(data);
+            m_pSslLayer->SetNotifyReply(data.priv_data, SSL_VERIFY_CERT, RequestResult);
+          }
           else
           {
             CString str;
