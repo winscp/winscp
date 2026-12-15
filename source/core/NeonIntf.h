@@ -28,6 +28,8 @@ struct TNeonCertificateData
   int Failures;
 };
 //---------------------------------------------------------------------------
+typedef std::vector<AnsiString> TNeonCertificateChain;
+//---------------------------------------------------------------------------
 struct TNeonUri : public ne_uri
 {
   TNeonUri();
@@ -52,7 +54,10 @@ void InitNeonTls(
   ne_session * Session, TNeonTlsInit OnNeonTlsInit, ne_ssl_verify_fn VerifyCallback, void * VerifyContext,
   TTerminal * Terminal);
 AnsiString NeonExportCertificate(const ne_ssl_certificate * Certificate);
-bool NeonWindowsValidateCertificate(int & Failures, const AnsiString & AsciiCert, UnicodeString & Error);
+void NeonExportAdditionalCertificates(const ne_ssl_certificate * Certificate, TNeonCertificateChain & Chain);
+bool NeonWindowsValidateCertificate(
+  int & Failures, const AnsiString & AsciiCert, const TNeonCertificateChain & AdditionalAsciiCerts,
+  UnicodeString & Error);
 bool NeonWindowsValidateCertificateWithMessage(TNeonCertificateData & Data, UnicodeString & Message);
 UnicodeString NeonCertificateFailuresErrorStr(int Failures, const UnicodeString & HostName);
 void UpdateNeonDebugMask();

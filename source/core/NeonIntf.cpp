@@ -307,23 +307,57 @@ AnsiString NeonExportCertificate(const ne_ssl_certificate * Certificate)
   return Result;
 }
 //---------------------------------------------------------------------------
-bool NeonWindowsValidateCertificate(int & Failures, const AnsiString & AsciiCert, UnicodeString & Error)
+void NeonExportAdditionalCertificates(const ne_ssl_certificate * Certificate, TNeonCertificateChain & Chain)
+{
+  Chain.clear();
+  const ne_ssl_certificate * Issuer = ne_ssl_cert_signedby(Certificate);
+  while (Issuer != NULL)
+  {
+    Chain.push_back(NeonExportCertificate(Issuer));
+    Issuer = ne_ssl_cert_signedby(Issuer);
+  }
+}
+//---------------------------------------------------------------------------
+static RawByteString NeonDecodeCertificate(const AnsiString & AsciiCert)
+{
+  RawByteString Result;
+  unsigned char * Certificate;
+  size_t CertificateLen = ne_unbase64(AsciiCert.c_str(), &Certificate);
+  if (CertificateLen > 0)
+  {
+    Result = RawByteString(reinterpret_cast<const char *>(Certificate), SizeToIntChecked(CertificateLen));
+    ne_free(Certificate);
+  }
+  return Result;
+}
+//---------------------------------------------------------------------------
+bool NeonWindowsValidateCertificate(
+  int & Failures, const AnsiString & AsciiCert, const TNeonCertificateChain & AdditionalAsciiCerts,
+  UnicodeString & Error)
 {
   bool Result = false;
   // We can accept only unknown certificate authority.
   if (FLAGSET(Failures, NE_SSL_UNTRUSTED))
   {
-    unsigned char * Certificate;
-    size_t CertificateLen = ne_unbase64(AsciiCert.c_str(), &Certificate);
+    RawByteString Certificate = NeonDecodeCertificate(AsciiCert);
 
-    if (CertificateLen > 0)
+    if (!Certificate.IsEmpty())
     {
-      if (WindowsValidateCertificate(Certificate, CertificateLen, Error))
+      TCertificateChain AdditionalCertificates;
+      for (size_t Index = 0; Index < AdditionalAsciiCerts.size(); Index++)
+      {
+        RawByteString AdditionalCertificate = NeonDecodeCertificate(AdditionalAsciiCerts[Index]);
+        if (!AdditionalCertificate.IsEmpty())
+        {
+          AdditionalCertificates.push_back(AdditionalCertificate);
+        }
+      }
+
+      if (WindowsValidateCertificate(Certificate, AdditionalCertificates, Error))
       {
         Failures &= ~NE_SSL_UNTRUSTED;
         Result = true;
       }
-      ne_free(Certificate);
     }
   }
   return Result;
@@ -333,7 +367,7 @@ bool NeonWindowsValidateCertificateWithMessage(TNeonCertificateData & Data, Unic
 {
   bool Result;
   UnicodeString WindowsCertificateError;
-  if (NeonWindowsValidateCertificate(Data.Failures, Data.AsciiCert, WindowsCertificateError))
+  if (NeonWindowsValidateCertificate(Data.Failures, Data.AsciiCert, TNeonCertificateChain(), WindowsCertificateError))
   {
     Message = L"Certificate verified against Windows certificate store";
     // There can be also other flags, not just the NE_SSL_UNTRUSTED.

@@ -237,13 +237,19 @@ enum { hcvNoWindows = 0x01, hcvNoKnown = 0x02 };
 int THttp::NeonServerSSLCallbackImpl(int Failures, const ne_ssl_certificate * ACertificate)
 {
   AnsiString AsciiCert = NeonExportCertificate(ACertificate);
+  TNeonCertificateChain AdditionalAsciiCerts;
+  NeonExportAdditionalCertificates(ACertificate, AdditionalAsciiCerts);
 
   UnicodeString WindowsCertificateError;
   if ((Failures != 0) && FLAGCLEAR(Configuration->HttpsCertificateValidation, hcvNoWindows))
   {
     AppLogFmt(L"TLS failure: %s (%d)", (NeonCertificateFailuresErrorStr(Failures, FHostName), Failures));
-    AppLogFmt(L"Hostname: %s, Certificate: %s", (FHostName, AsciiCert, AsciiCert));
-    if (NeonWindowsValidateCertificate(Failures, AsciiCert, WindowsCertificateError))
+    AppLogFmt(L"Hostname: %s, Certificate: %s", (FHostName, AsciiCert));
+    for (size_t Index = 0; Index < AdditionalAsciiCerts.size(); Index++)
+    {
+      AppLogFmt(L"Additional certificate: %s", (AdditionalAsciiCerts[Index]));
+    }
+    if (NeonWindowsValidateCertificate(Failures, AsciiCert, AdditionalAsciiCerts, WindowsCertificateError))
     {
       AppLogFmt(L"Certificate trusted by Windows certificate store (%d)", (Failures));
     }
@@ -256,22 +262,7 @@ int THttp::NeonServerSSLCallbackImpl(int Failures, const ne_ssl_certificate * AC
   if ((Failures != 0) && FLAGSET(Failures, NE_SSL_UNTRUSTED) && FLAGCLEAR(Configuration->HttpsCertificateValidation, hcvNoKnown) &&
       !Certificate.IsEmpty())
   {
-    const ne_ssl_certificate * RootCertificate = ACertificate;
-    do
-    {
-      const ne_ssl_certificate * Issuer = ne_ssl_cert_signedby(RootCertificate);
-      if (Issuer != NULL)
-      {
-        RootCertificate = Issuer;
-      }
-      else
-      {
-        break;
-      }
-    }
-    while (true);
-
-    UnicodeString RootCert = UnicodeString(NeonExportCertificate(RootCertificate));
+    UnicodeString RootCert = UnicodeString(AdditionalAsciiCerts.empty() ? AsciiCert : AdditionalAsciiCerts.back());
     AppLogFmt(L"Root certificate: %s", (RootCert));
     if (RootCert == Certificate)
     {

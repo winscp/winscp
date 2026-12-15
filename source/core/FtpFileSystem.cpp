@@ -4249,7 +4249,8 @@ bool __fastcall TFTPFileSystem::HandleAsynchRequestVerifyCertificate(
       if (!VerificationResult && TryWindowsSystemCertificateStore)
       {
         UnicodeString WindowsCertificateError;
-        if (WindowsValidateCertificate(Data.Certificate, Data.CertificateLen, WindowsCertificateError))
+        RawByteString Certificate(reinterpret_cast<const char *>(Data.Certificate), SizeToIntChecked(Data.CertificateLen));
+        if (WindowsValidateCertificate(Certificate, TCertificateChain(), WindowsCertificateError))
         {
           FTerminal->LogEvent(L"Certificate verified against Windows certificate store");
           VerificationResult = true;

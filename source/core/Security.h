@@ -2,6 +2,8 @@
 #ifndef SecurityH
 #define SecurityH
 //---------------------------------------------------------------------------
+#include <vector>
+//---------------------------------------------------------------------------
 #define PWALG_SIMPLE 1
 #define PWALG_SIMPLE_MAGIC 0xA3
 #define PWALG_SIMPLE_MAXLEN 50
@@ -11,6 +13,8 @@ UnicodeString DecryptPassword(RawByteString Password, UnicodeString Key, Integer
 RawByteString SetExternalEncryptedPassword(RawByteString Password);
 bool GetExternalEncryptedPassword(RawByteString Encrypted, RawByteString & Password);
 //---------------------------------------------------------------------------
-bool WindowsValidateCertificate(const unsigned char * Certificate, size_t Len, UnicodeString & Error);
+typedef std::vector<RawByteString> TCertificateChain;
+bool WindowsValidateCertificate(
+  const RawByteString & Certificate, const TCertificateChain & AdditionalCertificates, UnicodeString & Error);
 //---------------------------------------------------------------------------
 #endif

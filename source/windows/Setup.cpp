@@ -917,7 +917,8 @@ static bool __fastcall DoQueryUpdates(TUpdatesConfiguration & Updates, bool Coll
   THttp * CheckForUpdatesHTTP = CreateHttp(Updates);
   try
   {
-    UnicodeString URL = ProgramUrl(LoadStr(UPDATES_URL));
+    UnicodeString URL = LoadStr(UPDATES_URL);
+    URL = ProgramUrl(URL);
     URL = WantBetaUrl(URL, false);
     URL += L"&dotnet=" + Updates.DotNetVersion;
     URL += L"&console=" + Updates.ConsoleVersion;

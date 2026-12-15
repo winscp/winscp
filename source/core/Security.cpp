@@ -138,14 +138,16 @@ bool GetExternalEncryptedPassword(RawByteString Encrypted, RawByteString & Passw
   return Result;
 }
 //---------------------------------------------------------------------------
-bool WindowsValidateCertificate(const unsigned char * Certificate, size_t Len, UnicodeString & Error)
+bool WindowsValidateCertificate(
+  const RawByteString & Certificate, const TCertificateChain & AdditionalCertificates, UnicodeString & Error)
 {
   bool Result = false;
 
   // Parse the certificate into a context.
   const CERT_CONTEXT * CertContext =
     CertCreateCertificateContext(
-      X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, Certificate, SizeToIntChecked(Len));
+      X509_ASN_ENCODING | PKCS_7_ASN_ENCODING,
+      reinterpret_cast<const unsigned char *>(Certificate.c_str()), Certificate.Length());
 
   if (CertContext == NULL)
   {
@@ -190,42 +192,80 @@ bool WindowsValidateCertificate(const unsigned char * Certificate, size_t Len, U
     }
     else
     {
-      const CERT_CHAIN_CONTEXT * ChainContext = NULL;
-      if (!CertGetCertificateChain(ChainEngine, CertContext, NULL, NULL, &ChainPara,
-            CERT_CHAIN_CACHE_END_CERT |
-            CERT_CHAIN_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT,
-            NULL, &ChainContext))
+      HCERTSTORE AdditionalStore = NULL;
+      bool AdditionalStoreResult = true;
+      if (!AdditionalCertificates.empty())
       {
-        Error = L"Cannot get certificate chain";
-      }
-      else
-      {
-        CERT_CHAIN_POLICY_PARA PolicyPara;
-
-        PolicyPara.cbSize = sizeof(PolicyPara);
-        PolicyPara.dwFlags = 0;
-        PolicyPara.pvExtraPolicyPara = NULL;
-
-        CERT_CHAIN_POLICY_STATUS PolicyStatus;
-        PolicyStatus.cbSize = sizeof(PolicyStatus);
-
-        if (!CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_SSL, ChainContext, &PolicyPara, &PolicyStatus))
+        AdditionalStore = CertOpenStore(CERT_STORE_PROV_MEMORY, 0, 0, CERT_STORE_CREATE_NEW_FLAG, NULL);
+        if (AdditionalStore == NULL)
         {
-          Error = L"Cannot verify certificate chain policy";
+          Error = L"Cannot create additional certificate store";
+          AdditionalStoreResult = false;
         }
         else
         {
-          int PolicyError = PolicyStatus.dwError;
-          // Windows thinks the certificate is valid.
-          Result = (PolicyError == S_OK);
-          if (!Result)
+          for (size_t Index = 0; Index < AdditionalCertificates.size(); Index++)
           {
-            UnicodeString ErrorStr = SysErrorMessage(PolicyError);
-            Error = FORMAT(L"Error: %x (%s), Chain index: %d, Element index: %d", (PolicyError, ErrorStr, PolicyStatus.lChainIndex, PolicyStatus.lElementIndex));
+            const RawByteString & AdditionalCertificate = AdditionalCertificates[Index];
+            bool Added =
+              CertAddEncodedCertificateToStore(
+                AdditionalStore, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING,
+                reinterpret_cast<const unsigned char *>(AdditionalCertificate.c_str()), AdditionalCertificate.Length(),
+                CERT_STORE_ADD_USE_EXISTING, NULL);
+            if (!Added)
+            {
+              Error = L"Cannot add additional certificate store";
+              AdditionalStoreResult = false;
+              break;
+            }
           }
         }
+      }
 
-        CertFreeCertificateChain(ChainContext);
+      if (AdditionalStoreResult)
+      {
+        const CERT_CHAIN_CONTEXT * ChainContext = NULL;
+        if (!CertGetCertificateChain(ChainEngine, CertContext, NULL, AdditionalStore, &ChainPara,
+              CERT_CHAIN_CACHE_END_CERT |
+              CERT_CHAIN_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT,
+              NULL, &ChainContext))
+        {
+          Error = L"Cannot get certificate chain";
+        }
+        else
+        {
+          CERT_CHAIN_POLICY_PARA PolicyPara;
+
+          PolicyPara.cbSize = sizeof(PolicyPara);
+          PolicyPara.dwFlags = 0;
+          PolicyPara.pvExtraPolicyPara = NULL;
+
+          CERT_CHAIN_POLICY_STATUS PolicyStatus;
+          PolicyStatus.cbSize = sizeof(PolicyStatus);
+
+          if (!CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_SSL, ChainContext, &PolicyPara, &PolicyStatus))
+          {
+            Error = L"Cannot verify certificate chain policy";
+          }
+          else
+          {
+            int PolicyError = PolicyStatus.dwError;
+            // Windows thinks the certificate is valid.
+            Result = (PolicyError == S_OK);
+            if (!Result)
+            {
+              UnicodeString ErrorStr = SysErrorMessage(PolicyError);
+              Error = FORMAT(L"Error: %x (%s), Chain index: %d, Element index: %d", (PolicyError, ErrorStr, PolicyStatus.lChainIndex, PolicyStatus.lElementIndex));
+            }
+          }
+
+          CertFreeCertificateChain(ChainContext);
+        }
+      }
+
+      if (AdditionalStore != NULL)
+      {
+        CertCloseStore(AdditionalStore, 0);
       }
       CertFreeCertificateChainEngine(ChainEngine);
     }
