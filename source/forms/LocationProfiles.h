@@ -158,9 +158,8 @@ private:
   void __fastcall RenameBookmark(TObject * Sender);
   void __fastcall RemoveBookmark(TObject * Sender);
   TTabSheet * GetProfilesSheet();
-  void __fastcall LoadBookmarks(
-    TTreeView * ProfilesView, TStringList * Folders, TBookmarkList * BookmarkList,
-    TBookmarkList * Source);
+  void LoadBookmarks(
+    TTreeView * ProfilesView, TStringList * Folders, TBookmarkList * BookmarkList, const TBookmarkList * Source);
   bool __fastcall ProfileMatch(TTreeNode * Node);
   UnicodeString __fastcall BookmarkText(TBookmark * Bookmark);
 

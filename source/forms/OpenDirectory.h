@@ -107,8 +107,7 @@ private:
   void __fastcall SetDirectories(TStrings * value);
   TStrings * __fastcall GetDirectories();
   void __fastcall SetMode(TOpenDirectoryMode value);
-  void __fastcall LoadBookmarks(TListBox * ListBox,
-    TBookmarkList * BookmarkList, TBookmarkList * Source);
+  void LoadBookmarks(TListBox * ListBox, TBookmarkList * BookmarkList, const TBookmarkList * Source);
   TListBox * GetBookmarksList(TObject * Sender);
   TBookmarkList * GetBookmarkList(TObject * Sender);
   TListBoxScrollOnDragOver * GetScrollOnDragOver(TObject * Sender);
@@ -119,8 +118,8 @@ private:
     TButton * UpBookmarkButton, TButton * DownBookmarkButton,
     TListBox * BookmarksList, bool ListBoxUpdate);
   void __fastcall BookmarkSelected(TObject * Sender);
-  UnicodeString __fastcall BookmarkDirectory(TBookmark * Bookmark);
-  UnicodeString __fastcall BookmarkText(TBookmark * Bookmark);
+  UnicodeString BookmarkDirectory(const TBookmark * Bookmark);
+  UnicodeString BookmarkText(const TBookmark * Bookmark);
   inline TBookmark * __fastcall GetBookmark(TListBox * BookmarksList, int Index);
 
   INTERFACE_HOOK

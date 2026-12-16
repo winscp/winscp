@@ -14,23 +14,19 @@ public:
   __fastcall TBookmarks();
   virtual __fastcall ~TBookmarks();
 
-  void __fastcall Load(THierarchicalStorage * Storage);
+  void Load(THierarchicalStorage * Storage, const UnicodeString & Key);
   void __fastcall Save(THierarchicalStorage * Storage, bool All);
   void __fastcall ModifyAll(bool Modify);
   void __fastcall Clear();
 
   __property TBookmarkList * Bookmarks[UnicodeString Index] = { read = GetBookmarks, write = SetBookmarks };
-  __property TBookmarkList * SharedBookmarks = { read = GetSharedBookmarks, write = SetSharedBookmarks };
 
 private:
   TStringList * FBookmarkLists;
-  UnicodeString FSharedKey;
   static UnicodeString Keys[];
 
   TBookmarkList * __fastcall GetBookmarks(UnicodeString Index);
-  void __fastcall SetBookmarks(UnicodeString Index, TBookmarkList * value);
-  TBookmarkList * __fastcall GetSharedBookmarks();
-  void __fastcall SetSharedBookmarks(TBookmarkList * value);
+  void SetBookmarks(const UnicodeString & Index, const TBookmarkList * value);
   void __fastcall LoadLevel(THierarchicalStorage * Storage, const UnicodeString Key,
     int Index, TBookmarkList * BookmarkList);
 };
@@ -52,11 +48,11 @@ public:
   void __fastcall MoveTo(TBookmark * ToBookmark, TBookmark * Bookmark, bool Before);
   void __fastcall Delete(TBookmark * Bookmark);
   TBookmark * __fastcall FindByName(const UnicodeString Node, const UnicodeString Name);
-  TBookmark * __fastcall FindByShortCut(TShortCut ShortCut);
+  TBookmark * FindByShortCut(TShortCut ShortCut) const;
   virtual void __fastcall Assign(TPersistent * Source);
   void __fastcall LoadOptions(THierarchicalStorage * Storage);
   void __fastcall SaveOptions(THierarchicalStorage * Storage);
-  void __fastcall ShortCuts(TShortCuts & ShortCuts);
+  void ShortCuts(TShortCuts & ShortCuts) const;
 
   __property int Count = { read = GetCount };
   __property TBookmark * Bookmarks[int Index] = { read = GetBookmarks };
@@ -73,8 +69,8 @@ private:
   TStringList * FOpenedNodes;
   bool FModified;
 
-  int __fastcall GetCount();
-  TBookmark * __fastcall GetBookmarks(int Index);
+  int GetCount() const;
+  TBookmark * GetBookmarks(int Index) const;
   bool __fastcall GetNodeOpened(UnicodeString Index);
   void __fastcall SetNodeOpened(UnicodeString Index, bool value);
 };
@@ -87,7 +83,7 @@ public:
 
   virtual void __fastcall Assign(TPersistent * Source);
 
-  UnicodeString __fastcall GetSideDirectory(TOperationSide Side);
+  UnicodeString GetSideDirectory(TOperationSide Side) const;
 
   __property UnicodeString Name = { read = FName, write = SetName };
   __property UnicodeString Local = { read = FLocal, write = SetLocal };

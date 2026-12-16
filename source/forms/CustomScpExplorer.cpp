@@ -5052,9 +5052,10 @@ void __fastcall TCustomScpExplorerForm::KeyDown(Word & Key, Classes::TShiftState
         CheckCustomCommandShortCut(WinConfiguration->CustomCommandList, Key, Shift, CustomShortCut);
         CheckCustomCommandShortCut(WinConfiguration->ExtensionList, Key, Shift, CustomShortCut);
 
-        if (WinConfiguration->SharedBookmarks != NULL)
+        const TBookmarkList * SharedBookmarks = WinConfiguration->GetSharedBookmarks();
+        if (SharedBookmarks != nullptr)
         {
-          TBookmark * Bookmark = WinConfiguration->SharedBookmarks->FindByShortCut(CustomShortCut);
+          TBookmark * Bookmark = SharedBookmarks->FindByShortCut(CustomShortCut);
           if ((Bookmark != NULL) &&
               OpenBookmark(FCurrentSide, Bookmark))
           {
@@ -11477,8 +11478,8 @@ void __fastcall TCustomScpExplorerForm::RemoteBookmarkClick(TObject * Sender)
   DoBookmarkClick(osRemote, Sender);
 }
 //---------------------------------------------------------------------------
-void __fastcall TCustomScpExplorerForm::CreateOpenDirMenuList(
-  TTBCustomItem * Menu, TOperationSide Side, TBookmarkList * BookmarkList)
+void TCustomScpExplorerForm::CreateOpenDirMenuList(
+  TTBCustomItem * Menu, TOperationSide Side, const TBookmarkList * BookmarkList)
 {
   if (BookmarkList != NULL)
   {
@@ -11590,10 +11591,10 @@ void __fastcall TCustomScpExplorerForm::CreateOpenDirMenu(TTBCustomItem * Menu, 
 
   if (Terminal != NULL)
   {
-    CreateOpenDirMenuList(Menu, Side, WinConfiguration->Bookmarks[Terminal->SessionData->SessionKey]);
+    CreateOpenDirMenuList(Menu, Side, WinConfiguration->LoadBookmarks(Terminal->SessionData->SessionKey));
   }
 
-  CreateOpenDirMenuList(Menu, Side, WinConfiguration->SharedBookmarks);
+  CreateOpenDirMenuList(Menu, Side, WinConfiguration->LoadSharedBookmarks());
 
   Item.reset(new TTBXItem(Owner));
   Item->Action = (Side == osLocal) ? NonVisualDataModule->LocalAddBookmarkAction2 : NonVisualDataModule->RemoteAddBookmarkAction2;

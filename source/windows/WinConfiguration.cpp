@@ -29,6 +29,7 @@ const UnicodeString ScpCommanderLocalPanelDirViewParamsDefault =
 UnicodeString QueueViewLayoutDefault;
 UnicodeString ScpCommanderWindowParamsDefault;
 UnicodeString ScpExplorerWindowParamsDefault;
+static UnicodeString BookmarksKey(L"Bookmarks");
 //---------------------------------------------------------------------------
 static const wchar_t FileColorDataSeparator = L':';
 TFileColorData::TFileColorData() :
@@ -474,6 +475,7 @@ __fastcall TWinConfiguration::TWinConfiguration(): TCustomWinConfiguration()
 {
   FInvalidDefaultTranslationMessage = L"";
   FDDExtInstalled = -1;
+  FSharedBookmarksKey = TNamedObjectList::HiddenPrefix + L"shared";
   FBookmarks = new TBookmarks();
   FCustomCommandList = new TCustomCommandList();
   FExtensionList = new TCustomCommandList();
@@ -1268,6 +1270,16 @@ THierarchicalStorage * TWinConfiguration::CreateScpStorage(bool & SessionList)
     KEY(String,  FMasterPasswordVerifier); \
   );
 //---------------------------------------------------------------------------
+void TWinConfiguration::DoSaveBookmarks(THierarchicalStorage * Storage, bool All)
+{
+  if (Storage->OpenSubKey(BookmarksKey, true))
+  {
+    FBookmarks->Save(Storage, All);
+
+    Storage->CloseSubKey();
+  }
+}
+//---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::SaveData(THierarchicalStorage * Storage, bool All)
 {
   TCustomWinConfiguration::SaveData(Storage, All);
@@ -1277,12 +1289,8 @@ void __fastcall TWinConfiguration::SaveData(THierarchicalStorage * Storage, bool
   REGCONFIG(true);
   #undef KEYEX
 
-  if (Storage->OpenSubKey(L"Bookmarks", true))
-  {
-    FBookmarks->Save(Storage, All);
+  DoSaveBookmarks(Storage, All);
 
-    Storage->CloseSubKey();
-  }
   if ((All && !FCustomCommandsDefaults) || FCustomCommandList->Modified)
   {
     FCustomCommandList->Save(Storage);
@@ -1607,6 +1615,15 @@ static UnicodeString KeyName(THierarchicalStorage * Storage, const UnicodeString
   return Result;
 }
 //---------------------------------------------------------------------------
+void TWinConfiguration::DoLoadBookmarks(THierarchicalStorage * Storage, const UnicodeString & Key)
+{
+  if (Storage->OpenSubKey(BookmarksKey, false))
+  {
+    FBookmarks->Load(Storage, Key);
+    Storage->CloseSubKey();
+  }
+}
+//---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::LoadData(THierarchicalStorage * Storage)
 {
   TCustomWinConfiguration::LoadData(Storage);
@@ -1621,11 +1638,7 @@ void __fastcall TWinConfiguration::LoadData(THierarchicalStorage * Storage)
   // to reflect changes to PanelFont
   UpdateIconFont();
 
-  if (Storage->OpenSubKey(L"Bookmarks", false))
-  {
-    FBookmarks->Load(Storage);
-    Storage->CloseSubKey();
-  }
+  DoLoadBookmarks(Storage, EmptyStr);
 
   if (Storage->KeyExists(L"CustomCommands") ||
       Storage->ReadBool(L"CustomCommandsNone", false))
@@ -2556,27 +2569,55 @@ void __fastcall TWinConfiguration::CustomCommandShortCuts(TShortCuts & ShortCuts
   ExtensionList->ShortCuts(ShortCuts);
 }
 //---------------------------------------------------------------------------
-void __fastcall TWinConfiguration::SetBookmarks(UnicodeString Key,
-  TBookmarkList * value)
+void TWinConfiguration::BookmarksChanged()
+{
+  Changed();
+
+  std::unique_ptr<THierarchicalStorage> Storage(Configuration->CreateConfigStorage());
+  Storage->AccessMode = smReadWrite;
+  if (Storage->OpenSubKey(ConfigurationSubKey, true))
+  {
+    // This saves all modified bookmark lists, but as we are saving after every change,
+    // it will actually only save the one most recently modified list.
+    DoSaveBookmarks(Storage.get(), false);
+  }
+  Storage->Flush();
+}
+//---------------------------------------------------------------------------
+void TWinConfiguration::SaveBookmarks(const UnicodeString & Key, const TBookmarkList * value)
 {
   FBookmarks->Bookmarks[Key] = value;
-  Changed();
+  BookmarksChanged();
 }
 //---------------------------------------------------------------------------
-TBookmarkList * __fastcall TWinConfiguration::GetBookmarks(UnicodeString Key)
+const TBookmarkList * TWinConfiguration::LoadBookmarks(const UnicodeString & Key)
 {
-  return FBookmarks->Bookmarks[Key];
+  std::unique_ptr<THierarchicalStorage> Storage(Configuration->CreateConfigStorage());
+  TBookmarkList * Bookmarks = FBookmarks->Bookmarks[Key];
+  if (Bookmarks != nullptr)
+  {
+    Bookmarks->Clear();
+  }
+  if (Storage->OpenSubKey(ConfigurationSubKey, false))
+  {
+    DoLoadBookmarks(Storage.get(), Key);
+  }
+  return Bookmarks;
 }
 //---------------------------------------------------------------------------
-void __fastcall TWinConfiguration::SetSharedBookmarks(TBookmarkList * value)
+void TWinConfiguration::SaveSharedBookmarks(const TBookmarkList * value)
 {
-  FBookmarks->SharedBookmarks = value;
-  Changed();
+  SaveBookmarks(FSharedBookmarksKey, value);
 }
 //---------------------------------------------------------------------------
-TBookmarkList * __fastcall TWinConfiguration::GetSharedBookmarks()
+const TBookmarkList * TWinConfiguration::LoadSharedBookmarks()
 {
-  return FBookmarks->SharedBookmarks;
+  return LoadBookmarks(FSharedBookmarksKey);
+}
+//---------------------------------------------------------------------------
+const TBookmarkList * TWinConfiguration::GetSharedBookmarks()
+{
+  return FBookmarks->Bookmarks[FSharedBookmarksKey];
 }
 //---------------------------------------------------------------------------
 UnicodeString __fastcall TWinConfiguration::GetDefaultKeyFile()

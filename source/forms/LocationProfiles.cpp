@@ -342,13 +342,12 @@ void __fastcall TLocationProfilesDialog::UpdateControls()
     UpSharedBookmarkButton, DownSharedBookmarkButton);
 }
 //---------------------------------------------------------------------------
-void __fastcall TLocationProfilesDialog::LoadBookmarks(
-  TTreeView * ProfilesView, TStringList * Folders, TBookmarkList * BookmarkList,
-  TBookmarkList * Source)
+void TLocationProfilesDialog::LoadBookmarks(
+  TTreeView * ProfilesView, TStringList * Folders, TBookmarkList * BookmarkList, const TBookmarkList * Source)
 {
   if (Source != NULL)
   {
-    BookmarkList->Assign(Source);
+    BookmarkList->Assign(const_cast<TBookmarkList *>(Source));
   }
   else
   {
@@ -406,8 +405,8 @@ bool __fastcall TLocationProfilesDialog::Execute()
   Result = (ShowModal() == DefaultResult(this));
   if (Terminal)
   {
-    WinConfiguration->Bookmarks[FSessionKey] = FSessionBookmarkList;
-    WinConfiguration->SharedBookmarks = FSharedBookmarkList;
+    WinConfiguration->SaveBookmarks(FSessionKey, FSessionBookmarkList);
+    WinConfiguration->SaveSharedBookmarks(FSharedBookmarkList);
     WinConfiguration->UseSharedBookmarks = (PageControl->ActivePage == SharedProfilesSheet);
   }
   if (Result)
@@ -773,8 +772,8 @@ void __fastcall TLocationProfilesDialog::FormShow(TObject * /*Sender*/)
     // Has to load this only now (not in Execute before ShowModal),
     // when the trees are finally (re)created,
     // otherwise the references in *Folders would be invalid already
-    LoadBookmarks(SessionProfilesView, FSessionFolders, FSessionBookmarkList, WinConfiguration->Bookmarks[FSessionKey]);
-    LoadBookmarks(SharedProfilesView, FSharedFolders, FSharedBookmarkList, WinConfiguration->SharedBookmarks);
+    LoadBookmarks(SessionProfilesView, FSessionFolders, FSessionBookmarkList, WinConfiguration->LoadBookmarks(FSessionKey));
+    LoadBookmarks(SharedProfilesView, FSharedFolders, FSharedBookmarkList, WinConfiguration->LoadSharedBookmarks());
     #ifdef _DEBUG
     FSessionProfilesViewHandle = SessionProfilesView->Handle;
     FSharedProfilesViewHandle = SharedProfilesView->Handle;

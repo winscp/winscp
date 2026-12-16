@@ -1732,9 +1732,10 @@ static int __fastcall AddCommandToList(TCustomCommandList * List, int Index, TCu
 TShortCuts __fastcall TPreferencesDialog::GetShortCuts()
 {
   TShortCuts ShortCuts;
-  if (WinConfiguration->SharedBookmarks != NULL)
+  const TBookmarkList * SharedBookmarks = WinConfiguration->GetSharedBookmarks();
+  if (SharedBookmarks != nullptr)
   {
-    WinConfiguration->SharedBookmarks->ShortCuts(ShortCuts);
+    SharedBookmarks->ShortCuts(ShortCuts);
   }
   FCustomCommandList->ShortCuts(ShortCuts);
   FExtensionList->ShortCuts(ShortCuts);

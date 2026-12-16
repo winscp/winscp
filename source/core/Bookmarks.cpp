@@ -8,7 +8,6 @@
 //---------------------------------------------------------------------------
 __fastcall TBookmarks::TBookmarks(): TObject()
 {
-  FSharedKey = TNamedObjectList::HiddenPrefix + L"shared";
   FBookmarkLists = CreateSortedStringList(false, Types::dupError);
 }
 //---------------------------------------------------------------------------
@@ -29,7 +28,7 @@ void __fastcall TBookmarks::Clear()
 //---------------------------------------------------------------------------
 UnicodeString TBookmarks::Keys[] = { L"Local", L"Remote", L"ShortCuts", L"Options" };
 //---------------------------------------------------------------------------
-void __fastcall TBookmarks::Load(THierarchicalStorage * Storage)
+void TBookmarks::Load(THierarchicalStorage * Storage, const UnicodeString & AKey)
 {
   for (int i = 0; i <= 3; i++)
   {
@@ -38,7 +37,17 @@ void __fastcall TBookmarks::Load(THierarchicalStorage * Storage)
       TStrings * BookmarkKeys = new TStringList();
       try
       {
-        Storage->GetSubKeyNames(BookmarkKeys);
+        if (AKey.IsEmpty())
+        {
+          Storage->GetSubKeyNames(BookmarkKeys);
+        }
+        else
+        {
+          BookmarkKeys->Clear();
+          // to match above branch, we should add the key only if it exists,
+          // but as we ignore OpenSubKey failing below, it does not really matter
+          BookmarkKeys->Add(AKey);
+        }
         for (int Index = 0; Index < BookmarkKeys->Count; Index++)
         {
           UnicodeString Key = BookmarkKeys->Strings[Index];
@@ -244,31 +253,21 @@ TBookmarkList * __fastcall TBookmarks::GetBookmarks(UnicodeString Index)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TBookmarks::SetBookmarks(UnicodeString Index, TBookmarkList * value)
+void TBookmarks::SetBookmarks(const UnicodeString & Index, const TBookmarkList * value)
 {
+  TBookmarkList * Source = const_cast<TBookmarkList *>(value);
   int I = FBookmarkLists->IndexOf(Index);
   if (I >= 0)
   {
-    TBookmarkList * BookmarkList;
-    BookmarkList = dynamic_cast<TBookmarkList *>(FBookmarkLists->Objects[I]);
-    BookmarkList->Assign(value);
+    TBookmarkList * BookmarkList = dynamic_cast<TBookmarkList *>(FBookmarkLists->Objects[I]);
+    BookmarkList->Assign(Source);
   }
   else
   {
     TBookmarkList * BookmarkList = new TBookmarkList();
-    BookmarkList->Assign(value);
+    BookmarkList->Assign(Source);
     FBookmarkLists->AddObject(Index, BookmarkList);
   }
-}
-//---------------------------------------------------------------------------
-TBookmarkList * __fastcall TBookmarks::GetSharedBookmarks()
-{
-  return GetBookmarks(FSharedKey);
-}
-//---------------------------------------------------------------------------
-void __fastcall TBookmarks::SetSharedBookmarks(TBookmarkList * value)
-{
-  SetBookmarks(FSharedKey, value);
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
@@ -299,9 +298,8 @@ void __fastcall TBookmarkList::Clear()
 //---------------------------------------------------------------------------
 void __fastcall TBookmarkList::Assign(TPersistent * Source)
 {
-  TBookmarkList * SourceList;
-  SourceList = dynamic_cast<TBookmarkList *>(Source);
-  if (SourceList)
+  const TBookmarkList * SourceList = dynamic_cast<const TBookmarkList *>(Source);
+  if (SourceList != nullptr)
   {
     Clear();
     for (int i = 0; i < SourceList->FBookmarks->Count; i++)
@@ -414,7 +412,7 @@ TBookmark * __fastcall TBookmarkList::FindByName(const UnicodeString Node, const
   return Bookmark;
 }
 //---------------------------------------------------------------------------
-TBookmark * __fastcall TBookmarkList::FindByShortCut(TShortCut ShortCut)
+TBookmark * TBookmarkList::FindByShortCut(TShortCut ShortCut) const
 {
   for (int Index = 0; Index < FBookmarks->Count; Index++)
   {
@@ -426,12 +424,12 @@ TBookmark * __fastcall TBookmarkList::FindByShortCut(TShortCut ShortCut)
   return NULL;
 }
 //---------------------------------------------------------------------------
-int __fastcall TBookmarkList::GetCount()
+int TBookmarkList::GetCount() const
 {
   return FBookmarks->Count;
 }
 //---------------------------------------------------------------------------
-TBookmark * __fastcall TBookmarkList::GetBookmarks(int Index)
+TBookmark * TBookmarkList::GetBookmarks(int Index) const
 {
   TBookmark * Bookmark = dynamic_cast<TBookmark *>(FBookmarks->Objects[Index]);
   DebugAssert(Bookmark);
@@ -460,11 +458,11 @@ void __fastcall TBookmarkList::SetNodeOpened(UnicodeString Index, bool value)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TBookmarkList::ShortCuts(TShortCuts & ShortCuts)
+void TBookmarkList::ShortCuts(TShortCuts & ShortCuts) const
 {
   for (int Index = 0; Index < Count; Index++)
   {
-    TBookmark * Bookmark = Bookmarks[Index];
+    const TBookmark * Bookmark = Bookmarks[Index];
     if (Bookmark->ShortCut != 0)
     {
       ShortCuts.Add(Bookmark->ShortCut);
@@ -574,7 +572,7 @@ UnicodeString __fastcall TBookmark::GetKey()
   return BookmarkKey(Node, Name);
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TBookmark::GetSideDirectory(TOperationSide Side)
+UnicodeString TBookmark::GetSideDirectory(TOperationSide Side) const
 {
   return (Side == osLocal) ? Local : Remote;
 }

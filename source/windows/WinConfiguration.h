@@ -403,6 +403,7 @@ private:
   double FDDWarnLackOfTempSpaceRatio;
   UnicodeString FTemporarySessionFile;
   UnicodeString FTemporaryKeyFile;
+  UnicodeString FSharedBookmarksKey;
   TBookmarks * FBookmarks;
   TCustomCommandList * FCustomCommandList;
   TCustomCommandList * FExtensionList;
@@ -534,10 +535,6 @@ private:
   void __fastcall SetDDExtTimeout(int value);
   void __fastcall SetConfirmClosingSession(bool value);
   void __fastcall SetDDWarnLackOfTempSpaceRatio(double value);
-  void __fastcall SetBookmarks(UnicodeString Key, TBookmarkList * value);
-  TBookmarkList * __fastcall GetBookmarks(UnicodeString Key);
-  void __fastcall SetSharedBookmarks(TBookmarkList * value);
-  TBookmarkList * __fastcall GetSharedBookmarks();
   void __fastcall SetAutoStartSession(UnicodeString value);
   void __fastcall SetExpertMode(bool value);
   void __fastcall SetDefaultDirIsHome(bool value);
@@ -649,6 +646,9 @@ protected:
   virtual void __fastcall CopyData(THierarchicalStorage * Source, THierarchicalStorage * Target);
   virtual UnicodeString __fastcall GetDefaultKeyFile();
   virtual void __fastcall Saved();
+  void BookmarksChanged();
+  void DoSaveBookmarks(THierarchicalStorage * Storage, bool All);
+  void DoLoadBookmarks(THierarchicalStorage * Storage, const UnicodeString & Key);
   void __fastcall RecryptPasswords(TStrings * RecryptPasswordErrors);
   virtual bool __fastcall GetUseMasterPassword();
   bool __fastcall SameStringLists(TStrings * Strings1, TStrings * Strings2);
@@ -710,6 +710,11 @@ public:
   bool __fastcall UseDarkTheme();
   TResolvedDoubleClickAction ResolveDoubleClickAction(bool IsDirectory, TTerminal * Terminal);
   bool TrySetSafeStorage();
+  void SaveBookmarks(const UnicodeString & Key, const TBookmarkList * value);
+  void SaveSharedBookmarks(const TBookmarkList * value);
+  const TBookmarkList * LoadBookmarks(const UnicodeString & Key);
+  const TBookmarkList * GetSharedBookmarks();
+  const TBookmarkList * LoadSharedBookmarks();
 
   static void __fastcall RestoreFont(const TFontConfiguration & Configuration, TFont * Font);
   static void __fastcall StoreFont(TFont * Font, TFontConfiguration & Configuration);
@@ -751,8 +756,6 @@ public:
   __property int DDExtTimeout = { read=FDDExtTimeout, write=SetDDExtTimeout };
   __property bool ConfirmClosingSession  = { read=FConfirmClosingSession, write=SetConfirmClosingSession };
   __property double DDWarnLackOfTempSpaceRatio  = { read=FDDWarnLackOfTempSpaceRatio, write=SetDDWarnLackOfTempSpaceRatio };
-  __property TBookmarkList * Bookmarks[UnicodeString Key] = { read = GetBookmarks, write = SetBookmarks };
-  __property TBookmarkList * SharedBookmarks = { read = GetSharedBookmarks, write = SetSharedBookmarks };
   __property bool EmbeddedSessions = { read = FEmbeddedSessions };
   __property bool ExpertMode = { read = FExpertMode, write = SetExpertMode };
   __property bool DefaultDirIsHome = { read = FDefaultDirIsHome, write = SetDefaultDirIsHome };

@@ -177,12 +177,12 @@ TStrings * __fastcall TOpenDirectoryDialog::GetDirectories()
   return RemoteDirectoryEdit->Items;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TOpenDirectoryDialog::BookmarkDirectory(TBookmark * Bookmark)
+UnicodeString TOpenDirectoryDialog::BookmarkDirectory(const TBookmark * Bookmark)
 {
   return Bookmark->GetSideDirectory(OperationSide);
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TOpenDirectoryDialog::BookmarkText(TBookmark * Bookmark)
+UnicodeString TOpenDirectoryDialog::BookmarkText(const TBookmark * Bookmark)
 {
   UnicodeString Result = BookmarkDirectory(Bookmark);
   if (!Result.IsEmpty() && (Bookmark->ShortCut != 0))
@@ -197,12 +197,11 @@ TBookmark * __fastcall TOpenDirectoryDialog::GetBookmark(TListBox * BookmarksLis
   return dynamic_cast<TBookmark *>(BookmarksList->Items->Objects[Index]);
 }
 //---------------------------------------------------------------------------
-void __fastcall TOpenDirectoryDialog::LoadBookmarks(TListBox * ListBox,
-  TBookmarkList * BookmarkList, TBookmarkList * Source)
+void TOpenDirectoryDialog::LoadBookmarks(TListBox * ListBox, TBookmarkList * BookmarkList, const TBookmarkList * Source)
 {
   if (Source != NULL)
   {
-    BookmarkList->Assign(Source);
+    BookmarkList->Assign(const_cast<TBookmarkList *>(Source));
   }
   else
   {
@@ -232,10 +231,10 @@ bool __fastcall TOpenDirectoryDialog::Execute()
   {
     // cache session key, in case terminal is closed while the window is open
     SessionKey = Terminal->SessionData->SessionKey;
-    LoadBookmarks(SessionBookmarksList, FSessionBookmarkList, WinConfiguration->Bookmarks[SessionKey]);
+    LoadBookmarks(SessionBookmarksList, FSessionBookmarkList, WinConfiguration->LoadBookmarks(SessionKey));
   }
 
-  LoadBookmarks(SharedBookmarksList, FSharedBookmarkList, WinConfiguration->SharedBookmarks);
+  LoadBookmarks(SharedBookmarksList, FSharedBookmarkList, WinConfiguration->LoadSharedBookmarks());
   TTabSheet * Page =
     (Terminal == NULL) || WinConfiguration->UseSharedBookmarks ? SharedBookmarksSheet : SessionBookmarksSheet;
   PageControl->ActivePage = Page;
@@ -247,10 +246,10 @@ bool __fastcall TOpenDirectoryDialog::Execute()
 
   FBookmarkSelected = false;
   Result = (ShowModal() == DefaultResult(this));
-  WinConfiguration->SharedBookmarks = FSharedBookmarkList;
+  WinConfiguration->SaveSharedBookmarks(FSharedBookmarkList);
   if (Terminal != NULL)
   {
-    WinConfiguration->Bookmarks[SessionKey] = FSessionBookmarkList;
+    WinConfiguration->SaveBookmarks(SessionKey, FSessionBookmarkList);
     // Do not remember that shared page was selected,
     // if it was selected implicitly because there's no site page.
     WinConfiguration->UseSharedBookmarks = (PageControl->ActivePage == SharedBookmarksSheet);
