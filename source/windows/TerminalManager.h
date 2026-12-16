@@ -122,6 +122,7 @@ public:
   bool IsAvailableTerminalForSite(TTerminal * Terminal, TSessionData * Data);
   TManagedTerminal * __fastcall FindActiveTerminalForSite(TSessionData * Data);
   TTerminalQueue * __fastcall FindQueueForTerminal(TTerminal * Terminal);
+  bool AreQueuesEmpty();
   bool __fastcall UploadPublicKey(TTerminal * Terminal, TSessionData * Data, UnicodeString & FileName);
   UnicodeString GetPathForSessionTabName(const UnicodeString & Result);
   bool HookFatalExceptionMessageDialog(TMessageParams & Params);
@@ -246,6 +247,7 @@ private:
   void __fastcall AuthenticatingDone();
   TManagedTerminal * __fastcall CreateManagedTerminal(TSessionData * Data);
   TManagedTerminal * __fastcall GetSession(int Index);
+  TTerminalQueue * GetQueue(int Index);
   bool IsUpdating();
   bool SupportedSession(TSessionData * Data);
   void __fastcall TerminalFatalExceptionTimer(unsigned int & Result);

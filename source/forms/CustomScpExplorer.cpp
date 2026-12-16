@@ -5456,14 +5456,19 @@ void __fastcall TCustomScpExplorerForm::RenameTab()
   }
 }
 //---------------------------------------------------------------------------
+bool TCustomScpExplorerForm::ConfirmCloseQueue()
+{
+  SetFocus();
+  return (MessageDialog(LoadStr(PENDING_QUEUE_ITEMS2), qtWarning, qaOK | qaCancel, HELP_NONE) == qaOK);
+}
+//---------------------------------------------------------------------------
 bool __fastcall TCustomScpExplorerForm::CanCloseQueue(TTerminalQueue * Queue)
 {
   DebugAssert(Queue != NULL);
   bool Result = Queue->IsEmpty;
   if (!Result)
   {
-    SetFocus();
-    Result = (MessageDialog(LoadStr(PENDING_QUEUE_ITEMS2), qtWarning, qaOK | qaCancel, HELP_NONE) == qaOK);
+    Result = ConfirmCloseQueue();
   }
   return Result;
 }
@@ -5661,9 +5666,9 @@ void __fastcall TCustomScpExplorerForm::FormCloseQuery(TObject * /*Sender*/,
       }
     }
 
-    if (CanClose && HasAvailableTerminal())
+    if (CanClose && !TTerminalManager::Instance()->AreQueuesEmpty())
     {
-      CanClose = CanCloseQueue();
+      CanClose = ConfirmCloseQueue();
     }
   }
 
@@ -7869,12 +7874,14 @@ void __fastcall TCustomScpExplorerForm::WMSysCommand(TMessage & Message)
 void __fastcall TCustomScpExplorerForm::WMQueryEndSession(TMessage & Message)
 {
   AppLog(L"Windows session end query");
+  TTerminalManager * Manager = TTerminalManager::Instance(false);
+  bool QueuesEmpty = (Manager == NULL) || Manager->AreQueuesEmpty();
   // We were actually never able to make ENDSESSION_CRITICAL happen.
   // Also there no point returning TRUE as we are not able to
   // handle the abrupt termination caused by subsequent WM_ENDSESSION cleanly.
   // Hence the process termination might be safer :)
   if ((Message.LParam != ENDSESSION_CRITICAL) &&
-      (((FQueue != NULL) && !FQueue->IsEmpty) || (FProgressForm != NULL)))
+      (!QueuesEmpty || (FProgressForm != NULL)))
   {
     Message.Result = FALSE;
   }
@@ -11655,17 +11662,10 @@ void __fastcall TCustomScpExplorerForm::CloseSessionTab(int Index)
     TTabSheet * TabSheet = SessionsPageControl->Pages[Index];
     TTerminal * Terminal = GetSessionTabSession(TabSheet);
     TTerminalManager * Manager = TTerminalManager::Instance();
-    if (!Terminal->Active)
+    TTerminalQueue * Queue = Manager->FindQueueForTerminal(Terminal);
+    if (CanCloseQueue(Queue))
     {
       Manager->FreeTerminal(Terminal);
-    }
-    else
-    {
-      TTerminalQueue * Queue = Manager->FindQueueForTerminal(Terminal);
-      if (CanCloseQueue(Queue))
-      {
-        Manager->FreeTerminal(Terminal);
-      }
     }
   }
 }

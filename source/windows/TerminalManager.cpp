@@ -226,6 +226,11 @@ TManagedTerminal * __fastcall TTerminalManager::GetSession(int Index)
   return DebugNotNull(dynamic_cast<TManagedTerminal *>(TTerminalList::Terminals[Index]));
 }
 //---------------------------------------------------------------------------
+TTerminalQueue * TTerminalManager::GetQueue(int Index)
+{
+  return DebugNotNull(reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index]));
+}
+//---------------------------------------------------------------------------
 void __fastcall TTerminalManager::SetupTerminal(TTerminal * Terminal)
 {
   Terminal->OnQueryUser = TerminalQueryUser;
@@ -664,7 +669,7 @@ void __fastcall TTerminalManager::DisconnectActiveTerminal(const UnicodeString &
 
   TTerminalQueue * OldQueue;
   TTerminalQueue * NewQueue;
-  OldQueue = reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index]);
+  OldQueue = GetQueue(Index);
   NewQueue = this->NewQueue(ActiveTerminal);
   FQueues->Items[Index] = NewQueue;
   if (ScpExplorer != NULL)
@@ -737,7 +742,7 @@ void TTerminalManager::FreeTerminalCleanup(TTerminal * ATerminal, bool IsActiveS
   Extract(ATerminal);
 
   TTerminalQueue * Queue;
-  Queue = reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index]);
+  Queue = GetQueue(Index);
   FQueues->Delete(Index);
 
   if (IsActiveSession)
@@ -1601,7 +1606,7 @@ void __fastcall TTerminalManager::DoConfigurationChange()
     DebugAssert(Sessions[Index]->Log);
     Sessions[Index]->Log->ReflectSettings();
     Sessions[Index]->ActionLog->ReflectSettings();
-    Queue = reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index]);
+    Queue = GetQueue(Index);
     SetQueueConfiguration(Queue);
   }
 
@@ -1727,7 +1732,7 @@ TTerminalQueue * __fastcall TTerminalManager::GetActiveQueue()
   TTerminalQueue * Result = NULL;
   if (ActiveSession != NULL)
   {
-    Result = reinterpret_cast<TTerminalQueue *>(FQueues->Items[ActiveSessionIndex]);
+    Result = GetQueue(ActiveSessionIndex);
   }
   return Result;
 }
@@ -2003,13 +2008,9 @@ void __fastcall TTerminalManager::Idle(bool SkipCurrentTerminal)
           }
         }
 
-        if (Terminal->Active)
+        if (Terminal->Active && DebugAlwaysTrue(Index < FQueues->Count))
         {
-          DebugAssert(Index < FQueues->Count);
-          if (Index < FQueues->Count)
-          {
-            reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index])->Idle();
-          }
+          GetQueue(Index)->Idle();
         }
       }
     }
@@ -2180,7 +2181,19 @@ TManagedTerminal * __fastcall TTerminalManager::FindActiveTerminalForSite(TSessi
 TTerminalQueue * __fastcall TTerminalManager::FindQueueForTerminal(TTerminal * Terminal)
 {
   int Index = IndexOf(Terminal);
-  return reinterpret_cast<TTerminalQueue *>(FQueues->Items[Index]);
+  return GetQueue(Index);
+}
+//---------------------------------------------------------------------------
+bool TTerminalManager::AreQueuesEmpty()
+{
+  bool Result = true;
+  for (int Index = 0; Result && (Index < FQueues->Count); Index++)
+  {
+    Result =
+      !IsOpenedTerminal(Sessions[Index]) ||
+      GetQueue(Index)->IsEmpty;
+  }
+  return Result;
 }
 //---------------------------------------------------------------------------
 bool __fastcall TTerminalManager::UploadPublicKey(
