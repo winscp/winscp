@@ -615,6 +615,19 @@ static DWORD WINAPI InputTimerThreadProc(void* Parameter)
   return 0;
 }
 //---------------------------------------------------------------------------
+static void CleanupInputEvent(HANDLE InputTimerThread, unsigned long PrevMode)
+{
+  if (InputTimerThread != nullptr)
+  {
+    SetEvent(InputTimerEvent);
+    WaitForSingleObject(InputTimerThread, 100);
+    CloseHandle(InputTimerEvent);
+    InputTimerEvent = nullptr;
+    CloseHandle(InputTimerThread);
+  }
+  SetConsoleMode(ConsoleInput, PrevMode);
+}
+//---------------------------------------------------------------------------
 static void ProcessInputEvent(TConsoleCommStruct::TInputEvent& Event)
 {
   if ((InputType == FILE_TYPE_DISK) || (InputType == FILE_TYPE_PIPE))
@@ -688,18 +701,12 @@ static void ProcessInputEvent(TConsoleCommStruct::TInputEvent& Event)
         Event.Result = false;
       }
     }
-    __finally
+    catch (...)
     {
-      if (InputTimerThread != nullptr)
-      {
-        SetEvent(InputTimerEvent);
-        WaitForSingleObject(InputTimerThread, 100);
-        CloseHandle(InputTimerEvent);
-        InputTimerEvent = nullptr;
-        CloseHandle(InputTimerThread);
-      }
-      SetConsoleMode(ConsoleInput, PrevMode);
+      CleanupInputEvent(InputTimerThread, PrevMode);
+      throw;
     }
+    CleanupInputEvent(InputTimerThread, PrevMode);
   }
 }
 //---------------------------------------------------------------------------

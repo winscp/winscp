@@ -41,7 +41,7 @@ bool __fastcall LocationProfilesDialog(TOpenDirectoryMode Mode,
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-void __fastcall BookmarkNameValidateName(const UnicodeString Name)
+static void __fastcall BookmarkNameValidateName(const UnicodeString Name)
 {
   if (Name.IsEmpty() || IsNumber(Name))
   {
@@ -49,7 +49,7 @@ void __fastcall BookmarkNameValidateName(const UnicodeString Name)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall BookmarkFolderValidateName(const UnicodeString Name,
+static void __fastcall BookmarkFolderValidateName(const UnicodeString Name,
   bool AllowEmpty)
 {
   if ((!AllowEmpty && Name.IsEmpty()) || Name.Pos(L"\\"))

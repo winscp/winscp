@@ -11,7 +11,7 @@
 #include "WinApi.h"
 #include <Xml.Win.msxmldom.hpp>
 //---------------------------------------------------------------------------
-UnicodeString GetFolderOrWorkspaceName(const UnicodeString & SessionName, TOptions * Options, bool PreferSite)
+static UnicodeString GetFolderOrWorkspaceName(const UnicodeString & SessionName, TOptions * Options, bool PreferSite)
 {
   UnicodeString FolderOrWorkspaceName = DecodeUrlChars(SessionName);
   UnicodeString Result;
@@ -49,7 +49,7 @@ void GetLoginData(
 
     if (DataList->Count == 1)
     {
-      TSessionData * SessionData = DebugNotNull(dynamic_cast<TSessionData *>(DataList->Items[0]));
+      SessionData = DebugNotNull(dynamic_cast<TSessionData *>(DataList->Items[0]));
       if (SessionData->SaveOnly)
       {
         Configuration->Usage->Inc(L"CommandLineSessionSave");
@@ -104,7 +104,7 @@ int GetCommandLineParseUrlFlags(TProgramParams * Params)
     FLAGMASK(!CheckSafe(Params), pufUnsafe);
 }
 //---------------------------------------------------------------------------
-void __fastcall Upload(TTerminal * Terminal, TStrings * FileList, int UseDefaults)
+static void __fastcall Upload(TTerminal * Terminal, TStrings * FileList, int UseDefaults)
 {
   UnicodeString TargetDirectory;
   TGUICopyParamType CopyParam = GUIConfiguration->DefaultCopyParam;
@@ -128,7 +128,7 @@ void __fastcall Upload(TTerminal * Terminal, TStrings * FileList, int UseDefault
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall Download(TTerminal * Terminal, const UnicodeString FileName, int UseDefaults, bool & Explore, UnicodeString & ExploreFile)
+static void __fastcall Download(TTerminal * Terminal, const UnicodeString FileName, int UseDefaults, bool & Explore, UnicodeString & ExploreFile)
 {
   TRemoteFile * File = NULL;
 
@@ -212,13 +212,13 @@ void __fastcall Download(TTerminal * Terminal, const UnicodeString FileName, int
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall Edit(TCustomScpExplorerForm * ScpExplorer, TStrings * FileList)
+static void __fastcall Edit(TCustomScpExplorerForm * ScpExplorer, TStrings * FileList)
 {
   ScpExplorer->StandaloneEdit(FileList->Strings[0]);
   Abort();
 }
 //---------------------------------------------------------------------------
-void __fastcall SynchronizeDirectories(
+static void __fastcall SynchronizeDirectories(
   TTerminal * Terminal, TCustomScpExplorerForm * ScpExplorer, TStrings * CommandParams,
   UnicodeString & LocalDirectory, UnicodeString & RemoteDirectory)
 {
@@ -245,7 +245,7 @@ void __fastcall SynchronizeDirectories(
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall FullSynchronize(
+static void __fastcall FullSynchronize(
   TTerminal * Terminal, TCustomScpExplorerForm * ScpExplorer, TStrings * CommandParams, int UseDefaults)
 {
   UnicodeString LocalDirectory;
@@ -275,7 +275,7 @@ void __fastcall FullSynchronize(
   Abort();
 }
 //---------------------------------------------------------------------------
-void __fastcall Synchronize(
+static void __fastcall Synchronize(
   TTerminal * Terminal, TCustomScpExplorerForm * ScpExplorer, TStrings * CommandParams, int UseDefaults)
 {
   UnicodeString LocalDirectory;
@@ -296,7 +296,7 @@ void __fastcall Synchronize(
   Abort();
 }
 //---------------------------------------------------------------------------
-void __fastcall ImportSitesIfAny()
+static void __fastcall ImportSitesIfAny()
 {
   if (!WinConfiguration->AutoImportedFromPuttyOrFilezilla)
   {
@@ -338,7 +338,7 @@ void __fastcall ImportSitesIfAny()
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall Usage(UnicodeString Param)
+static void __fastcall Usage(UnicodeString Param)
 {
   while (!Param.IsEmpty())
   {
@@ -374,7 +374,7 @@ void __fastcall Usage(UnicodeString Param)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall RecordWrapperVersions(UnicodeString ConsoleVersion, UnicodeString DotNetVersion)
+static void __fastcall RecordWrapperVersions(UnicodeString ConsoleVersion, UnicodeString DotNetVersion)
 {
   TUpdatesConfiguration Updates = WinConfiguration->Updates;
   if (!DotNetVersion.IsEmpty())
@@ -520,7 +520,7 @@ void InterfaceStarted()
   StartupThread->Terminate();
 }
 //---------------------------------------------------------------------------
-void __fastcall UpdateStaticUsage()
+static void __fastcall UpdateStaticUsage()
 {
   Configuration->Usage->Inc(L"Runs");
 
@@ -618,12 +618,12 @@ void __fastcall UpdateStaticUsage()
 
 }
 //---------------------------------------------------------------------------
-void __fastcall UpdateFinalStaticUsage()
+static void __fastcall UpdateFinalStaticUsage()
 {
   CoreUpdateFinalStaticUsage();
 }
 //---------------------------------------------------------------------------
-void __fastcall MaintenanceTask()
+static void __fastcall MaintenanceTask()
 {
   CoreMaintenanceTask();
   InterfaceStartDontMeasure();
@@ -632,7 +632,7 @@ void __fastcall MaintenanceTask()
 typedef std::vector<HWND> THandles;
 typedef std::map<unsigned long, THandles> TProcesses;
 //---------------------------------------------------------------------------
-BOOL __stdcall EnumOtherInstances(HWND Handle, LPARAM AParam)
+static BOOL __stdcall EnumOtherInstances(HWND Handle, LPARAM AParam)
 {
   TProcesses & Processes = *reinterpret_cast<TProcesses *>(AParam);
 
@@ -715,7 +715,7 @@ static void __fastcall FindOtherInstances(THandles & OtherInstances)
   }
 }
 //---------------------------------------------------------------------------
-bool __fastcall SendToAnotherInstance()
+static bool __fastcall SendToAnotherInstance()
 {
   THandles OtherInstances;
   FindOtherInstances(OtherInstances);
@@ -749,7 +749,7 @@ bool __fastcall SendToAnotherInstance()
   return Result;
 }
 //---------------------------------------------------------------------------
-void __fastcall Refresh(const UnicodeString & Session, const UnicodeString & Path)
+static void __fastcall Refresh(const UnicodeString & Session, const UnicodeString & Path)
 {
   THandles OtherInstances;
   FindOtherInstances(OtherInstances);
@@ -772,7 +772,7 @@ void __fastcall Refresh(const UnicodeString & Session, const UnicodeString & Pat
   }
 }
 //---------------------------------------------------------------------------
-bool __fastcall ShowUpdatesIfAvailable()
+static bool __fastcall ShowUpdatesIfAvailable()
 {
   TUpdatesConfiguration Updates = WinConfiguration->Updates;
   int CurrentCompoundVer = Configuration->CompoundVersion;

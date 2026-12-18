@@ -99,6 +99,7 @@ static void hmac_sha1_begin(hmac_ctx cx[1])
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wold-style-cast"
+#pragma clang diagnostic ignored "-Wcast-align"
 
 /* input the HMAC key (can be called multiple times)    */
 static void hmac_sha1_key(const unsigned char key[], unsigned long key_len, hmac_ctx cx[1])
@@ -182,7 +183,7 @@ static void hmac_sha1_end(unsigned char mac[], unsigned long mac_len, hmac_ctx c
 
 #define BLOCK_SIZE  16
 
-void aes_encrypt_block(const unsigned char in_blk[], unsigned char out_blk[], void * cx)
+static void aes_encrypt_block(const unsigned char in_blk[], unsigned char out_blk[], void * cx)
 {
   int Index;
   memmove(out_blk, in_blk, BLOCK_SIZE);
@@ -406,8 +407,8 @@ void ValidateEncryptKey(const RawByteString & Key)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall AES256EncyptWithMAC(RawByteString Input, UnicodeString Password,
-  RawByteString & Salt, RawByteString & Output, RawByteString & Mac)
+static void __fastcall AES256EncyptWithMAC(RawByteString AInput, UnicodeString Password,
+  RawByteString & Salt, RawByteString & AOutput, RawByteString & Mac)
 {
   fcrypt_ctx aes;
   if (Salt.IsEmpty())
@@ -419,25 +420,25 @@ void __fastcall AES256EncyptWithMAC(RawByteString Input, UnicodeString Password,
   fcrypt_init(PASSWORD_MANAGER_AES_MODE,
     reinterpret_cast<const unsigned char *>(UtfPassword.c_str()), UtfPassword.Length(),
     reinterpret_cast<const unsigned char *>(Salt.c_str()), &aes);
-  Output = Input;
-  Output.Unique();
-  fcrypt_encrypt(reinterpret_cast<unsigned char *>(Output.c_str()), Output.Length(), &aes);
+  AOutput = AInput;
+  AOutput.Unique();
+  fcrypt_encrypt(reinterpret_cast<unsigned char *>(AOutput.c_str()), AOutput.Length(), &aes);
   Mac.SetLength(MAC_LENGTH(PASSWORD_MANAGER_AES_MODE));
   fcrypt_end(reinterpret_cast<unsigned char *>(Mac.c_str()), &aes);
 }
 //---------------------------------------------------------------------------
-void __fastcall AES256EncyptWithMAC(RawByteString Input, UnicodeString Password,
-  RawByteString & Output)
+void __fastcall AES256EncyptWithMAC(RawByteString AInput, UnicodeString Password,
+  RawByteString & AOutput)
 {
   RawByteString Salt;
   RawByteString Encrypted;
   RawByteString Mac;
-  AES256EncyptWithMAC(Input, Password, Salt, Encrypted, Mac);
-  Output = Salt + Encrypted + Mac;
+  AES256EncyptWithMAC(AInput, Password, Salt, Encrypted, Mac);
+  AOutput = Salt + Encrypted + Mac;
 }
 //---------------------------------------------------------------------------
-bool __fastcall AES256DecryptWithMAC(RawByteString Input, UnicodeString Password,
-  RawByteString Salt, RawByteString & Output, RawByteString Mac)
+static bool __fastcall AES256DecryptWithMAC(RawByteString AInput, UnicodeString Password,
+  RawByteString Salt, RawByteString & AOutput, RawByteString Mac)
 {
   fcrypt_ctx aes;
   DebugAssert(Salt.Length() == SALT_LENGTH(PASSWORD_MANAGER_AES_MODE));
@@ -445,9 +446,9 @@ bool __fastcall AES256DecryptWithMAC(RawByteString Input, UnicodeString Password
   fcrypt_init(PASSWORD_MANAGER_AES_MODE,
     reinterpret_cast<const unsigned char *>(UtfPassword.c_str()), UtfPassword.Length(),
     reinterpret_cast<const unsigned char *>(Salt.c_str()), &aes);
-  Output = Input;
-  Output.Unique();
-  fcrypt_decrypt(reinterpret_cast<unsigned char *>(Output.c_str()), Output.Length(), &aes);
+  AOutput = AInput;
+  AOutput.Unique();
+  fcrypt_decrypt(reinterpret_cast<unsigned char *>(AOutput.c_str()), AOutput.Length(), &aes);
   RawByteString Mac2;
   Mac2.SetLength(MAC_LENGTH(PASSWORD_MANAGER_AES_MODE));
   DebugAssert(Mac.Length() == Mac2.Length());
@@ -455,26 +456,26 @@ bool __fastcall AES256DecryptWithMAC(RawByteString Input, UnicodeString Password
   return (Mac2 == Mac);
 }
 //---------------------------------------------------------------------------
-bool __fastcall AES256DecryptWithMAC(RawByteString Input, UnicodeString Password,
-  RawByteString & Output)
+bool __fastcall AES256DecryptWithMAC(RawByteString AInput, UnicodeString Password,
+  RawByteString & AOutput)
 {
   bool Result =
-    Input.Length() > SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) + MAC_LENGTH(PASSWORD_MANAGER_AES_MODE);
+    AInput.Length() > SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) + MAC_LENGTH(PASSWORD_MANAGER_AES_MODE);
   if (Result)
   {
-    RawByteString Salt = Input.SubString(1, SALT_LENGTH(PASSWORD_MANAGER_AES_MODE));
+    RawByteString Salt = AInput.SubString(1, SALT_LENGTH(PASSWORD_MANAGER_AES_MODE));
     RawByteString Encrypted =
-      Input.SubString(SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) + 1,
-        Input.Length() - SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) - MAC_LENGTH(PASSWORD_MANAGER_AES_MODE));
+      AInput.SubString(SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) + 1,
+        AInput.Length() - SALT_LENGTH(PASSWORD_MANAGER_AES_MODE) - MAC_LENGTH(PASSWORD_MANAGER_AES_MODE));
     RawByteString Mac =
-      Input.SubString(Input.Length() - MAC_LENGTH(PASSWORD_MANAGER_AES_MODE) + 1,
+      AInput.SubString(AInput.Length() - MAC_LENGTH(PASSWORD_MANAGER_AES_MODE) + 1,
         MAC_LENGTH(PASSWORD_MANAGER_AES_MODE));
-    Result = AES256DecryptWithMAC(Encrypted, Password, Salt, Output, Mac);
+    Result = AES256DecryptWithMAC(Encrypted, Password, Salt, AOutput, Mac);
   }
   return Result;
 }
 //---------------------------------------------------------------------------
-void __fastcall AES256CreateVerifier(UnicodeString Input, RawByteString & Verifier)
+void __fastcall AES256CreateVerifier(UnicodeString AInput, RawByteString & Verifier)
 {
   RawByteString Salt;
   RawByteString Dummy;
@@ -482,12 +483,12 @@ void __fastcall AES256CreateVerifier(UnicodeString Input, RawByteString & Verifi
 
   RawByteString Encrypted;
   RawByteString Mac;
-  AES256EncyptWithMAC(Dummy, Input, Salt, Encrypted, Mac);
+  AES256EncyptWithMAC(Dummy, AInput, Salt, Encrypted, Mac);
 
   Verifier = Salt + Dummy + Mac;
 }
 //---------------------------------------------------------------------------
-bool __fastcall AES256Verify(UnicodeString Input, RawByteString Verifier)
+bool __fastcall AES256Verify(UnicodeString AInput, RawByteString Verifier)
 {
   int SaltLength = SALT_LENGTH(PASSWORD_MANAGER_AES_MODE);
   RawByteString Salt = Verifier.SubString(1, SaltLength);
@@ -496,7 +497,7 @@ bool __fastcall AES256Verify(UnicodeString Input, RawByteString Verifier)
 
   RawByteString Encrypted;
   RawByteString Mac2;
-  AES256EncyptWithMAC(Dummy, Input, Salt, Encrypted, Mac2);
+  AES256EncyptWithMAC(Dummy, AInput, Salt, Encrypted, Mac2);
 
   DebugAssert(Mac2.Length() == Mac.Length());
 

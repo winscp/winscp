@@ -751,7 +751,7 @@ BOOL CFtpListResult::parseAsVMS(const char *line, const size_t linelen, t_direct
     if (!str)
       return FALSE;
 
-    const char *p = strnchr(str, tokenlen, '/');
+    p = strnchr(str, tokenlen, '/');
     size_t len;
     if (p)
       len = p - str;
@@ -971,15 +971,15 @@ BOOL CFtpListResult::parseAsMlsd(const char *line, const size_t linelen, t_direc
         delim = facts.GetLength();
     }
 
-    int pos = facts.Find('=');
-    if (pos < 1 || pos > delim)
+    int p = facts.Find('=');
+    if (p < 1 || p > delim)
     {
       return FALSE;
     }
 
-    CString factname = facts.Left(pos);
+    CString factname = facts.Left(p);
     factname.MakeLower();
-    CString value = facts.Mid(pos + 1, delim - pos - 1);
+    CString value = facts.Mid(p + 1, delim - p - 1);
     // When adding new facts, update filter in CFtpControlSocket::LogOnToServer
     // (CONNECT_FEAT state)
     if (factname == L"type")
@@ -1375,41 +1375,41 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
       //Maybe the server has left no space between the group and the size
       //because of stupid alignment
       bool bRightNumeric = true;
-      const char *pos;
-      for (pos=(str+tokenlen-1); pos > str; pos--)
+      const char *p;
+      for (p=(str+tokenlen-1); p > str; p--)
       {
-        if (*pos<'0' || *pos>'9')
+        if (*p<'0' || *p>'9')
         {
-          if (pos==(str+tokenlen-1))
+          if (p==(str+tokenlen-1))
             bRightNumeric=false;
           break;
         }
       }
-      if (bRightNumeric && pos>str)
+      if (bRightNumeric && p>str)
       {
-        size = pos + 1;
-        sizelen = pos - str;
+        size = p + 1;
+        sizelen = p - str;
         direntry.ownergroup += L" ";
 
         if (direntry.ownergroup != L"")
           direntry.ownergroup += L" ";
 
-        direntry.ownergroup += getStr(str, pos-str);
+        direntry.ownergroup += getStr(str, p-str);
       }
       else
       {
-        for (pos=(skipped+skippedlen-1); pos > skipped; pos--)
+        for (p=(skipped+skippedlen-1); p > skipped; p--)
         {
-          if (*pos<'0' || *pos>'9')
+          if (*p<'0' || *p>'9')
           {
-            if (pos==(skipped+skippedlen-1))
+            if (p==(skipped+skippedlen-1))
             {
               return false;
             }
             break;
           }
         }
-        size = pos + 1;
+        size = p + 1;
         sizelen = skippedlen + skipped - size;
 
         if (direntry.ownergroup != L"")
@@ -1489,12 +1489,8 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
        */
       if (strntoi64(smonth, smonthlen) > 12)
       {
-        const char *tmp = smonth;
-        smonth = sday;
-        sday = tmp;
-        size_t tmplen = smonthlen;
-        smonthlen = sdaylen;
-        sdaylen = tmplen;
+        std::swap(smonth, sday);
+        std::swap(smonthlen, sdaylen);
       }
     }
     else if (p-smonth) //14-10-2002 or 01-jun-99
@@ -1511,12 +1507,8 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
        */
       if (strntoi64(smonth, smonthlen) > 12)
       {
-        const char *tmp = smonth;
-        smonth = sday;
-        sday = tmp;
-        size_t tmplen = smonthlen;
-        smonthlen = sdaylen;
-        sdaylen = tmplen;
+        std::swap(smonth, sday);
+        std::swap(smonthlen, sdaylen);
       }
     }
     else
@@ -1530,57 +1522,49 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
    */
   else if (strnchr(smonth, smonthlen, '/'))
   {
-    const char *p = strnchr(smonth, smonthlen, '/');
-    size_t plen = smonthlen - (p - smonth);
-    const char *pos2 = strnchr(p+1, plen - 1, '/');
+    const char *p2 = strnchr(smonth, smonthlen, '/');
+    size_t plen = smonthlen - (p2 - smonth);
+    const char *pos2 = strnchr(p2+1, plen - 1, '/');
     if (!pos2) //Assume 26/09 2002
     {
-      sday = p + 1;
+      sday = p2 + 1;
       sdaylen = plen - 1;
-      smonthlen = p-smonth;
+      smonthlen = p2-smonth;
     }
-    else if (p-smonth==4)
+    else if (p2-smonth==4)
     {
-      direntry.date.year = static_cast<int>(strntoi64(smonth, p-smonth));
+      direntry.date.year = static_cast<int>(strntoi64(smonth, p2-smonth));
       direntry.date.hasyear = TRUE;
       sday = pos2 + 1;
       sdaylen = smonthlen - (pos2 - smonth) - 1;
-      smonthlen = pos2-smonth - (p-smonth) - 1;
-      smonth = p + 1;
+      smonthlen = pos2-smonth - (p2-smonth) - 1;
+      smonth = p2 + 1;
       /* Try to detect difference between yyyy/dd/mm and yyyy/mm/dd
        * Unfortunately we have to guess which one is the right if
        * the month is < 12
        */
       if (strntoi64(smonth, smonthlen) > 12)
       {
-        const char *tmp = smonth;
-        smonth = sday;
-        sday = tmp;
-        size_t tmplen = smonthlen;
-        smonthlen = sdaylen;
-        sdaylen = tmplen;
+        std::swap(smonth, sday);
+        std::swap(smonthlen, sdaylen);
       }
     }
-    else if (p-smonth==2)
+    else if (p2-smonth==2)
     {
       direntry.date.year = static_cast<int>(strntoi64(pos2+1, tokenlen - (pos2-smonth) - 1));
       direntry.date.hasyear = TRUE;
       sday = smonth;
-      sdaylen = p - smonth;
-      smonthlen = pos2-smonth - (p-smonth) - 1;
-      smonth = p + 1;
+      sdaylen = p2 - smonth;
+      smonthlen = pos2-smonth - (p2-smonth) - 1;
+      smonth = p2 + 1;
       /* Try to detect difference between yyyy/dd/mm and yyyy/mm/dd
        * Unfortunately we have to guess which one is the right if
        * the month is < 12
        */
       if (strntoi64(smonth, smonthlen) > 12)
       {
-        const char *tmp = smonth;
-        smonth = sday;
-        sday = tmp;
-        size_t tmplen = smonthlen;
-        smonthlen = sdaylen;
-        sdaylen = tmplen;
+        std::swap(smonth, sday);
+        std::swap(smonthlen, sdaylen);
       }
     }
     else
@@ -1632,12 +1616,8 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
   { //Maybe the server is sending a directory listing with localized date format.
     //Try to fix this really bad behavior
     bCouldBeVShell = FALSE;
-    const char *tmp = smonth;
-    smonth = sday;
-    sday = tmp;
-    size_t tmplen = smonthlen;
-    smonthlen = sdaylen;
-    sdaylen = tmplen;
+    std::swap(smonth, sday);
+    std::swap(smonthlen, sdaylen);
   }
 
   //Time/Year
@@ -1789,8 +1769,8 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
       return FALSE;
     }
 
-    const char *p = strnchr(str, tokenlen, ':');
-    if (pos && (p - str) == 2 && IsNumeric(str, 2) && IsNumeric(str + 3, 2))
+    const char *p2 = strnchr(str, tokenlen, ':');
+    if (pos && (p2 - str) == 2 && IsNumeric(str, 2) && IsNumeric(str + 3, 2))
     {
       //stimeyear has delimiter, so it's a time
       int hour = static_cast<int>(strntoi64(str, 2));
@@ -1819,11 +1799,11 @@ BOOL CFtpListResult::parseAsUnix(const char *line, const size_t linelen, t_direc
   //Trim link data from filename
   if (direntry.bLink)
   {
-    const char *pos = strnstr(str, tokenlen, " -> ");
-    if (pos)
+    const char *p2 = strnstr(str, tokenlen, " -> ");
+    if (p2)
     {
-      direntry.linkTarget = getStr(pos + 4, tokenlen - (pos - str) - 4);
-      tokenlen = pos - str;
+      direntry.linkTarget = getStr(p2 + 4, tokenlen - (p2 - str) - 4);
+      tokenlen = p2 - str;
     }
 
     if (!tokenlen)
@@ -2526,14 +2506,14 @@ BOOL CFtpListResult::parseAsIBMMVSPDS2(const char *line, const size_t linelen, t
 
   if (m_server.nServerType & FZ_SERVERTYPE_SUB_FTP_BS2000)
   {
-    int pos = direntry.name.ReverseFind(L':');
-    if (pos != -1)
-      direntry.name = direntry.name.Mid(pos + 1);
+    int p = direntry.name.ReverseFind(L':');
+    if (p != -1)
+      direntry.name = direntry.name.Mid(p + 1);
     if (direntry.name[0] == L'$')
     {
-      int pos = direntry.name.Find(L'.');
-      if (pos != -1)
-        direntry.name = direntry.name.Mid(pos + 1);
+      p = direntry.name.Find(L'.');
+      if (p != -1)
+        direntry.name = direntry.name.Mid(p + 1);
     }
     if (direntry.name == L"")
       return FALSE;

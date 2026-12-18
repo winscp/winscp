@@ -74,6 +74,7 @@ for use in the OpenSSL Toolkit. (https://openssl-library.org/)
 //---------------------------------------------------------------------------
 #include "AsyncSocketExLayer.h"
 #pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreserved-id-macro"
 #pragma clang diagnostic ignored "-Wold-style-cast"
 #include <openssl/ssl.h>
 #pragma clang diagnostic pop
@@ -166,7 +167,7 @@ private:
   int ProcessSendBuffer();
 
   void TriggerEvents();
-  void LogSslError(const SSL *s, const char * str, const char * fmt, int nMessageType, char * debug = NULL);
+  void LogSslError(const SSL *s, const char * str, const char * prefix, int nMessageType, char * debug = NULL);
 
   // Will be called from the OpenSSL library
   static void apps_ssl_info_callback(const SSL * s, int where, int ret);

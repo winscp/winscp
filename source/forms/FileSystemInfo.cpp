@@ -249,10 +249,10 @@ void __fastcall TFileSystemInfoDialog::ClipboardAddItem(TControl * Control,
     {
       for (int Index = 0; Index < Control->Parent->ControlCount; Index++)
       {
-        TLabel * Label = dynamic_cast<TLabel *>(Control->Parent->Controls[Index]);
-        if ((Label != NULL) && (Label->FocusControl == Control))
+        TLabel * LabelControl = dynamic_cast<TLabel *>(Control->Parent->Controls[Index]);
+        if ((LabelControl != NULL) && (LabelControl->FocusControl == Control))
         {
-          UnicodeString S = RemoveSuffix(StripHotkey(Label->Caption), L":");
+          UnicodeString S = RemoveSuffix(StripHotkey(LabelControl->Caption), L":");
           FClipboard += FORMAT(L"%s = ", (S));
         }
       }

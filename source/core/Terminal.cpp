@@ -967,7 +967,7 @@ void TParallelOperation::Done(
 
                     UnicodeString FileNameOnly = UnixExtractFileName(FileName);
                     // Safe as write access to FParallelFileMerged is guarded by FParallelFileMerging
-                    int Index = FParallelFileMerged;
+                    Index = FParallelFileMerged;
                     UnicodeString TargetPartName = GetPartPrefix(CombinePaths(TargetDir, FileNameOnly)) + IntToStr(Index);
 
                     if ((CopyParam->PartSize >= 0) && (Terminal->OperationProgress->TransferredSize != CopyParam->PartSize))
@@ -4857,9 +4857,9 @@ void __fastcall TTerminal::CalculateSubFoldersChecksum(
           {
             OperationProgress->SetFile(File->FileName);
 
-            for (int Index = 0; Index < SubFiles->Count; Index++)
+            for (int Index2 = 0; Index2 < SubFiles->Count; Index2++)
             {
-              TRemoteFile * SubFile = SubFiles->Files[Index];
+              TRemoteFile * SubFile = SubFiles->Files[Index2];
               UnicodeString SubFileName = UnixCombinePaths(FileName, SubFile->FileName);
               SubFileList->AddObject(SubFileName, SubFile);
             }
@@ -5974,8 +5974,8 @@ bool __fastcall TTerminal::CalculateLocalFilesSize(TStrings * FileList,
 
           if (CalculatedSizes != NULL)
           {
-            __int64 Size = Params.Size - PrevSize;
-            CalculatedSizes->push_back(Size);
+            __int64 CalculatedSize = Params.Size - PrevSize;
+            CalculatedSizes->push_back(CalculatedSize);
           }
 
           OperationFinish(&OperationProgress, FileList->Objects[Index], FileName, true, OnceDoneOperation);
@@ -6224,7 +6224,7 @@ bool __fastcall TTerminal::IsEmptyLocalDirectory(
   return Contents.IsEmpty();
 }
 //---------------------------------------------------------------------------
-void DestroyLocalFileList(TStringList * LocalFileList)
+static void DestroyLocalFileList(TStringList * LocalFileList)
 {
   // Factored out to workaround Clang ICE
   if (LocalFileList != NULL)
@@ -6313,17 +6313,17 @@ void TTerminal::DoSynchronizeCollectDirectory(TSynchronizeData Data)
       else
       {
         // Not using ProcessLocalDirectory for a better error handling
-        TSearchRecOwned SearchRec;
-        if (LocalFindFirstLoop(Data.Directory2 + L"*.*", SearchRec))
+        TSearchRecOwned SearchRec2;
+        if (LocalFindFirstLoop(Data.Directory2 + L"*.*", SearchRec2))
         {
           do
           {
-            if (SearchRec.IsRealFile())
+            if (SearchRec2.IsRealFile())
             {
-              SynchronizeCollectLocalFile(SearchRec.GetFilePath(), SearchRec, &Data);
+              SynchronizeCollectLocalFile(SearchRec2.GetFilePath(), SearchRec2, &Data);
             }
           }
-          while (LocalFindNextLoop(SearchRec));
+          while (LocalFindNextLoop(SearchRec2));
         }
       }
 
@@ -7037,10 +7037,10 @@ void __fastcall TTerminal::SynchronizeChecklistCalculateSize(
       __int64 RemoteSize = 0;
       TCalculateSizeStats RemoteStats;
       RemoteStats.CalculatedSizes = &RemoteCalculatedSizes;
-      TCalculateSizeParams Params;
-      Params.CopyParam = CopyParam;
-      Params.Stats = &RemoteStats;
-      CalculateFilesSize(RemoteFileList.get(), RemoteSize, Params);
+      TCalculateSizeParams CalculateParams;
+      CalculateParams.CopyParam = CopyParam;
+      CalculateParams.Stats = &RemoteStats;
+      CalculateFilesSize(RemoteFileList.get(), RemoteSize, CalculateParams);
     }
   }
   __finally
@@ -8181,12 +8181,12 @@ bool __fastcall TTerminal::CopyToLocal(
       {
         TCalculateSizeStats Stats;
         Stats.FoundFiles = Files.get();
-        TCalculateSizeParams Params;
-        Params.Params = csIgnoreErrors;
-        Params.CopyParam = CopyParam;
-        Params.AllowDirs = ACanParallel || CopyParam->CalculateSize;
-        Params.Stats = &Stats;
-        if (CalculateFilesSize(FilesToCopy, TotalSize, Params))
+        TCalculateSizeParams CalculateParams;
+        CalculateParams.Params = csIgnoreErrors;
+        CalculateParams.CopyParam = CopyParam;
+        CalculateParams.AllowDirs = ACanParallel || CopyParam->CalculateSize;
+        CalculateParams.Stats = &Stats;
+        if (CalculateFilesSize(FilesToCopy, TotalSize, CalculateParams))
         {
           TotalSizeKnown = true;
         }
@@ -8369,8 +8369,8 @@ void __fastcall TTerminal::SinkRobust(
           // If file is directory, do not delete it recursively, because it should be
           // empty already. If not, it should not be deleted (some files were
           // skipped or some new files were copied to it, while we were downloading)
-          int Params = dfNoRecursive;
-          DeleteFile(FileName, File, &Params);
+          int DeleteParams = dfNoRecursive;
+          DeleteFile(FileName, File, &DeleteParams);
         }
       }
       catch (Exception & E)
@@ -9307,9 +9307,9 @@ TStrings * TTerminal::ProcessFeatures(TStrings * Features)
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 __fastcall TSecondaryTerminal::TSecondaryTerminal(
-  TTerminal * MainTerminal, TSessionData * ASessionData, TConfiguration * Configuration,
+  TTerminal * MainTerminal, TSessionData * ASessionData, TConfiguration * AConfiguration,
   const UnicodeString & Name, TActionLog * ActionLog) :
-  TTerminal(ASessionData, Configuration, ActionLog),
+  TTerminal(ASessionData, AConfiguration, ActionLog),
   FMainTerminal(MainTerminal)
 {
   Log->SetParent(FMainTerminal->Log, Name);

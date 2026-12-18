@@ -659,21 +659,21 @@ void __fastcall TLoginDialog::UpdateControls()
     bool Editable = IsEditable();
 
     TFSProtocol FSProtocol = GetFSProtocol(false);
-    bool SshProtocol = IsSshProtocol(FSProtocol);
-    bool FtpProtocol = (FSProtocol == fsFTP);
-    bool WebDavProtocol = (FSProtocol == fsWebDAV);
-    bool S3Protocol = (FSProtocol == fsS3);
+    bool IsSshProtocol = ::IsSshProtocol(FSProtocol);
+    bool IsFtpProtocol = (FSProtocol == fsFTP);
+    bool IsWebDavProtocol = (FSProtocol == fsWebDAV);
+    bool IsS3Protocol = (FSProtocol == fsS3);
 
     // session
-    FtpsCombo->Visible = Editable && FtpProtocol;
-    FtpsLabel->Visible = FtpProtocol;
-    WebDavsCombo->Visible = Editable && (WebDavProtocol || S3Protocol);
-    WebDavsLabel->Visible = WebDavProtocol || S3Protocol;
-    EncryptionView->Visible = !Editable && (FtpProtocol || WebDavProtocol || S3Protocol);
+    FtpsCombo->Visible = Editable && IsFtpProtocol;
+    FtpsLabel->Visible = IsFtpProtocol;
+    WebDavsCombo->Visible = Editable && (IsWebDavProtocol || IsS3Protocol);
+    WebDavsLabel->Visible = IsWebDavProtocol || IsS3Protocol;
+    EncryptionView->Visible = !Editable && (IsFtpProtocol || IsWebDavProtocol || IsS3Protocol);
 
-    BasicSshPanel->Visible = SshProtocol;
-    BasicFtpPanel->Visible = FtpProtocol && Editable;
-    BasicS3Panel->Visible = S3Protocol && Editable;
+    BasicSshPanel->Visible = IsSshProtocol;
+    BasicFtpPanel->Visible = IsFtpProtocol && Editable;
+    BasicS3Panel->Visible = IsS3Protocol && Editable;
     if (BasicS3Panel->Visible && (S3ProfileCombo->Items->Count == 0))
     {
       LoadS3Profiles();
@@ -698,17 +698,17 @@ void __fastcall TLoginDialog::UpdateControls()
     ReadOnlyControl(PortNumberEdit, !Editable);
     PortNumberEdit->ButtonsVisible = Editable;
     // FSessionData may be NULL temporary even when Editable while switching nodes
-    bool S3CredentialsEnv = S3Protocol && S3CredentialsEnvCheck3->Checked;
+    bool S3CredentialsEnv = IsS3Protocol && S3CredentialsEnvCheck3->Checked;
     bool NoAuth =
       Editable && (FSessionData != NULL) &&
-      ((SshProtocol && FSessionData->SshNoUserAuth) ||
+      ((IsSshProtocol && FSessionData->SshNoUserAuth) ||
        S3CredentialsEnv);
     ReadOnlyAndEnabledControl(UserNameEdit, !Editable, !NoAuth);
     EnableControl(UserNameLabel, UserNameEdit->Enabled);
     ReadOnlyAndEnabledControl(PasswordEdit, !Editable, !NoAuth);
     EnableControl(PasswordLabel, PasswordEdit->Enabled);
-    UserNameLabel->Caption = S3Protocol ? LoadStr(S3_ACCESS_KEY_ID_PROMPT) : FUserNameLabel;
-    PasswordLabel->Caption = S3Protocol ? LoadStr(S3_SECRET_ACCESS_KEY_PROMPT) : FPasswordLabel;
+    UserNameLabel->Caption = IsS3Protocol ? LoadStr(S3_ACCESS_KEY_ID_PROMPT) : FUserNameLabel;
+    PasswordLabel->Caption = IsS3Protocol ? LoadStr(S3_SECRET_ACCESS_KEY_PROMPT) : FPasswordLabel;
     EnableControl(S3ProfileCombo, S3CredentialsEnv);
 
     // sites
@@ -1005,14 +1005,14 @@ void __fastcall TLoginDialog::SaveAsSession(bool ForceDialog)
     TTreeNode * ParentNode = AddSessionPath(UnixExtractFilePath(NewSession->SessionName), false, false);
     CheckIsSessionFolder(ParentNode);
 
-    TTreeNode * Node = FindSessionNode(NewSession, false);
+    TTreeNode * Node2 = FindSessionNode(NewSession, false);
 
-    if (Node == NULL)
+    if (Node2 == NULL)
     {
-      Node = AddSession(NewSession);
+      Node2 = AddSession(NewSession);
     }
 
-    if ((SessionTree->Selected != Node) &&
+    if ((SessionTree->Selected != Node2) &&
         IsSiteNode(SessionTree->Selected))
     {
       CancelEditing();
@@ -1022,7 +1022,7 @@ void __fastcall TLoginDialog::SaveAsSession(bool ForceDialog)
       FEditing = false;
     }
 
-    SessionTree->Selected = Node;
+    SessionTree->Selected = Node2;
     SessionTree->SetFocus();
 
     // this
@@ -1096,21 +1096,21 @@ void __fastcall TLoginDialog::DeleteSessionActionExecute(TObject * /*Sender*/)
   else if (IsFolderNode(Node) || IsWorkspaceNode(Node))
   {
     int Sessions = 0;
-    TTreeNode * ANode = Node->GetNext();
-    while ((ANode != NULL) && ANode->HasAsParent(Node))
+    TTreeNode * Node2 = Node->GetNext();
+    while ((Node2 != NULL) && Node2->HasAsParent(Node))
     {
-      if (IsSessionNode(ANode))
+      if (IsSessionNode(Node2))
       {
-        TSessionData * Session = GetNodeSession(ANode);
+        TSessionData * Session = GetNodeSession(Node2);
         if (Session->Special)
         {
-          SessionTree->Selected = ANode;
-          ANode->MakeVisible();
+          SessionTree->Selected = Node2;
+          Node2->MakeVisible();
           throw Exception(FMTLOAD(LOGIN_DELETE_SPECIAL_SESSION, (Session->SessionName)));
         }
         Sessions++;
       }
-      ANode = ANode->GetNext();
+      Node2 = Node2->GetNext();
     }
 
     UnicodeString Path = SessionNodePath(Node);
@@ -1145,16 +1145,16 @@ void __fastcall TLoginDialog::DeleteSessionActionExecute(TObject * /*Sender*/)
       }
 
       Node = SessionTree->Selected;
-      TTreeNode * ANode = Node->GetNext();
-      while ((ANode != NULL) && ANode->HasAsParent(Node))
+      TTreeNode * Node3 = Node->GetNext();
+      while ((Node3 != NULL) && Node3->HasAsParent(Node))
       {
-        if (IsSessionNode(ANode))
+        if (IsSessionNode(Node3))
         {
-          TSessionData * Session = GetNodeSession(ANode);
+          TSessionData * Session = GetNodeSession(Node3);
           Session->Remove();
           DestroySession(Session);
         }
-        ANode = ANode->GetNext();
+        Node3 = Node3->GetNext();
       }
 
       SessionTree->Selected->Delete();
@@ -2036,7 +2036,7 @@ void __fastcall TLoginDialog::SessionTreeEdited(TObject * /*Sender*/,
       UnicodeString OldRoot = ParentPath + Node->Text;
       UnicodeString NewRoot = ParentPath + S;
 
-      bool AnySession = false;
+      bool HasAnySession = false;
 
       TSortType PrevSortType = SessionTree->SortType;
       // temporarily disable automatic sorting, so that nodes are kept in order
@@ -2049,24 +2049,24 @@ void __fastcall TLoginDialog::SessionTreeEdited(TObject * /*Sender*/,
         {
           if (IsSessionNode(ANode))
           {
-            AnySession = true;
-            TSessionData * Session = GetNodeSession(ANode);
+            HasAnySession = true;
+            TSessionData * Session2 = GetNodeSession(ANode);
 
             // remove from storage
-            Session->Remove();
+            Session2->Remove();
 
-            UnicodeString Path = Session->Name;
+            UnicodeString Path = Session2->Name;
             DebugAssert(Path.SubString(1, OldRoot.Length()) == OldRoot);
             Path.Delete(1, OldRoot.Length());
             Path.Insert(NewRoot, 1);
 
-            TSessionData * NewSession = StoredSessions->NewSession(Path, Session);
+            TSessionData * NewSession = StoredSessions->NewSession(Path, Session2);
 
             // the session may be the same, if only letter case has changed
-            if (NewSession != Session)
+            if (NewSession != Session2)
             {
               ANode->Data = NewSession;
-              DestroySession(Session);
+              DestroySession(Session2);
             }
           }
 
@@ -2078,7 +2078,7 @@ void __fastcall TLoginDialog::SessionTreeEdited(TObject * /*Sender*/,
         SessionTree->SortType = PrevSortType;
       }
 
-      if (AnySession)
+      if (HasAnySession)
       {
         // modified only, explicit
         StoredSessions->Save(false, true);
@@ -2890,7 +2890,7 @@ TTreeNode * __fastcall TLoginDialog::SearchSite(const UnicodeString & Text,
       }
       if (Eligible)
       {
-        bool Matches = false;
+        bool Matches;
 
         switch (FSiteSearch)
         {
@@ -2910,6 +2910,10 @@ TTreeNode * __fastcall TLoginDialog::SearchSite(const UnicodeString & Text,
                 ContainsTextSemiCaseSensitive(Data->UserName, Text) ||
                 ContainsTextSemiCaseSensitive(Data->Note, Text);
             }
+            break;
+          default:
+            Matches = false;
+            DebugFail();
             break;
         }
 

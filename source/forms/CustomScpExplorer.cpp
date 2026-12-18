@@ -429,9 +429,9 @@ void __fastcall TCustomScpExplorerForm::RefreshPanel(const UnicodeString & Sessi
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TCustomScpExplorerForm::WMCopyData(TMessage & Message)
+void __fastcall TCustomScpExplorerForm::WMCopyData(TMessage & AMessage)
 {
-  PCOPYDATASTRUCT CopyData = reinterpret_cast<PCOPYDATASTRUCT>(Message.LParam);
+  PCOPYDATASTRUCT CopyData = reinterpret_cast<PCOPYDATASTRUCT>(AMessage.LParam);
 
   AppLogFmt(L"Received copy data message with size %d", (int(CopyData->cbData)));
   size_t MessageSize = sizeof(TCopyDataMessage);
@@ -480,7 +480,7 @@ void __fastcall TCustomScpExplorerForm::WMCopyData(TMessage & Message)
     }
   }
 
-  Message.Result = Result ? 1 : 0;
+  AMessage.Result = Result ? 1 : 0;
 }
 //---------------------------------------------------------------------------
 void __fastcall TCustomScpExplorerForm::CreateHiddenWindow()
@@ -1494,11 +1494,11 @@ void __fastcall TCustomScpExplorerForm::LoadToolbarsLayoutStr(UnicodeString Layo
         while (!S.IsEmpty())
         {
           UnicodeString S2 = CutToChar(S, L',', true);
-          UnicodeString Name = CutToChar(S2, L':', true);
+          UnicodeString ItemName = CutToChar(S2, L':', true);
           for (int ItemIndex = 0; ItemIndex < Toolbar->Items->Count; ItemIndex++)
           {
             TTBCustomItem * Item = Toolbar->Items->Items[ItemIndex];
-            if (SameText(GetToolbarItemName(Item), Name))
+            if (SameText(GetToolbarItemName(Item), ItemName))
             {
               // forward compatibility
               UnicodeString S3 = CutToChar(S2, L':', true);
@@ -2243,7 +2243,7 @@ void __fastcall TCustomScpExplorerForm::LocalCustomCommandPure(
         {
           UnicodeString LocalFile;
           // MakeFileList does not delimit filenames
-          UnicodeString FileList = MakeFileList(RemoteFileList);
+          UnicodeString FileListStr = MakeFileList(RemoteFileList);
 
           if (LocalFileCommand)
           {
@@ -2252,7 +2252,7 @@ void __fastcall TCustomScpExplorerForm::LocalCustomCommandPure(
           }
 
           TLocalCustomCommand CustomCommand(Data,
-            Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), L"", LocalFile, FileList);
+            Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), L"", LocalFile, FileListStr);
           UnicodeString ShellCommand = CustomCommand.Complete(Command, true);
 
           if (NonBlocking)
@@ -3212,17 +3212,17 @@ void __fastcall TCustomScpExplorerForm::HandleErrorList(TStringList *& ErrorList
 
           int No = Index + 1;
 
-          UnicodeString Message = ErrorList->Strings[Index];
+          UnicodeString Message2 = ErrorList->Strings[Index];
           UnicodeString AMainInstructions;
           UnicodeString Details;
-          if (ExtractMainInstructions(Message, AMainInstructions))
+          if (ExtractMainInstructions(Message2, AMainInstructions))
           {
-            Details = Message;
-            Message = AMainInstructions;
+            Details = Message2;
+            Message2 = AMainInstructions;
           }
-          Message = MainInstructions(FMTLOAD(ERROR_LIST_NUMBER, (No, Count, Message))) + Details;
+          Message2 = MainInstructions(FMTLOAD(ERROR_LIST_NUMBER, (No, Count, Message2))) + Details;
           Answer = MoreMessageDialog(
-            Message,
+            Message2,
             dynamic_cast<TStrings *>(ErrorList->Objects[Index]), qtError,
             (Index ? qaYes : 0) | (Index < Count - 1 ? qaNo : 0) |
             qaOK, HELP_NONE, &Params);
@@ -6474,8 +6474,8 @@ void __fastcall TCustomScpExplorerForm::FullSynchronize(
       L"\n" +
       FORMAT(LoadStrPart(SYNCHRONIZE_SUMMARY, 5), (FormatDateTimeSpan(Params.CollectElapsed))) + L"\n" +
       FORMAT(LoadStrPart(SYNCHRONIZE_SUMMARY, 6), (FormatDateTimeSpan(Elapsed)));
-    TMessageParams Params(mpNeverAskAgainCheck);
-    unsigned int Result = MessageDialog(Message, qtInformation, qaOK, HELP_NONE, &Params);
+    TMessageParams MessageParams(mpNeverAskAgainCheck);
+    unsigned int Result = MessageDialog(Message, qtInformation, qaOK, HELP_NONE, &MessageParams);
     if (Result == qaNeverAskAgain)
     {
       WinConfiguration->SynchronizeSummary = false;
@@ -9689,7 +9689,7 @@ void __fastcall TCustomScpExplorerForm::StartUpdates()
 {
   TUpdatesConfiguration Updates = WinConfiguration->Updates;
   // first run after installation
-  if (double(Updates.LastCheck) == 0)
+  if (Updates.LastCheck == TDateTime())
   {
     AppLog(L"First run, scheduling updates check for the next run");
     // make sure next time there will be an update (if enabled)
@@ -9839,7 +9839,7 @@ void __fastcall TCustomScpExplorerForm::TransferPresetAutoSelect()
         Configuration->Usage->Inc(L"CopyParamAutoSelects");
       }
 
-      TTransferPresetNoteData * Data = new TTransferPresetNoteData;
+      TTransferPresetNoteData * NoteData = new TTransferPresetNoteData;
       try
       {
         int Fmt =
@@ -9847,7 +9847,7 @@ void __fastcall TCustomScpExplorerForm::TransferPresetAutoSelect()
             (GUIConfiguration->CopyParamIndex < 0 ? COPY_PARAM_DEFAULT_NORM : COPY_PARAM_DEFAULT_CUSTOM) :
             COPY_PARAM_AUTOSELECTED;
         UnicodeString Message = FMTLOAD(Fmt, (StripHotkey(GUIConfiguration->CopyParamCurrent)));
-        Data->Message = MainInstructions(Message);
+        NoteData->Message = MainInstructions(Message);
 
         int CopyParamAttrs = Terminal->UsableCopyParamAttrs(0).General;
         UnicodeString Info = GUIConfiguration->CurrentCopyParam.GetInfoStr(L"\n",
@@ -9859,21 +9859,21 @@ void __fastcall TCustomScpExplorerForm::TransferPresetAutoSelect()
             FMTLOAD(COPY_PARAM_RULE,
               (GUIConfiguration->CopyParamList->Rules[CopyParamIndex]->GetInfoStr(L"\n")))));
         }
-        Data->Message += L"\n\n" + Info;
+        NoteData->Message += L"\n\n" + Info;
 
         if (WinConfiguration->CopyParamAutoSelectNotice)
         {
-          TransferPresetNoteMessage(Data, true);
+          TransferPresetNoteMessage(NoteData, true);
         }
         else
         {
-          PostNote(Message, 0, TransferPresetNoteClicked, Data);
-          Data = NULL; // ownership passed
+          PostNote(Message, 0, TransferPresetNoteClicked, NoteData);
+          NoteData = NULL; // ownership passed
         }
       }
       __finally
       {
-        delete Data;
+        delete NoteData;
       }
     }
   }
@@ -11237,7 +11237,6 @@ bool __fastcall TCustomScpExplorerForm::UpdateToolbarDisplayMode()
   bool SelectiveToolbarText = WinConfiguration->SelectiveToolbarText;
   TTBItemDisplayMode DisplayMode = (SelectiveToolbarText ? nbdmImageAndText : nbdmDefault);
 
-  typedef std::set<TTBCustomItem *> TItemsWithTextDisplayMode;
   TItemsWithTextDisplayMode::iterator i = FItemsWithTextDisplayMode.begin();
   bool Result = true;
   while (Result && (i != FItemsWithTextDisplayMode.end()))

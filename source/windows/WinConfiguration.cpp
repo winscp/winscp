@@ -1437,7 +1437,7 @@ void __fastcall TWinConfiguration::DoLoadExtensionList(
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall ParseExtensionList(TStrings * Strings, UnicodeString S)
+static void __fastcall ParseExtensionList(TStrings * Strings, UnicodeString S)
 {
   while (!S.IsEmpty())
   {
@@ -2057,7 +2057,11 @@ void __fastcall TWinConfiguration::SetDDWarnLackOfTempSpace(bool value)
 //---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::SetDDWarnLackOfTempSpaceRatio(double value)
 {
-  SET_CONFIG_PROPERTY(DDWarnLackOfTempSpaceRatio);
+  if (!SameValue(DDWarnLackOfTempSpaceRatio, value))
+  {
+    FDDWarnLackOfTempSpaceRatio = value;
+    Changed();
+  }
 }
 //---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::SetScpExplorer(TScpExplorerConfiguration value)
@@ -3094,21 +3098,21 @@ void __fastcall TWinConfiguration::UpdateStaticUsage()
 }
 //---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::RestoreFont(
-  const TFontConfiguration & Configuration, TFont * Font)
+  const TFontConfiguration & AConfiguration, TFont * Font)
 {
-  Font->Name = Configuration.FontName;
-  Font->Size = Configuration.FontSize;
-  Font->Charset = static_cast<TFontCharset>(Configuration.FontCharset);
-  Font->Style = IntToFontStyles(Configuration.FontStyle);
+  Font->Name = AConfiguration.FontName;
+  Font->Size = AConfiguration.FontSize;
+  Font->Charset = static_cast<TFontCharset>(AConfiguration.FontCharset);
+  Font->Style = IntToFontStyles(AConfiguration.FontStyle);
 }
 //---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::StoreFont(
-  TFont * Font, TFontConfiguration & Configuration)
+  TFont * Font, TFontConfiguration & AConfiguration)
 {
-  Configuration.FontName = Font->Name;
-  Configuration.FontSize = Font->Size;
-  Configuration.FontCharset = Font->Charset;
-  Configuration.FontStyle = FontStylesToInt(Font->Style);
+  AConfiguration.FontName = Font->Name;
+  AConfiguration.FontSize = Font->Size;
+  AConfiguration.FontCharset = Font->Charset;
+  AConfiguration.FontStyle = FontStylesToInt(Font->Style);
 }
 //---------------------------------------------------------------------------
 TResolvedDoubleClickAction TWinConfiguration::ResolveDoubleClickAction(bool IsDirectory, TTerminal * Terminal)

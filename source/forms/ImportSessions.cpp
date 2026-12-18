@@ -147,9 +147,9 @@ void __fastcall TImportSessionsDialog::ClearSelections()
   for (int Index = 0; Index < SourceComboBox->Items->Count; Index++)
   {
     TStoredSessionList * SessionList = GetSessionList(Index);
-    for (int Index = 0; Index < SessionList->Count; Index++)
+    for (int Index2 = 0; Index2 < SessionList->Count; Index2++)
     {
-      SessionList->Sessions[Index]->Selected = false;
+      SessionList->Sessions[Index2]->Selected = false;
     }
   }
 }

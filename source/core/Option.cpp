@@ -25,11 +25,11 @@ __fastcall TOptions::TOptions(const TOptions & Source)
   FParamCount = Source.FParamCount;
 }
 //---------------------------------------------------------------------------
-void __fastcall TOptions::Parse(const UnicodeString & CmdLine)
+void __fastcall TOptions::Parse(const UnicodeString & ACmdLine)
 {
-  UnicodeString ACmdLine = CmdLine;
+  UnicodeString Buf = ACmdLine;
   UnicodeString Param;
-  while (CutToken(ACmdLine, Param))
+  while (CutToken(Buf, Param))
   {
     Add(Param);
   }

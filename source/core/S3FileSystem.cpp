@@ -121,7 +121,7 @@ static void NeedS3Config()
   NeedS3Config(S3ConfigFileName, S3ConfigTimestamp, S3ConfigFile, L"config", AWS_CONFIG_FILE);
 }
 //---------------------------------------------------------------------------
-void GetS3Profiles(TStrings * Profiles, TCustomIniFile * File, const UnicodeString & Prefix = EmptyStr)
+static void GetS3Profiles(TStrings * Profiles, TCustomIniFile * File, const UnicodeString & Prefix = EmptyStr)
 {
   if (File != NULL)
   {
@@ -491,17 +491,17 @@ void __fastcall TS3FileSystem::Open()
     FLibS3Protocol = S3ProtocolHTTP;
   }
 
-  UnicodeString S3Profile;
+  UnicodeString AS3Profile;
   if (Data->S3CredentialsEnv)
   {
-    S3Profile = Data->S3Profile;
+    AS3Profile = Data->S3Profile;
   }
-  if (!S3Profile.IsEmpty() && !Data->FingerprintScan)
+  if (!AS3Profile.IsEmpty() && !Data->FingerprintScan)
   {
     std::unique_ptr<TStrings> S3Profiles(GetS3Profiles());
-    if (S3Profiles->IndexOf(S3Profile) < 0)
+    if (S3Profiles->IndexOf(AS3Profile) < 0)
     {
-      throw Exception(MainInstructions(FMTLOAD(S3_PROFILE_NOT_EXIST, (S3Profile))));
+      throw Exception(MainInstructions(FMTLOAD(S3_PROFILE_NOT_EXIST, (AS3Profile))));
     }
   }
 
@@ -519,7 +519,7 @@ void __fastcall TS3FileSystem::Open()
   if (Password.IsEmpty() && Data->S3CredentialsEnv)
   {
     UnicodeString PasswordSource;
-    Password = S3EnvPassword(S3Profile, &PasswordSource);
+    Password = S3EnvPassword(AS3Profile, &PasswordSource);
     if (!Password.IsEmpty())
     {
       FTerminal->LogEvent(FORMAT(L"Password (secret access key) read from %s", (PasswordSource)));
@@ -539,7 +539,7 @@ void __fastcall TS3FileSystem::Open()
   if (SessionToken.IsEmpty() && Data->S3CredentialsEnv)
   {
     UnicodeString SessionTokenSource;
-    SessionToken = S3EnvSessionToken(S3Profile, &SessionTokenSource);
+    SessionToken = S3EnvSessionToken(AS3Profile, &SessionTokenSource);
     if (!SessionToken.IsEmpty())
     {
       FTerminal->LogEvent(FORMAT(L"Session token read from %s", (SessionTokenSource)));
@@ -579,7 +579,7 @@ void __fastcall TS3FileSystem::Open()
     if (RoleArn.IsEmpty())
     {
       UnicodeString RoleArnSource;
-      RoleArn = S3EnvRoleArn(S3Profile, &RoleArnSource);
+      RoleArn = S3EnvRoleArn(AS3Profile, &RoleArnSource);
       if (!RoleArn.IsEmpty())
       {
         FTerminal->LogEvent(FORMAT(L"Role ARN read from %s", (RoleArnSource)));
@@ -1919,8 +1919,8 @@ bool TS3FileSystem::DoLoadFileProperties(
         for (int Index = 0; Index < TagNodeList->Count; Index++)
         {
           _di_IXMLNode TagNode = TagNodeList->Get(Index);
-          UnicodeString Key = S3NeedNode(TagNode->ChildNodes, L"Key")->Text;
-          Tags->Add(Key);
+          UnicodeString TagKey = S3NeedNode(TagNode->ChildNodes, L"Key")->Text;
+          Tags->Add(TagKey);
           UnicodeString Value = S3NeedNode(TagNode->ChildNodes, L"Value")->Text;
           Tags->Add(Value);
         }
@@ -2050,9 +2050,9 @@ void __fastcall TS3FileSystem::ChangeFileProperties(const UnicodeString FileName
       std::unique_ptr<TStrings> Tags(TextToStringList(Properties->Tags));
       for (int Index = 0; Index < Tags->Count; Index += 2)
       {
-        UnicodeString Key = Tags->Strings[Index];
+        UnicodeString TagKey = Tags->Strings[Index];
         UnicodeString Value = Tags->Strings[Index + 1];
-        Xml += Indent + Indent + FORMAT(L"<Tag><Key>%s</Key><Value>%s</Value></Tag>", (XmlEscape(Key), XmlEscape(Value))) + NewLine;
+        Xml += Indent + Indent + FORMAT(L"<Tag><Key>%s</Key><Value>%s</Value></Tag>", (XmlEscape(TagKey), XmlEscape(Value))) + NewLine;
       }
 
       Xml +=

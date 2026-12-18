@@ -609,12 +609,12 @@ void CFtpControlSocket::LogOnToServer(BOOL bSkipReply /*=FALSE*/)
         DoClose(FZ_REPLY_CRITICALERROR);
         return;
       }
-      int res = m_pSslLayer->InitSSLConnection(true, NULL,
+      int resl = m_pSslLayer->InitSSLConnection(true, NULL,
         GetOptionVal(OPTION_MPEXT_SSLSESSIONREUSE), m_CurrentServer.host,
         m_pTools);
-      if (res == SSL_FAILURE_INITSSL)
+      if (resl == SSL_FAILURE_INITSSL)
         ShowStatus(IDS_ERRORMSG_CANTINITSSL, FZ_LOG_ERROR);
-      if (res)
+      if (resl)
       {
         DoClose();
         return;
@@ -1774,7 +1774,7 @@ CString CFtpControlSocket::FormatPortCmd(UINT nPort)
           host = L"";
         else
         {
-          DWORD ip = reinterpret_cast<LPIN_ADDR>(fullname->h_addr)->s_addr;
+          ip = reinterpret_cast<LPIN_ADDR>(fullname->h_addr)->s_addr;
           if (ip != INADDR_NONE)
             host.Format(L"%d,%d,%d,%d", ip%256, (ip>>8)%256, (ip>>16)%256, ip>>24);
           else
@@ -2120,7 +2120,6 @@ void CFtpControlSocket::List(BOOL bFinish, int nError /*=FALSE*/, CServerPath pa
     else
       pData->bPasv = GetOptionVal(OPTION_PASV);
 
-    CServerPath path = pData->path;
     CServerPath realpath = m_pOwner->GetCurrentPath();
     if (!realpath.IsEmpty())
     {
@@ -2154,9 +2153,9 @@ void CFtpControlSocket::List(BOOL bFinish, int nError /*=FALSE*/, CServerPath pa
     {
       if (m_CurrentServer.nServerType & FZ_SERVERTYPE_SUB_FTP_VMS)
       {
-        CServerPath path = m_pOwner->GetCurrentPath();
-        path.AddSubdir(pData->subdir);
-        cmd = L"CWD " + path.GetPathUnterminated();
+        CServerPath currentPath = m_pOwner->GetCurrentPath();
+        currentPath.AddSubdir(pData->subdir);
+        cmd = L"CWD " + currentPath.GetPathUnterminated();
       }
       else
         cmd = L"CWD " + pData->subdir;
@@ -4119,17 +4118,17 @@ void CFtpControlSocket::ResetOperation(int nSuccessful /*=FALSE*/)
         if (i==dir.num)
         {
           t_directory::t_direntry *entries=new t_directory::t_direntry[dir.num+1];
-          int i;
-          for (i=0; i<dir.num; i++)
-            entries[i]=dir.direntry[i];
-          entries[i].name=filename;
-          entries[i].dir=FALSE;
-          entries[i].date.hasdate=FALSE;
-          entries[i].size=-1;
+          int i2;
+          for (i2=0; i2<dir.num; i2++)
+            entries[i2]=dir.direntry[i2];
+          entries[i2].name=filename;
+          entries[i2].dir=FALSE;
+          entries[i2].date.hasdate=FALSE;
+          entries[i2].size=-1;
           if (nSuccessful&FZ_REPLY_OK)
-            entries[i].bUnsure=FALSE;
+            entries[i2].bUnsure=FALSE;
           else
-            entries[i].bUnsure=TRUE;
+            entries[i2].bUnsure=TRUE;
 
           delete [] dir.direntry;
           dir.direntry=entries;
@@ -4241,24 +4240,24 @@ public:
     { //Remove file from cached dirs
       CDeleteData *pData=static_cast<CDeleteData *>(m_Operation.pData);
       t_directory dir;
-      BOOL res=FALSE;
+      BOOL success=FALSE;
       if (m_pDirectoryListing)
       {
         if (m_pDirectoryListing->path==pData->path)
         {
           dir=*m_pDirectoryListing;
-          res=TRUE;
+          success=TRUE;
         }
       }
       t_directory WorkingDir;
       BOOL bFound=m_pOwner->GetWorkingDir(&WorkingDir);
-      if (!res && bFound)
+      if (!success && bFound)
         if (WorkingDir.path==pData->path)
         {
           dir=WorkingDir;
-          res=TRUE;
+          success=TRUE;
         }
-      if (res)
+      if (success)
       {
         BOOL found=FALSE;
         for (int i=0;i<dir.num;i++)
@@ -4347,24 +4346,24 @@ public:
     { //Remove dir from cached dirs
       CRemoveDirData *pData= static_cast<CRemoveDirData *>(m_Operation.pData);
       t_directory dir;
-      BOOL res = FALSE;
+      BOOL success = FALSE;
       if (m_pDirectoryListing)
       {
         if (m_pDirectoryListing->path == pData->path)
         {
           dir = *m_pDirectoryListing;
-          res = TRUE;
+          success = TRUE;
         }
       }
       t_directory WorkingDir;
       BOOL bFound = m_pOwner->GetWorkingDir(&WorkingDir);
-      if (!res && bFound)
+      if (!success && bFound)
         if (WorkingDir.path == pData->path)
         {
           dir = WorkingDir;
-          res = TRUE;
+          success = TRUE;
         }
-      if (res)
+      if (success)
       {
         BOOL found = FALSE;
         for (int i = 0; i < dir.num; i++)
@@ -4487,10 +4486,12 @@ int CFtpControlSocket::CheckOverwriteFile()
     {
       __int64 localsize;
       if (!GetLength64(pData->transferfile.localfile, localsize))
+      {
         if (!pData->transferfile.get)
           nReplyError = FZ_REPLY_CRITICALERROR;
         else
           m_Operation.nOpState = FILETRANSFER_TYPE;
+      }
 
 
       CTime *localtime = NULL;
@@ -4760,24 +4761,24 @@ void CFtpControlSocket::MakeDir(const CServerPath &path)
         path2=path2.GetParent();
 
         t_directory dir;
-        BOOL res = FALSE;
+        BOOL success = FALSE;
         if (m_pDirectoryListing)
         {
           if (m_pDirectoryListing->path == path2)
           {
             dir = *m_pDirectoryListing;
-            res = TRUE;
+            success = TRUE;
           }
         }
         t_directory WorkingDir;
         BOOL bFound = m_pOwner->GetWorkingDir(&WorkingDir);
-        if (!res && bFound)
+        if (!success && bFound)
           if (WorkingDir.path == path2)
           {
             dir = WorkingDir;
-            res = TRUE;
+            success = TRUE;
           }
-        if (!res)
+        if (!success)
         {
           dir.path = path2;
           dir.server = m_CurrentServer;
@@ -4894,27 +4895,25 @@ void CFtpControlSocket::Rename(CString oldName, CString newName, const CServerPa
       int res = GetReplyCode();
       if (res == 2 || res == 3)
       { //Rename entry in cached directory
-        CRenameData *pData = reinterpret_cast<CRenameData *>(m_Operation.pData);
-
         t_directory dir;
-        BOOL res = FALSE;
+        BOOL success = FALSE;
         if (m_pDirectoryListing)
         {
           if (m_pDirectoryListing->path == pData->path)
           {
             dir = *m_pDirectoryListing;
-            res = TRUE;
+            success = TRUE;
           }
         }
         t_directory WorkingDir;
         BOOL bFound = m_pOwner->GetWorkingDir(&WorkingDir);
-        if (!res && bFound)
+        if (!success && bFound)
           if (WorkingDir.path == pData->path)
           {
             dir = WorkingDir;
-            res = TRUE;
+            success = TRUE;
           }
-        if (res)
+        if (success)
         {
           for (int i=0; i<dir.num; i++)
             if (dir.direntry[i].name == pData->oldName)
@@ -4923,18 +4922,14 @@ void CFtpControlSocket::Rename(CString oldName, CString newName, const CServerPa
               {
                 dir.direntry[i].name = pData->newName;
 
-                BOOL updated = FALSE;
                 if (m_pDirectoryListing && m_pDirectoryListing->path == dir.path)
                 {
-                  updated = TRUE;
                   SetDirectoryListing(&dir, WorkingDir.path == dir.path);
                 }
-                if (!updated)
-                  if (WorkingDir.path == dir.path)
-                  {
-                    updated = TRUE;
-                    m_pOwner->SetWorkingDir(&dir);
-                  }
+                else if (WorkingDir.path == dir.path)
+                {
+                  m_pOwner->SetWorkingDir(&dir);
+                }
               }
               else
               {
@@ -4946,59 +4941,51 @@ void CFtpControlSocket::Rename(CString oldName, CString newName, const CServerPa
                 }
                 dir.num--;
 
-                BOOL updated = FALSE;
                 if (m_pDirectoryListing && m_pDirectoryListing->path == dir.path)
                 {
-                  updated = TRUE;
                   SetDirectoryListing(&dir, WorkingDir.path == dir.path);
                 }
-                if (!updated)
-                  if (WorkingDir.path == dir.path)
-                  {
-                    updated = TRUE;
-                    m_pOwner->SetWorkingDir(&dir);
-                  }
+                else if (WorkingDir.path == dir.path)
+                {
+                  m_pOwner->SetWorkingDir(&dir);
+                }
 
-                BOOL res = FALSE;
+                success = FALSE;
                 if (m_pDirectoryListing)
                 {
                   if (m_pDirectoryListing->path == pData->newPath)
                   {
                     dir = *m_pDirectoryListing;
-                    res = TRUE;
+                    success = TRUE;
                   }
                 }
-                t_directory WorkingDir;
-                BOOL bFound = m_pOwner->GetWorkingDir(&WorkingDir);
-                if (!res && bFound)
-                  if (WorkingDir.path == pData->newPath)
+                t_directory WorkingDir2;
+                bFound = m_pOwner->GetWorkingDir(&WorkingDir2);
+                if (!success && bFound)
+                  if (WorkingDir2.path == pData->newPath)
                   {
-                    dir = WorkingDir;
-                    res = TRUE;
+                    dir = WorkingDir2;
+                    success = TRUE;
                   }
-                if (res)
+                if (success)
                 {
                   t_directory::t_direntry *direntry = new t_directory::t_direntry[dir.num + 1];
-                  for (int i = 0; i < dir.num; i++)
-                    direntry[i] = dir.direntry[i];
+                  for (int i2 = 0; i2 < dir.num; i2++)
+                    direntry[i2] = dir.direntry[i2];
                   direntry[dir.num] = oldentry;
                   direntry[dir.num].name = pData->newName;
                   dir.num++;
                   delete [] dir.direntry;
                   dir.direntry = direntry;
 
-                  BOOL updated = FALSE;
                   if (m_pDirectoryListing && m_pDirectoryListing->path == dir.path)
                   {
-                    updated = TRUE;
-                    SetDirectoryListing(&dir, bFound && WorkingDir.path == dir.path);
+                    SetDirectoryListing(&dir, bFound && WorkingDir2.path == dir.path);
                   }
-                  if (!updated)
-                    if (bFound && WorkingDir.path == dir.path)
-                    {
-                      updated = TRUE;
-                      m_pOwner->SetWorkingDir(&dir);
-                    }
+                  else if (bFound && WorkingDir2.path == dir.path)
+                  {
+                    m_pOwner->SetWorkingDir(&dir);
+                  }
                 }
               }
               break;

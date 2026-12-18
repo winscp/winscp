@@ -10,7 +10,7 @@
 #include "SessionInfo.h"
 #include "Script.h"
 //---------------------------------------------------------------------------
-UnicodeString __fastcall DoXmlEscape(UnicodeString Str, bool NewLine)
+static UnicodeString __fastcall DoXmlEscape(UnicodeString Str, bool NewLine)
 {
   for (int i = 1; i <= Str.Length(); i++)
   {
@@ -101,7 +101,7 @@ UnicodeString __fastcall XmlEscape(UnicodeString Str)
   return DoXmlEscape(Str, false);
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall XmlAttributeEscape(UnicodeString Str)
+static UnicodeString __fastcall XmlAttributeEscape(UnicodeString Str)
 {
   return DoXmlEscape(Str, true);
 }
@@ -265,17 +265,17 @@ public:
     Parameter(L"command", Command);
   }
 
-  void __fastcall AddOutput(UnicodeString Output, bool StdError)
+  void __fastcall AddOutput(UnicodeString AOutput, bool StdError)
   {
     const wchar_t * Name = (StdError ? L"erroroutput" : L"output");
     int Index = FNames->IndexOf(Name);
     if (Index >= 0)
     {
-      FValues->Strings[Index] = FValues->Strings[Index] + L"\r\n" + Output;
+      FValues->Strings[Index] = FValues->Strings[Index] + L"\r\n" + AOutput;
     }
     else
     {
-      Parameter(Name, Output);
+      Parameter(Name, AOutput);
     }
   }
 
@@ -672,11 +672,11 @@ __fastcall TCallSessionAction::TCallSessionAction(TActionLog * Log,
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TCallSessionAction::AddOutput(const UnicodeString & Output, bool StdError)
+void __fastcall TCallSessionAction::AddOutput(const UnicodeString & AOutput, bool StdError)
 {
   if (FRecord != NULL)
   {
-    FRecord->AddOutput(Output, StdError);
+    FRecord->AddOutput(AOutput, StdError);
   }
 }
 //---------------------------------------------------------------------------
@@ -767,7 +767,7 @@ TFileSystemInfo::TFileSystemInfo()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-FILE * __fastcall OpenFile(UnicodeString LogFileName, TDateTime Started, TSessionData * SessionData, bool Append, UnicodeString & NewFileName)
+static FILE * __fastcall OpenFile(UnicodeString LogFileName, TDateTime Started, TSessionData * SessionData, bool Append, UnicodeString & NewFileName)
 {
   FILE * Result;
   UnicodeString ANewFileName = GetExpandedLogFileName(LogFileName, Started, SessionData);
@@ -787,11 +787,11 @@ FILE * __fastcall OpenFile(UnicodeString LogFileName, TDateTime Started, TSessio
 //---------------------------------------------------------------------------
 static const wchar_t *LogLineMarks = L"<>!.*";
 __fastcall TSessionLog::TSessionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
-  TConfiguration * Configuration)
+  TConfiguration * AConfiguration)
 {
   FCriticalSection = new TCriticalSection;
   FLogging = false;
-  FConfiguration = Configuration;
+  FConfiguration = AConfiguration;
   FParent = NULL;
   FUI = UI;
   FSessionData = SessionData;
@@ -1501,25 +1501,25 @@ void __fastcall TSessionLog::AddSeparator()
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 __fastcall TActionLog::TActionLog(TSessionUI * UI, TDateTime Started, TSessionData * SessionData,
-  TConfiguration * Configuration)
+  TConfiguration * AConfiguration)
 {
   DebugAssert(UI != NULL);
   DebugAssert(SessionData != NULL);
-  Init(UI, Started, SessionData, Configuration);
+  Init(UI, Started, SessionData, AConfiguration);
 }
 //---------------------------------------------------------------------------
-__fastcall TActionLog::TActionLog(TDateTime Started, TConfiguration * Configuration)
+__fastcall TActionLog::TActionLog(TDateTime Started, TConfiguration * AConfiguration)
 {
-  Init(NULL, Started, NULL, Configuration);
+  Init(NULL, Started, NULL, AConfiguration);
   // not associated with session, so no need to waiting for anything
   ReflectSettings();
 }
 //---------------------------------------------------------------------------
 void __fastcall TActionLog::Init(TSessionUI * UI, TDateTime Started, TSessionData * SessionData,
-  TConfiguration * Configuration)
+  TConfiguration * AConfiguration)
 {
   FCriticalSection = new TCriticalSection;
-  FConfiguration = Configuration;
+  FConfiguration = AConfiguration;
   FUI = UI;
   FSessionData = SessionData;
   FStarted = Started;

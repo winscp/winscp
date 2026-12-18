@@ -9,7 +9,7 @@
 #define PWALG_SIMPLE_INTERNAL2 0x02
 static RawByteString PWALG_SIMPLE_STRING("0123456789ABCDEF");
 //---------------------------------------------------------------------------
-RawByteString SimpleEncryptChar(unsigned char Ch)
+static RawByteString SimpleEncryptChar(unsigned char Ch)
 {
   Ch = static_cast<unsigned char>((~Ch) ^ PWALG_SIMPLE_MAGIC);
   RawByteString Result("..");
@@ -18,7 +18,7 @@ RawByteString SimpleEncryptChar(unsigned char Ch)
   return Result;
 }
 //---------------------------------------------------------------------------
-unsigned char SimpleDecryptNextChar(RawByteString &Str)
+static unsigned char SimpleDecryptNextChar(RawByteString &Str)
 {
   if (Str.Length() > 0)
   {

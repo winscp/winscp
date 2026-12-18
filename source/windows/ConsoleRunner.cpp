@@ -17,7 +17,7 @@
 #define WM_INTERUPT_IDLE (WM_WINSCP_USER + 3)
 #define BATCH_INPUT_TIMEOUT 10000
 //---------------------------------------------------------------------------
-void TrimNewLine(UnicodeString & Str)
+static void TrimNewLine(UnicodeString & Str)
 {
   while (!Str.IsEmpty() &&
     ((Str[Str.Length()] == L'\n') || (Str[Str.Length()] == L'\r')))
@@ -260,8 +260,8 @@ void __fastcall TOwnConsole::Print(UnicodeString Str, bool FromBeginning, bool /
 class TConsoleInputThread : public TSimpleThread
 {
 public:
-  __fastcall TConsoleInputThread(HANDLE Input, UnicodeString & Str, bool & Result) :
-    FInput(Input),
+  __fastcall TConsoleInputThread(HANDLE AInput, UnicodeString & Str, bool & Result) :
+    FInput(AInput),
     FStr(Str),
     FResult(Result)
   {
@@ -894,27 +894,27 @@ void __fastcall TExternalConsole::Progress(TScriptProgress & Progress)
   TGuard Guard(FSection.get());
   TConsoleCommStruct * CommStruct = GetCommStruct();
 
-  typedef TConsoleCommStruct::TProgressEvent TProgressEvent;
+  typedef TConsoleCommStruct::TProgressEvent TConsoleProgressEvent;
 
   try
   {
-    TProgressEvent & ProgressEvent = CommStruct->ProgressEvent;
+    TConsoleProgressEvent & ProgressEvent = CommStruct->ProgressEvent;
 
     CommStruct->Event = TConsoleCommStruct::PROGRESS;
 
     if (DebugAlwaysTrue(TFileOperationProgressType::IsTransferOperation(Progress.Operation)))
     {
-      ProgressEvent.Operation = TProgressEvent::COPY;
+      ProgressEvent.Operation = TConsoleProgressEvent::COPY;
     }
 
     switch (Progress.Side)
     {
       case osLocal:
-        ProgressEvent.Side = TProgressEvent::LOCAL;
+        ProgressEvent.Side = TConsoleProgressEvent::LOCAL;
         break;
 
       case osRemote:
-        ProgressEvent.Side = TProgressEvent::REMOTE;
+        ProgressEvent.Side = TConsoleProgressEvent::REMOTE;
         break;
 
       default:
@@ -941,7 +941,7 @@ void __fastcall TExternalConsole::Progress(TScriptProgress & Progress)
   CommStruct = GetCommStruct();
   try
   {
-    TProgressEvent & ProgressEvent = CommStruct->ProgressEvent;
+    TConsoleProgressEvent & ProgressEvent = CommStruct->ProgressEvent;
     Progress.Cancel = ProgressEvent.Cancel;
   }
   __finally
@@ -1401,7 +1401,7 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
   void * /*Arg*/)
 {
   UnicodeString AQuery = Query;
-  unsigned int Timer = 0;
+  unsigned int ATimer = 0;
   unsigned int Timeout = 0;
   unsigned int TimeoutA = 0;
   unsigned int TimeoutR = 0;
@@ -1419,7 +1419,7 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
 
     if (Params->Timer > 0)
     {
-      Timer = Params->Timer;
+      ATimer = Params->Timer;
       if (Params->TimerAnswers > 0)
       {
         Answers = Params->TimerAnswers;
@@ -1471,17 +1471,17 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
   std::vector<UnicodeString> Captions;
   std::vector<TButtonSubmitEvent> OnSubmits;
 
-  for (unsigned int Answer = qaFirst; Answer <= qaLast; Answer = Answer << 1)
+  for (unsigned int AAnswer = qaFirst; AAnswer <= qaLast; AAnswer = AAnswer << 1)
   {
-    if (FLAGSET(Answers, Answer))
+    if (FLAGSET(Answers, AAnswer))
     {
       UnicodeString Name; // unused
       UnicodeString Caption;
-      AnswerNameAndCaption(Answer, Name, Caption);
+      AnswerNameAndCaption(AAnswer, Name, Caption);
       Captions.push_back(Caption);
-      Buttons.push_back(Answer);
+      Buttons.push_back(AAnswer);
       OnSubmits.push_back(NULL);
-      AAnswers -= Answer;
+      AAnswers -= AAnswer;
     }
   }
 
@@ -1618,12 +1618,12 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
 
       if (FirstOutput || FConsole->HasFlag(cfLiveOutput))
       {
-        UnicodeString Output;
+        UnicodeString AOutput;
         for (unsigned int i = 0; i < Buttons.size(); i++)
         {
           if (i > 0)
           {
-            Output += L", ";
+            AOutput += L", ";
           }
 
           UnicodeString Caption = Captions[i];
@@ -1640,9 +1640,9 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
             Caption = FMTLOAD(TIMEOUT_BUTTON, (Caption, int(Timeout / MSecsPerSec)));
           }
 
-          Output += Caption;
+          AOutput += Caption;
         }
-        Output += L": ";
+        AOutput += L": ";
 
         // note that length of string may decrease over time due to number of
         // seconds length, but supposing it decreases by one character at time
@@ -1651,7 +1651,7 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
         // If output is not live (file or pipe), do not use 'from beginning'
         // as it means that the output is not actually stored until new line
         // is sent (and we will not [because we cannot] rewrite the output anyway)
-        Print(Output, !FirstOutput);
+        Print(AOutput, !FirstOutput);
         FirstOutput = false;
       }
 
@@ -1673,7 +1673,7 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
         unsigned int ActualTimer;
         if (Timeouting)
         {
-          if (Timer == 0)
+          if (ATimer == 0)
           {
             if (FConsole->HasFlag(cfNoInteractiveInput))
             {
@@ -1686,9 +1686,9 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
           }
           else
           {
-            if (Timer < MSecsPerSec)
+            if (ATimer < MSecsPerSec)
             {
-              ActualTimer = Timer;
+              ActualTimer = ATimer;
             }
             else
             {
@@ -1698,12 +1698,12 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
         }
         else
         {
-          ActualTimer = Timer;
+          ActualTimer = ATimer;
         }
         // Not to get preliminary "host is not responding" messages to .NET assembly
-        if (FConsole->HasFlag(cfNoInteractiveInput) && (Timer > 0))
+        if (FConsole->HasFlag(cfNoInteractiveInput) && (ATimer > 0))
         {
-          Sleep(Timer);
+          Sleep(ATimer);
           AnswerIndex = -2;
         }
         else
@@ -1728,7 +1728,7 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
           // this does not take Timer into account,
           // but as of now Timer is used for TSecureShell timeout prompt only,
           // where Timer is less than MSecsPerSec
-          if (Timer > 0)
+          if (ATimer > 0)
           {
             DebugAssert((Params != NULL) && (Params->TimerEvent != NULL));
             if ((Params != NULL) && (Params->TimerEvent != NULL))
@@ -2083,7 +2083,7 @@ int TConsoleRunner::Run(
   const UnicodeString Session, TOptions * Options, TStrings * ScriptCommands, TStrings * ScriptParameters,
   bool UsageWarnings)
 {
-  int ExitCode;
+  int AExitCode;
   try
   {
     bool AnyError = false;
@@ -2195,11 +2195,11 @@ int TConsoleRunner::Run(
       FLastProgressLen = 0;
     }
 
-    ExitCode = (AnyError || FAborted) ? RESULT_ANY_ERROR : RESULT_SUCCESS;
+    AExitCode = (AnyError || FAborted) ? RESULT_ANY_ERROR : RESULT_SUCCESS;
 
     if (FScript != NULL)
     {
-      UnicodeString ExitCodeMessage = FORMAT(L"Exit code: %d", (ExitCode));
+      UnicodeString ExitCodeMessage = FORMAT(L"Exit code: %d", (AExitCode));
       FScript->Log(llMessage, ExitCodeMessage);
       if (Configuration->ActualLogProtocol >= 1)
       {
@@ -2219,7 +2219,7 @@ int TConsoleRunner::Run(
     FScript = NULL;
   }
 
-  return ExitCode;
+  return AExitCode;
 }
 //---------------------------------------------------------------------------
 void __fastcall TConsoleRunner::UpdateTitle()
@@ -2270,7 +2270,7 @@ static void __fastcall RegisterSwitch(
   RegisterSwitch(SwitchesUsage, Name, Desc);
 }
 //---------------------------------------------------------------------------
-void __fastcall Usage(TConsole * Console)
+static void __fastcall Usage(TConsole * Console)
 {
   Console->PrintLine(FORMAT(L"WinSCP, %s", (Configuration->VersionStr)));
   UnicodeString Copyright =
@@ -2459,7 +2459,7 @@ int __fastcall HandleException(TConsole * Console, Exception & E)
   return RESULT_ANY_ERROR;
 }
 //---------------------------------------------------------------------------
-int __fastcall BatchSettings(TConsole * Console, TProgramParams * Params)
+static int __fastcall BatchSettings(TConsole * Console, TProgramParams * Params)
 {
   int Result = RESULT_SUCCESS;
   try
@@ -2524,7 +2524,7 @@ int __fastcall BatchSettings(TConsole * Console, TProgramParams * Params)
   return Result;
 }
 //---------------------------------------------------------------------------
-bool FindNixCompatibleSwitch(
+static bool FindNixCompatibleSwitch(
   TProgramParams * Params, const UnicodeString & Name, const UnicodeString & NixName, UnicodeString & Value, bool & Set)
 {
   bool Result =
@@ -2543,7 +2543,7 @@ bool FindNixCompatibleSwitch(
   return Result;
 }
 //---------------------------------------------------------------------------
-int __fastcall KeyGen(TConsole * Console, TProgramParams * Params)
+static int __fastcall KeyGen(TConsole * Console, TProgramParams * Params)
 {
   int Result = RESULT_SUCCESS;
   UnicodeString Passphrase;
@@ -2711,7 +2711,7 @@ int __fastcall KeyGen(TConsole * Console, TProgramParams * Params)
   return Result;
 }
 //---------------------------------------------------------------------------
-int __fastcall FingerprintScan(TConsole * Console, TProgramParams * Params)
+static int __fastcall FingerprintScan(TConsole * Console, TProgramParams * Params)
 {
   int Result = RESULT_SUCCESS;
   try
@@ -2764,7 +2764,7 @@ int __fastcall FingerprintScan(TConsole * Console, TProgramParams * Params)
   return Result;
 }
 //---------------------------------------------------------------------------
-int __fastcall DumpCallstack(TConsole * Console, TProgramParams * Params)
+static int __fastcall DumpCallstack(TConsole * Console, TProgramParams * Params)
 {
   int Result = RESULT_SUCCESS;
   try
@@ -2826,7 +2826,7 @@ void static PrintListAndFree(TConsole * Console, const UnicodeString & Caption, 
   PrintList(Console, Caption, List);
 }
 //---------------------------------------------------------------------------
-int Info(TConsole * Console)
+static int Info(TConsole * Console)
 {
   int Result = RESULT_SUCCESS;
   try
@@ -2853,7 +2853,7 @@ int Info(TConsole * Console)
   return Result;
 }
 //---------------------------------------------------------------------------
-TStdInOutMode ParseStdInOutMode(TProgramParams * Params, const UnicodeString & Switch, bool AllowChunked)
+static TStdInOutMode ParseStdInOutMode(TProgramParams * Params, const UnicodeString & Switch, bool AllowChunked)
 {
   TStdInOutMode Result;
   UnicodeString Value;

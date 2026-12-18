@@ -22,7 +22,7 @@ __fastcall EFileMasksException::EFileMasksException(
   ErrorLen = AErrorLen;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall MaskFilePart(const UnicodeString Part, const UnicodeString Mask, bool& Masked)
+static UnicodeString __fastcall MaskFilePart(const UnicodeString Part, const UnicodeString Mask, bool& Masked)
 {
   UnicodeString Result;
   int RestStart = 1;
@@ -165,11 +165,11 @@ UnicodeString TFileMasks::EscapeMask(const UnicodeString & S)
   return Result;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TFileMasks::NormalizeMask(const UnicodeString & Mask, const UnicodeString & AnyMask)
+UnicodeString __fastcall TFileMasks::NormalizeMask(const UnicodeString & Mask, const UnicodeString & AAnyMask)
 {
   if (!IsEffectiveFileNameMask(Mask))
   {
-    return AnyMask;
+    return AAnyMask;
   }
   else
   {

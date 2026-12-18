@@ -16,13 +16,13 @@
 #pragma link "SHDocVw_OCX"
 #pragma resource "*.dfm"
 //---------------------------------------------------------------------------
-static void __fastcall DoAboutDialog(TConfiguration * Configuration,
+static void __fastcall DoAboutDialog(TConfiguration * AConfiguration,
   bool AllowLicense, TRegistration * Registration, bool LoadThirdParty)
 {
   TAboutDialog * AboutDialog = NULL;
   try
   {
-    AboutDialog = new TAboutDialog(Application, Configuration, AllowLicense,
+    AboutDialog = new TAboutDialog(Application, AConfiguration, AllowLicense,
       Registration, LoadThirdParty);
     AboutDialog->ShowModal();
   }
@@ -32,12 +32,12 @@ static void __fastcall DoAboutDialog(TConfiguration * Configuration,
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall DoAboutDialog(TConfiguration * Configuration,
+void __fastcall DoAboutDialog(TConfiguration * AConfiguration,
   bool AllowLicense, TRegistration * Registration)
 {
   try
   {
-    DoAboutDialog(Configuration, AllowLicense, Registration, true);
+    DoAboutDialog(AConfiguration, AllowLicense, Registration, true);
   }
   catch (EOleException &)
   {
@@ -45,16 +45,16 @@ void __fastcall DoAboutDialog(TConfiguration * Configuration,
     // functionality of embedded IE we need.
     // Probably not needed anymore:
     // https://bugs.winehq.org/show_bug.cgi?id=40446
-    DoAboutDialog(Configuration, AllowLicense, Registration, false);
+    DoAboutDialog(AConfiguration, AllowLicense, Registration, false);
   }
 }
 //---------------------------------------------------------------------------
 __fastcall TAboutDialog::TAboutDialog(TComponent * AOwner,
-  TConfiguration * Configuration, bool AllowLicense, TRegistration * Registration,
+  TConfiguration * AConfiguration, bool AllowLicense, TRegistration * Registration,
   bool ALoadThirdParty)
   : TForm(AOwner)
 {
-  FConfiguration = Configuration;
+  FConfiguration = AConfiguration;
   UseSystemSettings(this);
   LinkLabel(HomepageLabel, LoadStr(HOMEPAGE_URL));
   LinkLabel(ForumUrlLabel, LoadStr(FORUM_URL));
@@ -273,11 +273,11 @@ UnicodeString TAboutDialog::GenerateThirdParty(bool Html)
     LoadStr(ABOUT_FILEMANAGER) + Br +
     LoadStr(ABOUT_FILEMANAGER_COPYRIGHT));
 
-  UnicodeString JclVersion =
+  UnicodeString JclVersionStr =
     FormatVersion(JclVersionMajor, JclVersionMinor, JclVersionRelease) + L" " + JclCommit;
   AddPara(
     Html, ThirdParty,
-    FMTLOAD(ABOUT_JCL, (JclVersion)) + Br +
+    FMTLOAD(ABOUT_JCL, (JclVersionStr)) + Br +
     CreateLink(Html, LoadStr(ABOUT_JCL_URL)));
 
   AddPara(
@@ -390,7 +390,7 @@ void __fastcall TAboutDialog::LookupAddress()
 static thread_local EXCEPTION_RECORD ExceptionRecord;
 static thread_local bool ExceptionCaptured = false;
 //---------------------------------------------------------------------------
-LONG WINAPI CaptureException(EXCEPTION_POINTERS * ExceptionInfo)
+static LONG WINAPI CaptureException(EXCEPTION_POINTERS * ExceptionInfo)
 {
   if (ExceptionInfo->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION)
   {

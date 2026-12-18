@@ -142,8 +142,12 @@ bool __fastcall TFileZillaIntf::Close(bool AllowBusy)
       if (AllowBusy)
       {
         Result = false;
-        break;
       }
+      else
+      {
+        Result = Check(ReturnCode, L"disconnect");
+      }
+      break;
 
     case FZ_REPLY_NOTINITIALIZED:
     default:

@@ -77,4 +77,4 @@ protected:
   bool m_Started;
 };
 //---------------------------------------------------------------------------
-#endif MainThreadH
+#endif // MainThreadH

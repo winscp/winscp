@@ -152,12 +152,12 @@ void __fastcall TScpCommanderForm::RestoreFormParams()
 }
 //---------------------------------------------------------------------------
 void __fastcall TScpCommanderForm::RestorePanelParams(
-  TCustomDirView * DirView, TControl * DriveControl, TTBXStatusBar * StatusBar,
+  TCustomDirView * DirView, TControl * DriveControl, TTBXStatusBar * AStatusBar,
   const TScpCommanderPanelConfiguration & PanelConfiguration)
 {
   DirView->ColProperties->ParamsStr = PanelConfiguration.DirViewParams;
   DirView->DirViewStyle = static_cast<TDirViewStyle>(PanelConfiguration.ViewStyle);
-  StatusBar->Visible = PanelConfiguration.StatusBar;
+  AStatusBar->Visible = PanelConfiguration.StatusBar;
   DriveControl->Visible = PanelConfiguration.DriveView;
   if (DriveControl->Align == alTop)
   {
@@ -196,12 +196,12 @@ void __fastcall TScpCommanderForm::RestoreParams()
 }
 //---------------------------------------------------------------------------
 void __fastcall TScpCommanderForm::StorePanelParams(
-  TCustomDirView * DirView, TControl * DriveControl, TTBXStatusBar * StatusBar,
+  TCustomDirView * DirView, TControl * DriveControl, TTBXStatusBar * AStatusBar,
   TScpCommanderPanelConfiguration & PanelConfiguration)
 {
   PanelConfiguration.DirViewParams = DirView->ColProperties->ParamsStr;
   PanelConfiguration.ViewStyle = DirView->DirViewStyle;
-  PanelConfiguration.StatusBar = StatusBar->Visible;
+  PanelConfiguration.StatusBar = AStatusBar->Visible;
   PanelConfiguration.DriveView = DriveControl->Visible;
   if (DriveControl->Align == alTop)
   {
@@ -854,8 +854,8 @@ void __fastcall TScpCommanderForm::ConfigurationChanged()
 
   if ((RemoteDrivePanel->Align == alLeft) != WinConfiguration->ScpCommander.TreeOnLeft)
   {
-    TScpCommanderPanelConfiguration LocalPanel = WinConfiguration->ScpCommander.LocalPanel;
-    TScpCommanderPanelConfiguration RemotePanel = WinConfiguration->ScpCommander.RemotePanel;
+    TScpCommanderPanelConfiguration LocalPanelConfig = WinConfiguration->ScpCommander.LocalPanel;
+    TScpCommanderPanelConfiguration RemotePanelConfig = WinConfiguration->ScpCommander.RemotePanel;
 
     bool TreeOnLeft = WinConfiguration->ScpCommander.TreeOnLeft;
 
@@ -865,13 +865,13 @@ void __fastcall TScpCommanderForm::ConfigurationChanged()
       if (TreeOnLeft)
       {
         // want to be on left, so it is on top, saving height
-        LocalPanel.DriveViewHeight = LocalDriveView->Height;
-        RemotePanel.DriveViewHeight = RemoteDrivePanel->Height;
+        LocalPanelConfig.DriveViewHeight = LocalDriveView->Height;
+        RemotePanelConfig.DriveViewHeight = RemoteDrivePanel->Height;
       }
       else
       {
-        LocalPanel.DriveViewWidth = LocalDriveView->Width;
-        RemotePanel.DriveViewWidth = RemoteDrivePanel->Width;
+        LocalPanelConfig.DriveViewWidth = LocalDriveView->Width;
+        RemotePanelConfig.DriveViewWidth = RemoteDrivePanel->Width;
       }
     }
 
@@ -890,19 +890,19 @@ void __fastcall TScpCommanderForm::ConfigurationChanged()
 
     if (TreeOnLeft)
     {
-      LocalDriveView->Width = LocalPanel.DriveViewWidth;
-      RemoteDrivePanel->Width = RemotePanel.DriveViewWidth;
+      LocalDriveView->Width = LocalPanelConfig.DriveViewWidth;
+      RemoteDrivePanel->Width = RemotePanelConfig.DriveViewWidth;
     }
     else
     {
-      LocalDriveView->Height = LocalPanel.DriveViewHeight;
-      RemoteDrivePanel->Height = RemotePanel.DriveViewHeight;
+      LocalDriveView->Height = LocalPanelConfig.DriveViewHeight;
+      RemoteDrivePanel->Height = RemotePanelConfig.DriveViewHeight;
     }
 
     // in case it triggers config-changed event (does not),
     // make sure it does only after we apply the TreeOnLeft change to avoid endless recursion
-    WinConfiguration->ScpCommander.LocalPanel = LocalPanel;
-    WinConfiguration->ScpCommander.RemotePanel = RemotePanel;
+    WinConfiguration->ScpCommander.LocalPanel = LocalPanelConfig;
+    WinConfiguration->ScpCommander.RemotePanel = RemotePanelConfig;
   }
 
   if (FExplorerKeyboardShortcuts != WinConfiguration->ScpCommander.ExplorerKeyboardShortcuts)
@@ -937,9 +937,10 @@ void __fastcall TScpCommanderForm::SetLeftPanelWidth(double value)
 {
   double Total = LocalPanel->Width + RemotePanel->Width;
   FLeftPanelWidth = value;
-  if (value * Total != Panel(true)->Width)
+  int NewWidth = static_cast<int>(value * Total);
+  if (NewWidth != Panel(true)->Width)
   {
-    Panel(true)->Width = static_cast<int>(value * Total);
+    Panel(true)->Width = NewWidth;
     UpdateControls();
   }
 }
@@ -975,11 +976,11 @@ void __fastcall TScpCommanderForm::SplitterDblClick(TObject * /*Sender*/)
 //---------------------------------------------------------------------------
 void __fastcall TScpCommanderForm::PanelSplitterDblClick(TObject * Sender)
 {
-  TSplitter * Splitter = dynamic_cast<TSplitter *>(Sender);
-  DebugAssert(Splitter != NULL);
+  TSplitter * ASplitter = dynamic_cast<TSplitter *>(Sender);
+  DebugAssert(ASplitter != NULL);
   TControl * DriveView;
   TControl * OtherDriveView;
-  if (Splitter == LocalPanelSplitter)
+  if (ASplitter == LocalPanelSplitter)
   {
     DriveView = LocalDriveView;
     OtherDriveView = RemoteDrivePanel;
@@ -2119,13 +2120,13 @@ void __fastcall TScpCommanderForm::LocalDirViewFileIconForName(
 }
 //---------------------------------------------------------------------------
 void __fastcall TScpCommanderForm::DoUpdateFileStatusBar(
-  TObject * Sender, TTBXStatusBar * StatusBar, const TStatusFileInfo & FileInfo, TOperationSide Side)
+  TObject * Sender, TTBXStatusBar * AStatusBar, const TStatusFileInfo & FileInfo, TOperationSide Side)
 {
   TCustomDirView * DirView = dynamic_cast<TCustomDirView *>(Sender);
   // Prevent hidden "right" panel from messing with the status bar
   if (DirView->Visible)
   {
-    UpdateFileStatusBar(StatusBar, FileInfo, Side);
+    UpdateFileStatusBar(AStatusBar, FileInfo, Side);
   }
 }
 //---------------------------------------------------------------------------

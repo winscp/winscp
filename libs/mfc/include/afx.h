@@ -8,8 +8,8 @@
 // See these sources for detailed information regarding the
 // Microsoft Foundation Classes product.
 
-#ifndef __AFX_H__
-#define __AFX_H__
+#ifndef AFX_H
+#define AFX_H
 
 #ifndef __cplusplus
 	#error MFC requires C++ compilation (use a .cpp suffix)
@@ -283,6 +283,6 @@ private:
 
 #include <afx.inl>
 
-#endif // __AFX_H__
+#endif // AFX_H
 
 /////////////////////////////////////////////////////////////////////////////

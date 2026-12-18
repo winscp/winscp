@@ -1204,10 +1204,10 @@ void __fastcall TNonVisualDataModule::CreateCustomCommandsMenu(
     Item->Action = NULL;
     TCustomCommandListType SubListType = (ListType == ccltFile) ? ccltNonFile : ccltFile;
     int CustomCommandItems = CreateCustomCommandsListMenu(WinConfiguration->CustomCommandList, Item, OnFocused, Toolbar, SubListType, 0, HiddenCommands);
-    TTBXSeparatorItem * Separator = AddMenuSeparator(Item);
-    int ExtensionItems = CreateCustomCommandsListMenu(WinConfiguration->ExtensionList, Item, OnFocused, Toolbar, SubListType, CustomCommandExtension, HiddenCommands);
-    Separator->Visible = (ExtensionItems > 0);
-    Item->Enabled = (CustomCommandItems + ExtensionItems > 0);
+    TTBXSeparatorItem * Separator2 = AddMenuSeparator(Item);
+    int ExtensionItems2 = CreateCustomCommandsListMenu(WinConfiguration->ExtensionList, Item, OnFocused, Toolbar, SubListType, CustomCommandExtension, HiddenCommands);
+    Separator2->Visible = (ExtensionItems2 > 0);
+    Item->Enabled = (CustomCommandItems + ExtensionItems2 > 0);
 
     Menu->Add(Item);
   }
@@ -1459,23 +1459,23 @@ void __fastcall TNonVisualDataModule::CreateSessionListMenuLevel(
       {
         if (P > 0)
         {
-          TTBCustomItem * Item = new TTBXSubmenuItem(Menu);
-          Item->Caption = Name;
-          Item->Tag = ((Level + 1) << 16) | Index; // MAKELONG
-          Item->ImageIndex = SavedSessionsAction2->ImageIndex;
-          Item->OnClick = SessionFolderItemClick;
+          TTBCustomItem * Item2 = new TTBXSubmenuItem(Menu);
+          Item2->Caption = Name;
+          Item2->Tag = ((Level + 1) << 16) | Index; // MAKELONG
+          Item2->ImageIndex = SavedSessionsAction2->ImageIndex;
+          Item2->OnClick = SessionFolderItemClick;
 
-          Menu->Insert(FirstSession, Item);
+          Menu->Insert(FirstSession, Item2);
           FirstSession++;
         }
         else
         {
-          TTBCustomItem * Item = new TTBXItem(Menu);
-          Item->Caption = Name;
-          Item->Tag = Index;
-          Item->Hint = FMTLOAD(SAVEDSESSION_HINT, (Data->Name));
-          Item->OnClick = SessionItemClick;
-          Menu->Insert(Menu->Count, Item);
+          TTBCustomItem * Item2 = new TTBXItem(Menu);
+          Item2->Caption = Name;
+          Item2->Tag = Index;
+          Item2->Hint = FMTLOAD(SAVEDSESSION_HINT, (Data->Name));
+          Item2->OnClick = SessionItemClick;
+          Menu->Insert(Menu->Count, Item2);
         }
 
         PrevName = Name;
@@ -1618,19 +1618,19 @@ void __fastcall TNonVisualDataModule::CreateEditorListMenu(TTBCustomItem * Menu,
       {
         UsedEditors->Add(Editor->Data->ExternalEditor);
 
-        TTBCustomItem * Item = new TTBXItem(Menu);
-        Item->Caption = Editor->Name;
-        Item->Tag = Index;
-        Item->Hint = FMTLOAD(EXTERNAL_EDITOR_HINT, (Editor->Name));
+        TTBCustomItem * Item2 = new TTBXItem(Menu);
+        Item2->Caption = Editor->Name;
+        Item2->Tag = Index;
+        Item2->Hint = FMTLOAD(EXTERNAL_EDITOR_HINT, (Editor->Name));
         if (OnFocused)
         {
-          Item->OnClick = EditorItemClickFocused;
+          Item2->OnClick = EditorItemClickFocused;
         }
         else
         {
-          Item->OnClick = EditorItemClick;
+          Item2->OnClick = EditorItemClick;
         }
-        Menu->Add(Item);
+        Menu->Add(Item2);
       }
     }
 

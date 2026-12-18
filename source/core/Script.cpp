@@ -627,9 +627,9 @@ TStrings * __fastcall TScript::CreateFileList(TScriptProcParams * Parameters, in
           // Can happen in "batch continue" mode
           if (FileList != NULL)
           {
-            for (int i = 0; i < FileList->Count; i++)
+            for (int i2 = 0; i2 < FileList->Count; i2++)
             {
-              TRemoteFile * File = FileList->Files[i];
+              TRemoteFile * File = FileList->Files[i2];
               TFileMasks::TParams Params;
               Params.Size = File->Size;
               Params.Modification = File->Modification;
@@ -754,13 +754,13 @@ TStrings * __fastcall TScript::CreateLocalFileList(TScriptProcParams * Parameter
           {
             if (SearchRec.IsRealFile())
             {
-              UnicodeString FileName = SearchRec.GetFilePath();
+              UnicodeString FilePath = SearchRec.GetFilePath();
               TLocalFile * LocalFile = new TLocalFile;
               CopySearchRec(SearchRec, LocalFile->SearchRec);
-              Result->AddObject(FileName, LocalFile);
+              Result->AddObject(FilePath, LocalFile);
               if (SearchRec.TimeStamp > LatestModification)
               {
-                LatestFileName = FileName;
+                LatestFileName = FilePath;
                 LatestModification = SearchRec.TimeStamp;
               }
               AnyFound = true;
@@ -1113,7 +1113,7 @@ bool __fastcall TScript::EnsureCommandSessionFallback(
 //---------------------------------------------------------------------------
 void __fastcall TScript::HelpProc(TScriptProcParams * Parameters)
 {
-  UnicodeString Output;
+  UnicodeString Buf;
 
   if (Parameters->ParamCount == 0)
   {
@@ -1124,7 +1124,7 @@ void __fastcall TScript::HelpProc(TScriptProcParams * Parameters)
     {
       if (!Description.IsEmpty())
       {
-        Output += FORMAT(L"%-8s %s\n", (Command, Description));
+        Buf += FORMAT(L"%-8s %s\n", (Command, Description));
       }
       Index++;
     }
@@ -1136,7 +1136,7 @@ void __fastcall TScript::HelpProc(TScriptProcParams * Parameters)
       UnicodeString Help;
       if (FCommands->Info(Parameters->Param[i], NULL, &Help))
       {
-        Output += Help;
+        Buf += Help;
       }
       else
       {
@@ -1145,7 +1145,7 @@ void __fastcall TScript::HelpProc(TScriptProcParams * Parameters)
     }
   }
 
-  Print(Output);
+  Print(Buf);
 }
 //---------------------------------------------------------------------------
 void __fastcall TScript::CallProc(TScriptProcParams * Parameters)
@@ -2007,8 +2007,8 @@ void __fastcall TScript::SynchronizeProc(TScriptProcParams * Parameters)
           UnicodeString Token = CutToChar(Value, L',', true);
           enum { Time, Size, Checksum };
           static const wchar_t * CriteriaNames[] = { L"time", L"size", L"checksum" };
-          int Criteria = TScriptCommands::FindCommand(CriteriaNames, std::size(CriteriaNames), Token);
-          switch (Criteria)
+          int Criteria2 = TScriptCommands::FindCommand(CriteriaNames, std::size(CriteriaNames), Token);
+          switch (Criteria2)
           {
             case Time:
               Params &= ~TTerminal::spNotByTime;
@@ -2184,16 +2184,16 @@ void __fastcall TScript::KeepUpToDateProc(TScriptProcParams * Parameters)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TManagementScript::TManagementScript(TStoredSessionList * StoredSessions,
+__fastcall TManagementScript::TManagementScript(TStoredSessionList * AStoredSessions,
   bool LimitedOutput) :
   TScript(LimitedOutput)
 {
-  DebugAssert(StoredSessions != NULL);
+  DebugAssert(AStoredSessions != NULL);
   FOnInput = NULL;
   FOnTerminalPromptUser = NULL;
   FOnShowExtendedException = NULL;
   FOnTerminalQueryUser = NULL;
-  FStoredSessions = StoredSessions;
+  FStoredSessions = AStoredSessions;
   FTerminalList = new TTerminalList(Configuration);
   FOnQueryCancel = NULL;
   FContinue = true;

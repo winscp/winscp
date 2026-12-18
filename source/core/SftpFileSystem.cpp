@@ -3398,10 +3398,10 @@ void __fastcall TSFTPFileSystem::DoStartup()
     unsigned int PacketPayload = 4;
     if (SupportsLimits)
     {
-      TSFTPPacket Packet(SSH_FXP_EXTENDED);
-      Packet.AddString(SFTP_EXT_LIMITS);
-      SendPacketAndReceiveResponse(&Packet, &Packet, SSH_FXP_EXTENDED_REPLY);
-      unsigned int MaxPacketSize = static_cast<unsigned int>(std::min(static_cast<__int64>(std::numeric_limits<unsigned int>::max()), Packet.GetInt64()));
+      TSFTPPacket ExPacket(SSH_FXP_EXTENDED);
+      ExPacket.AddString(SFTP_EXT_LIMITS);
+      SendPacketAndReceiveResponse(&ExPacket, &ExPacket, SSH_FXP_EXTENDED_REPLY);
+      unsigned int MaxPacketSize = static_cast<unsigned int>(std::min(static_cast<__int64>(std::numeric_limits<unsigned int>::max()), ExPacket.GetInt64()));
       FTerminal->LogEvent(FORMAT(L"Limiting packet size to server's limit of %d + %d bytes",
         (static_cast<int>(MaxPacketSize), static_cast<int>(PacketPayload))));
       FMaxPacketSize = MaxPacketSize + PacketPayload;
@@ -3426,15 +3426,15 @@ void __fastcall TSFTPFileSystem::DoStartup()
 
   if (SupportsExtension(SFTP_EXT_VENDOR_ID))
   {
-    TSFTPPacket Packet(SSH_FXP_EXTENDED);
-    Packet.AddString(SFTP_EXT_VENDOR_ID);
-    Packet.AddString(FTerminal->Configuration->CompanyName);
-    Packet.AddString(FTerminal->Configuration->ProductName);
-    Packet.AddString(FTerminal->Configuration->ProductVersion);
-    Packet.AddInt64(LOWORD(FTerminal->Configuration->FixedApplicationInfo->dwFileVersionLS));
-    SendPacket(&Packet);
+    TSFTPPacket ExPacket(SSH_FXP_EXTENDED);
+    ExPacket.AddString(SFTP_EXT_VENDOR_ID);
+    ExPacket.AddString(FTerminal->Configuration->CompanyName);
+    ExPacket.AddString(FTerminal->Configuration->ProductName);
+    ExPacket.AddString(FTerminal->Configuration->ProductVersion);
+    ExPacket.AddInt64(LOWORD(FTerminal->Configuration->FixedApplicationInfo->dwFileVersionLS));
+    SendPacket(&ExPacket);
     // we are not interested in the response, do not wait for it
-    ReserveResponse(&Packet, NULL);
+    ReserveResponse(&ExPacket, NULL);
   }
 
 }
@@ -3608,7 +3608,6 @@ void __fastcall TSFTPFileSystem::ReadDirectory(TRemoteFileList * FileList)
     bool isEOF = false;
     int Total = 0;
     bool HasParentDirectory = false;
-    TRemoteFile * File;
 
     Packet.ChangeType(SSH_FXP_READDIR);
     Packet.AddString(Handle);
@@ -3704,6 +3703,7 @@ void __fastcall TSFTPFileSystem::ReadDirectory(TRemoteFileList * FileList)
     if (Total == 0)
     {
       bool Failure = false;
+      TRemoteFile * File;
       // no point reading parent of root directory,
       // moreover CompleteFTP terminates session upon attempt to do so
       if (IsUnixRootPath(FileList->Directory))
@@ -4528,12 +4528,12 @@ void __fastcall TSFTPFileSystem::SFTPConfirmOverwrite(
       }
       else
       {
-        TQueryParams Params(0, HELP_APPEND_OR_RESUME);
+        TQueryParams QueryParams(0, HELP_APPEND_OR_RESUME);
 
         {
           TSuspendFileOperationProgress Suspend(OperationProgress);
           Answer = FTerminal->QueryUser(FORMAT(LoadStr(APPEND_OR_RESUME2), (SourceFullFileName)),
-            NULL, qaYes | qaNo | qaNoToAll | qaCancel, &Params);
+            NULL, qaYes | qaNo | qaNoToAll | qaCancel, &QueryParams);
         }
 
         switch (Answer)

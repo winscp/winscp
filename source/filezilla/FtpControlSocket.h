@@ -45,6 +45,7 @@ public:
   virtual ~CFtpControlSocket();
 
 public:
+  using CAsyncSocketEx::Connect;
   void Connect(t_server & server);
   virtual void OnTimer();
   BOOL IsReady();
@@ -132,6 +133,7 @@ protected:
   int GetReplyCode();
   CString GetReply();
   void LogOnToServer(BOOL bSkipReply = FALSE);
+  using CAsyncSocketEx::Send;
   BOOL Send(CString str);
 
   BOOL ParsePwdReply(CString & rawpwd);

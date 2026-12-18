@@ -64,8 +64,8 @@ void TUIStateAwareComboBox::SetDarkMode(bool Value)
 //---------------------------------------------------------------------------
 // THistoryComboBox
 //---------------------------------------------------------------------------
-THistoryComboHistoryEvent THistoryComboBox::OnLoadHistory = nullptr;
-THistoryComboHistoryEvent THistoryComboBox::OnSaveHistory = nullptr;
+THistoryComboHistoryEvent THistoryComboBox::OnLoadHistory;
+THistoryComboHistoryEvent THistoryComboBox::OnSaveHistory;
 //---------------------------------------------------------------------------
 __fastcall THistoryComboBox::THistoryComboBox(TComponent * AOwner) :
   TUIStateAwareComboBox(AOwner)

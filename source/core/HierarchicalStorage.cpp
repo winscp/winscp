@@ -14,7 +14,7 @@
 #define WRITE_REGISTRY(Method) \
   try { FRegistry->Method(Name, Value); } catch(...) { }
 //---------------------------------------------------------------------------
-UnicodeString PuttyEscape(const RawByteString & Source, bool Value)
+static UnicodeString PuttyEscape(const RawByteString & Source, bool Value)
 {
   strbuf * sb = strbuf_new();
   escape_registry_key(Source.c_str(), sb);
@@ -28,7 +28,7 @@ UnicodeString PuttyEscape(const RawByteString & Source, bool Value)
   return UnicodeString(Dest.c_str(), Dest.Length());
 }
 //---------------------------------------------------------------------------
-bool ToUnicode(const UnicodeString & Str, RawByteString & Utf)
+static bool ToUnicode(const UnicodeString & Str, RawByteString & Utf)
 {
   Utf = RawByteString(UTF8String(Str));
   bool Result = (Utf.Length() > Str.Length());
@@ -39,7 +39,7 @@ bool ToUnicode(const UnicodeString & Str, RawByteString & Utf)
   return Result;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall MungeStr(const UnicodeString & Str, bool ForceAnsi, bool Value)
+static UnicodeString __fastcall MungeStr(const UnicodeString & Str, bool ForceAnsi, bool Value)
 {
   RawByteString Source;
   if (ForceAnsi)
@@ -53,7 +53,7 @@ UnicodeString __fastcall MungeStr(const UnicodeString & Str, bool ForceAnsi, boo
   return PuttyEscape(Source, Value);
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall UnMungeStr(const UnicodeString & Str)
+static UnicodeString __fastcall UnMungeStr(const UnicodeString & Str)
 {
   // Str should contain ASCII characters only
   RawByteString Source = AnsiString(Str);
@@ -84,7 +84,7 @@ UnicodeString __fastcall PuttyMungeStr(const UnicodeString & Str)
   return MungeStr(Str, true, false);
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall MungeIniName(const UnicodeString & Str, bool ForceAnsi)
+static UnicodeString __fastcall MungeIniName(const UnicodeString & Str, bool ForceAnsi)
 {
   bool NeedEscaping = false;
   for (int Index = 1; !NeedEscaping && (Index <= Str.Length()); Index++)
@@ -109,7 +109,7 @@ UnicodeString __fastcall MungeIniName(const UnicodeString & Str, bool ForceAnsi)
 //---------------------------------------------------------------------------
 static UnicodeString EscapedBom(TraceInitStr(PuttyEscape(Bom, false)));
 //---------------------------------------------------------------------------
-UnicodeString __fastcall UnMungeIniName(const UnicodeString & Str)
+static UnicodeString __fastcall UnMungeIniName(const UnicodeString & Str)
 {
   UnicodeString Result;
   if (StartsStr(EscapedBom, Str))

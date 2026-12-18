@@ -803,9 +803,9 @@ __fastcall TEditorForm::~TEditorForm()
   }
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TEditorForm::GetCodePageName(TEncoding * Encoding)
+UnicodeString __fastcall TEditorForm::GetCodePageName(TEncoding * AEncoding)
 {
-  if (Encoding == TEncoding::UTF8)
+  if (AEncoding == TEncoding::UTF8)
   {
     return LoadStr(UTF8_NAME);
   }
@@ -1033,9 +1033,9 @@ void __fastcall TEditorForm::BackupSave()
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditorForm::ChangeEncoding(TEncoding * Encoding)
+void __fastcall TEditorForm::ChangeEncoding(TEncoding * AEncoding)
 {
-  if (FEncoding != Encoding)
+  if (FEncoding != AEncoding)
   {
     if (!IsFileModified() ||
         (MessageDialog(MainInstructions(LoadStr(EDITOR_MODIFIED_ENCODING)), qtConfirmation,
@@ -1044,7 +1044,7 @@ void __fastcall TEditorForm::ChangeEncoding(TEncoding * Encoding)
       TEncoding * PrevEncoding = FEncoding;
       try
       {
-        FEncoding = Encoding;
+        FEncoding = AEncoding;
         LoadFile();
       }
       catch(...)
@@ -1373,26 +1373,26 @@ void __fastcall TEditorForm::LoadFromFile(bool PrimaryEncoding)
     bool CanTrySecondary;
     if (FEncoding == NULL)
     {
-      int Encoding;
+      int AEncoding;
       if (ContainsPreamble(Stream, TEncoding::UTF8->GetPreamble()))
       {
-        Encoding = CP_UTF8;
+        AEncoding = CP_UTF8;
         CanTrySecondary = false;
       }
       else
       {
         if (InternalEditorEncodingOverride >= 0)
         {
-          Encoding = InternalEditorEncodingOverride;
+          AEncoding = InternalEditorEncodingOverride;
         }
         else
         {
-          Encoding = WinConfiguration->Editor.Encoding;
+          AEncoding = WinConfiguration->Editor.Encoding;
         }
         CanTrySecondary = true;
       }
 
-      switch (Encoding)
+      switch (AEncoding)
       {
         case CP_UTF8:
           FEncoding = PrimaryEncoding ? TEncoding::UTF8 : FAnsiEncoding;

@@ -13,6 +13,7 @@ void __fastcall DontSaveRandomSeed();
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wconversion"
 #pragma clang diagnostic ignored "-Wold-style-cast"
+#pragma clang diagnostic ignored "-Wreturn-type-c-linkage"
 extern "C"
 {
 #include <putty.h>

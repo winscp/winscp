@@ -37,20 +37,20 @@ static UnicodeString PowerShellVersionStr;
 static UnicodeString PowerShellCoreVersionStr;
 //---------------------------------------------------------------------------
 // Display the error "err_msg".
-void err_out(const wchar_t * err_msg)
+static void err_out(const wchar_t * err_msg)
 {
   LastPathError = err_msg;
 }
 //---------------------------------------------------------------------------
 // Display "base_err_msg" followed by the description of the system error
 // identified by "sys_err".
-void err_out_sys(const wchar_t * base_err_msg, LONG sys_err)
+static void err_out_sys(const wchar_t * base_err_msg, LONG sys_err)
 {
   LastPathError = FORMAT(L"%s %s", (base_err_msg, SysErrorMessage(sys_err)));
 }
 //---------------------------------------------------------------------------
 // Works as "strcmp" but the comparison is not case sensitive.
-int tcharicmp(const wchar_t * str1, const wchar_t * str2){
+static int tcharicmp(const wchar_t * str1, const wchar_t * str2){
     for (; towlower(*str1) == towlower(*str2); ++str1, ++str2)
         if (*str1 == L'\0')
             return 0;
@@ -59,7 +59,7 @@ int tcharicmp(const wchar_t * str1, const wchar_t * str2){
 //---------------------------------------------------------------------------
 // Returns un unquoted copy of "str" (or a copy of "str" if the quotes are
 // not present). The returned value must be freed with "free".
-wchar_t * unquote(const wchar_t * str){
+static wchar_t * unquote(const wchar_t * str){
     ssize_t last_pos;
     wchar_t * ret;
     size_t new_len;
@@ -79,7 +79,7 @@ wchar_t * unquote(const wchar_t * str){
 // the first letter of "what" in the string. If "next" is not "NULL" it
 // points to the first letter after "what" (excluding the trailing ";").
 // If "what" isn't find the functions returns "NULL".
-wchar_t * find_reg_str(wchar_t * str, const wchar_t * what, wchar_t * * next){
+static wchar_t * find_reg_str(wchar_t * str, const wchar_t * what, wchar_t * * next){
     wchar_t * tok_buff;
     wchar_t * curr_tok;
     wchar_t * curr_tok_dup;
@@ -116,7 +116,7 @@ wchar_t * find_reg_str(wchar_t * str, const wchar_t * what, wchar_t * * next){
     return ret;
 }
 //---------------------------------------------------------------------------
-void path_reg_propagate()
+static void path_reg_propagate()
 {
   unsigned long SessionId = 0;
   if (!ProcessIdToSessionId(GetCurrentProcessId(), &SessionId) ||
@@ -143,7 +143,7 @@ void path_reg_propagate()
 //---------------------------------------------------------------------------
 // Add "path" to the registry. Return "TRUE" if the path has been added or
 // was already in the registry, "FALSE" otherwise.
-BOOL add_path_reg(const wchar_t * path){
+static BOOL add_path_reg(const wchar_t * path){
     HKEY key;
     LONG ret;
     DWORD data_size;
@@ -209,7 +209,7 @@ BOOL add_path_reg(const wchar_t * path){
 //---------------------------------------------------------------------------
 // Removes "path" from the registry. Return "TRUE" if the path has been
 // removed or it wasn't in the registry, "FALSE" otherwise.
-BOOL remove_path_reg(const wchar_t * path){
+static BOOL remove_path_reg(const wchar_t * path){
     HKEY key;
     LONG ret;
     DWORD data_size;
@@ -554,10 +554,10 @@ static void __fastcall RegisterProtocolForDefaultPrograms(HKEY RootKey, const Un
     Abort();
   }
 
-  UnicodeString AppName = AppNameString();
-  Registry->WriteString(AppName, CapabilitiesKey);
+  UnicodeString AppNameStr = AppNameString();
+  Registry->WriteString(AppNameStr, CapabilitiesKey);
   Registry->CloseKey();
-  AppLogFmt(L"Registered %s in %s", (AppName, KeyName(RootKey, ApplicationsKey)));
+  AppLogFmt(L"Registered %s in %s", (AppNameStr, KeyName(RootKey, ApplicationsKey)));
 }
 //---------------------------------------------------------------------------
 static void __fastcall UnregisterProtocolForDefaultPrograms(HKEY RootKey,
@@ -780,7 +780,7 @@ void __fastcall TemporaryDirectoryCleanup()
   }
 }
 //-------------------------------------------- -------------------------------
-UnicodeString __fastcall VersionStrFromCompoundVersion(int Version)
+static UnicodeString __fastcall VersionStrFromCompoundVersion(int Version)
 {
   int MajorVer = Version / (10000*100*100);
   int MinorVer = (Version % (10000*100*100)) / (10000*100);
@@ -900,7 +900,7 @@ THttp * __fastcall CreateHttp()
   return CreateHttp(WinConfiguration->Updates);
 }
 //---------------------------------------------------------------------------
-UnicodeString GetUpdatesCertificate()
+static UnicodeString GetUpdatesCertificate()
 {
   UnicodeString Result = ReadResource(L"UPDATES_ROOT_CA");
   Result = ReplaceStr(Result, L"-----BEGIN CERTIFICATE-----", EmptyStr);
@@ -2695,12 +2695,12 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
         ((Storage64.get() == NULL) || Storage64->OpenSubKey(InterfaceKey, false)))
     {
       Console->PrintLine(L"Interfaces:");
-      std::unique_ptr<TStringList> KeyNames(new TStringList());
-      Storage->GetSubKeyNames(KeyNames.get());
-      KeyNames->Sorted = true;
-      for (int Index = 0; Index < KeyNames->Count; Index++)
+      std::unique_ptr<TStringList> KeyNames2(new TStringList());
+      Storage->GetSubKeyNames(KeyNames2.get());
+      KeyNames2->Sorted = true;
+      for (int Index = 0; Index < KeyNames2->Count; Index++)
       {
-        KeyNames->Objects[Index] = reinterpret_cast<TObject *>(32);
+        KeyNames2->Objects[Index] = reinterpret_cast<TObject *>(32);
       }
       if (Storage64.get() != NULL)
       {
@@ -2709,23 +2709,23 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
         for (int Index = 0; Index < KeyNames64->Count; Index++)
         {
           UnicodeString Key64 = KeyNames64->Strings[Index];
-          int Index32 = KeyNames->IndexOf(Key64);
+          int Index32 = KeyNames2->IndexOf(Key64);
           if (Index32 >= 0)
           {
-            KeyNames->Objects[Index32] = reinterpret_cast<TObject *>(32 | 64);
+            KeyNames2->Objects[Index32] = reinterpret_cast<TObject *>(32 | 64);
           }
           else
           {
-            KeyNames->AddObject(Key64, reinterpret_cast<TObject *>(64));
+            KeyNames2->AddObject(Key64, reinterpret_cast<TObject *>(64));
           }
         }
       }
-      int Found = 0;
-      for (int Index = 0; Index < KeyNames->Count; Index++)
+      int Found2 = 0;
+      for (int Index = 0; Index < KeyNames2->Count; Index++)
       {
-        UnicodeString KeyName = KeyNames->Strings[Index];
+        UnicodeString KeyName = KeyNames2->Strings[Index];
         // Open sub key first, to check if we are interested in the interface, as an optimization
-        int PlatformSet = reinterpret_cast<int>(KeyNames->Objects[Index]);
+        int PlatformSet = reinterpret_cast<int>(KeyNames2->Objects[Index]);
         THierarchicalStorage * KeyStorage = FLAGSET(PlatformSet, 32) ? Storage.get() : Storage64.get();
         if (KeyStorage->OpenSubKeyPath(FORMAT(L"%s\\TypeLib", (KeyName)), false))
         {
@@ -2741,12 +2741,12 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
               KeyStorage->CloseSubKey();
               Keys->AddObject(Key, reinterpret_cast<TObject *>(PlatformSet));
               Console->PrintLine(FORMAT(L"%s - %s (%s) [%s]", (Interface, KeyName, Version, PlatformStr(PlatformSet))));
-              Found++;
+              Found2++;
             }
           }
         }
       }
-      if (Found == 0)
+      if (Found2 == 0)
       {
         Console->PrintLine(L"No interfaces found.");
       }
@@ -2757,12 +2757,12 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
     if (Storage->OpenSubKey(L"Record", false))
     {
       Console->PrintLine(L"Value types:");
-      std::unique_ptr<TStringList> KeyNames(new TStringList());
-      Storage->GetSubKeyNames(KeyNames.get());
-      int Found = 0;
-      for (int Index = 0; Index < KeyNames->Count; Index++)
+      std::unique_ptr<TStringList> KeyNames3(new TStringList());
+      Storage->GetSubKeyNames(KeyNames3.get());
+      int Found3 = 0;
+      for (int Index = 0; Index < KeyNames3->Count; Index++)
       {
-        UnicodeString KeyName = KeyNames->Strings[Index];
+        UnicodeString KeyName = KeyNames3->Strings[Index];
         if (Storage->OpenSubKey(KeyName, false))
         {
           std::unique_ptr<TStringList> Versions(new TStringList());
@@ -2793,13 +2793,13 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
             {
               Keys->Add(ExcludeTrailingBackslash(Storage->CurrentSubKey));
               Console->PrintLine(FORMAT(L"%s - %s (%s)", (Classes->Strings[0], KeyName, VersionsStr)));
-              Found++;
+              Found3++;
             }
           }
           Storage->CloseSubKey();
         }
       }
-      if (Found == 0)
+      if (Found3 == 0)
       {
         Console->PrintLine(L"No value types found.");
       }
@@ -2809,7 +2809,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
   }
 }
 //---------------------------------------------------------------------------
-bool DoUnregisterChoice(TConsole * Console)
+static bool DoUnregisterChoice(TConsole * Console)
 {
   return (Console->Choice(L"U", -1, -1, -1, 0, 0, 0, UnicodeString()) == 1);
 }
@@ -2817,7 +2817,7 @@ bool DoUnregisterChoice(TConsole * Console)
 typedef HRESULT WINAPI (* RegDeleteTreeProc)(HKEY Key, const wchar_t * SubKey);
 static RegDeleteTreeProc ARegDeleteTree = NULL;
 //---------------------------------------------------------------------------
-void DoDeleteKey(TConsole * Console, TRegistry * Registry, const UnicodeString & Key, int Platform, bool & AnyDeleted, bool & AllDeleted)
+static void DoDeleteKey(TConsole * Console, TRegistry * Registry, const UnicodeString & Key, int Platform, bool & AnyDeleted, bool & AllDeleted)
 {
   UnicodeString ParentKey = ExtractFileDir(Key);
   UnicodeString ChildKey = ExtractFileName(Key);

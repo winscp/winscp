@@ -173,7 +173,7 @@ void __fastcall LoadListViewStr(TCustomListView * ListView, UnicodeString ALayou
 //---------------------------------------------------------------------------
 static wchar_t FormDataSep = L';';
 //---------------------------------------------------------------------------
-void LoadFormDimensions(
+static void LoadFormDimensions(
   const UnicodeString & AData, int PixelsPerInch, Forms::TMonitor * Monitor, TForm * Form, TRect & Bounds, bool & DefaultPos)
 {
   UnicodeString Data = AData;
@@ -363,7 +363,7 @@ UnicodeString __fastcall StoreFormSize(TForm * Form)
   return FORMAT(L"%d,%d,%s", (Form->Width, Form->Height, SavePixelsPerInch(Form)));
 }
 //---------------------------------------------------------------------------
-void ExecuteProcessAndReadOutput(const UnicodeString & Command, UnicodeString & Output, DWORD & ExitCode, bool ReadStdErr)
+void ExecuteProcessAndReadOutput(const UnicodeString & Command, UnicodeString & AOutput, DWORD & AExitCode, bool ReadStdErr)
 {
   SECURITY_ATTRIBUTES SecurityAttributes;
   ZeroMemory(&SecurityAttributes, sizeof(SecurityAttributes));
@@ -420,7 +420,7 @@ void ExecuteProcessAndReadOutput(const UnicodeString & Command, UnicodeString & 
         DWORD BytesRead;
         if (ReadFile(PipeRead, Buffer, BytesToRead, &BytesRead, NULL))
         {
-          Output += UnicodeString(UTF8String(Buffer, BytesRead));
+          AOutput += UnicodeString(UTF8String(Buffer, BytesRead));
         }
       }
       // Same as in ExecuteShellCheckedAndWait
@@ -428,7 +428,7 @@ void ExecuteProcessAndReadOutput(const UnicodeString & Command, UnicodeString & 
       Application->ProcessMessages();
     }
 
-    DebugCheck(GetExitCodeProcess(ProcessInformation.hProcess, &ExitCode));
+    DebugCheck(GetExitCodeProcess(ProcessInformation.hProcess, &AExitCode));
   }
   __finally
   {
@@ -439,52 +439,52 @@ void ExecuteProcessAndReadOutput(const UnicodeString & Command, UnicodeString & 
 }
 //---------------------------------------------------------------------------
 static void __fastcall DoExecuteProcessAndReadOutput(
-  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString & Output)
+  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString & AOutput)
 {
   if (!CopyCommandToClipboard(Command))
   {
-    DWORD ExitCode;
-    ExecuteProcessAndReadOutput(Command, Output, ExitCode, true);
-    if (ExitCode != 0)
+    DWORD AExitCode;
+    ExecuteProcessAndReadOutput(Command, AOutput, AExitCode, true);
+    if (AExitCode != 0)
     {
-      UnicodeString Buf = Output;
+      UnicodeString Buf = AOutput;
       UnicodeString Buf2;
       if (ExtractMainInstructions(Buf, Buf2))
       {
-        throw ExtException(Output, EmptyStr, HelpKeyword);
+        throw ExtException(AOutput, EmptyStr, HelpKeyword);
       }
       else
       {
-        UnicodeString Message = MainInstructions(FMTLOAD(COMMAND_FAILED_CODEONLY, (static_cast<int>(ExitCode))));
-        throw ExtException(Message, Output, HelpKeyword);
+        UnicodeString Message = MainInstructions(FMTLOAD(COMMAND_FAILED_CODEONLY, (static_cast<int>(AExitCode))));
+        throw ExtException(Message, AOutput, HelpKeyword);
       }
     }
   }
 }
 //---------------------------------------------------------------------------
 void __fastcall ExecuteProcessChecked(
-  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString * Output)
+  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString * AOutput)
 {
-  if (Output == NULL)
+  if (AOutput == NULL)
   {
     ExecuteShellChecked(Command);
   }
   else
   {
-    DoExecuteProcessAndReadOutput(Command, HelpKeyword, *Output);
+    DoExecuteProcessAndReadOutput(Command, HelpKeyword, *AOutput);
   }
 }
 //---------------------------------------------------------------------------
 void __fastcall ExecuteProcessCheckedAndWait(
-  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString * Output)
+  const UnicodeString & Command, const UnicodeString & HelpKeyword, UnicodeString * AOutput)
 {
-  if (Output == NULL)
+  if (AOutput == NULL)
   {
     ExecuteShellCheckedAndWait(Command, &Application->ProcessMessages);
   }
   else
   {
-    DoExecuteProcessAndReadOutput(Command, HelpKeyword, *Output);
+    DoExecuteProcessAndReadOutput(Command, HelpKeyword, *AOutput);
   }
 }
 //---------------------------------------------------------------------------
@@ -523,7 +523,7 @@ void __fastcall ExecuteNewInstance(const UnicodeString & Param, const UnicodeStr
   ExecuteSelf(Arg);
 }
 //---------------------------------------------------------------------------
-IShellLink * __fastcall CreateDesktopShortCut(const UnicodeString & Name,
+static IShellLink * __fastcall CreateDesktopShortCut(const UnicodeString & Name,
   const UnicodeString &File, const UnicodeString & Params, const UnicodeString & Description,
   const KNOWNFOLDERID * FolderID, int IconIndex, bool Return)
 {
@@ -1327,7 +1327,7 @@ static void __fastcall ConvertKey(UnicodeString & FileName, TKeyType Type)
   }
 }
 //---------------------------------------------------------------------------
-void DoVerifyKey(UnicodeString & FileName, bool Convert, UnicodeString & Message, TStrings *& MoreMessages, UnicodeString & HelpKeyword)
+static void DoVerifyKey(UnicodeString & FileName, bool Convert, UnicodeString & Message, TStrings *& MoreMessages, UnicodeString & HelpKeyword)
 {
   std::unique_ptr<TStrings> AMoreMessages;
   if (!FileName.Trim().IsEmpty())
@@ -1656,7 +1656,7 @@ private:
   UnicodeString FName;
 };
 //---------------------------------------------------------------------------
-void __fastcall AssignHelpSelector(IHelpSelector * HelpSelector)
+static void __fastcall AssignHelpSelector(IHelpSelector * HelpSelector)
 {
   _di_IHelpSystem HelpSystem;
   if (GetHelpSystem(HelpSystem))

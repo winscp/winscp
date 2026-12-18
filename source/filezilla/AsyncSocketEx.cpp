@@ -523,11 +523,6 @@ public:
       DebugAssert(pWnd);
       // WSAAsyncGetHostByName reply
 
-      // Verify parameters
-      DebugAssert(hWnd);
-      CAsyncSocketExHelperWindow *pWnd = reinterpret_cast<CAsyncSocketExHelperWindow *>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
-      DebugAssert(pWnd);
-
       CAsyncSocketEx *pSocket = NULL;
       for (int i = 0; i < pWnd->m_nWindowDataSize; i++)
       {
@@ -675,12 +670,12 @@ BOOL CAsyncSocketEx::Create(UINT nSocketPort /*=0*/, int nSocketType /*=SOCK_STR
 
   if (m_pFirstLayer)
   {
-    BOOL res = m_pFirstLayer->Create(nSocketPort, nSocketType, lEvent, lpszSocketAddress, nFamily);
-    if (res)
+    BOOL res1 = m_pFirstLayer->Create(nSocketPort, nSocketType, lEvent, lpszSocketAddress, nFamily);
+    if (res1)
     {
       SetState(unconnected);
     }
-    return res;
+    return res1;
   }
   else
   {

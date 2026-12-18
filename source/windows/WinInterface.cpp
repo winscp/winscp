@@ -150,7 +150,7 @@ static TCheckBox * __fastcall FindNeverAskAgainCheck(TForm * Dialog)
   return DebugNotNull(dynamic_cast<TCheckBox *>(Dialog->FindComponent(L"NeverAskAgainCheck")));
 }
 //---------------------------------------------------------------------------
-TForm * __fastcall CreateMessageDialogEx(const UnicodeString Msg,
+static TForm * __fastcall CreateMessageDialogEx(const UnicodeString Msg,
   TStrings * MoreMessages, TQueryType Type, unsigned int Answers, UnicodeString HelpKeyword,
   const TMessageParams * Params, TButton *& TimeoutButton)
 {
@@ -635,7 +635,7 @@ static TStrings * GetExceptionStackTraceStrings(Exception * E)
   return StackTrace.release();
 }
 //---------------------------------------------------------------------------
-UnicodeString GetFrameSymbol(const UnicodeString & Frame)
+static UnicodeString GetFrameSymbol(const UnicodeString & Frame)
 {
   UnicodeString Result;
   // The last line might be empty
@@ -786,17 +786,19 @@ static void FilterStackTrace(TStrings * StackTrace)
   }
 }
 //---------------------------------------------------------------------------
-TStrings * GetCurrentStackTrace()
+#if !defined(_WIN64) || defined(_DEBUG)
+static TStrings * GetCurrentStackTrace()
 {
   std::unique_ptr<TJclStackInfoList> StackInfoList(JclCreateStackList(false, 0, Caller(0, false)));
   std::unique_ptr<TStrings> Result(StackInfoListToStrings(StackInfoList.get()));
   FilterStackTrace(Result.get());
   return Result.release();
 }
+#endif
 //---------------------------------------------------------------------------
 #ifdef _WIN64
 // This is what TJclStackInfoList.ValidCallSite should do, had it been implemented for 64-bit. Maybe one day it will.
-bool IsValidCallSite64(ULONG_PTR CodeAddr)
+static bool IsValidCallSite64(ULONG_PTR CodeAddr)
 {
   if (CodeAddr <= 8) return false;
 
@@ -1707,12 +1709,12 @@ static void __fastcall AppGetMainFormHandle(void * /*Data*/, HWND & Handle)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall LoadHistory(void *, THistoryComboBox * Sender)
+static void __fastcall LoadHistory(void *, THistoryComboBox * Sender)
 {
   Sender->Items = CustomWinConfiguration->History[Sender->HistoryKey];
 }
 //---------------------------------------------------------------------------
-void __fastcall SaveHistory(void *, THistoryComboBox * Sender)
+static void __fastcall SaveHistory(void *, THistoryComboBox * Sender)
 {
   CustomWinConfiguration->History[Sender->HistoryKey] = Sender->Items;
 }

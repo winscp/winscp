@@ -319,12 +319,12 @@ void __fastcall TRightsFrame::RightsActionsExecute(TBasicAction * Action,
     }
     else if (Action == CopyOctalAction)
     {
-      TRights R = Rights;
-      DebugAssert(!R.IsUndef);
-      if (!R.IsUndef)
+      TRights R2 = Rights;
+      DebugAssert(!R2.IsUndef);
+      if (!R2.IsUndef)
       {
         TInstantOperationVisualizer Visualizer;
-        CopyToClipboard(R.Octal);
+        CopyToClipboard(R2.Octal);
       }
       Changed = false;
     }

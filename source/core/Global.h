@@ -60,6 +60,7 @@ private:
 #define DebugFail()
 #else // ifndef DODEBUGGING
 void __fastcall DoAssert(const wchar_t * Message, const wchar_t * Filename, int LineNumber);
+extern "C" void DoAssertC(char * Message, char * Filename, int LineNumber);
 #define DebugAssert(p) ((p) ? (void)0 : DoAssert(TEXT(#p), TEXT(__FILE__), __LINE__))
 #define DebugCheck(p) { bool __CHECK_RESULT__ = (p); DebugAssert(__CHECK_RESULT__); }
 #define DebugCheckNotEqual(p, e) DebugCheck((p) != e)

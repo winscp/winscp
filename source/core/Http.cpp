@@ -125,13 +125,13 @@ void THttp::SendRequest(const char * Method, const UnicodeString & Request)
           const ne_status * NeonStatus = ne_get_status(NeonRequest);
           if (NeonStatus->klass != 2)
           {
-            int Status = NeonStatus->code;
+            int Code = NeonStatus->code;
             UnicodeString Message = StrFromNeon(NeonStatus->reason_phrase);
             if (OnError != NULL)
             {
-              OnError(this, Status, Message);
+              OnError(this, Code, Message);
             }
-            throw Exception(FMTLOAD(HTTP_ERROR2, (Status, Message, FHostName)));
+            throw Exception(FMTLOAD(HTTP_ERROR2, (Code, Message, FHostName)));
           }
 
           void * Cursor = NULL;

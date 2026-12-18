@@ -213,7 +213,7 @@ void __fastcall AutoSizeListColumnsWidth(TListView * ListView, int ColumnToShrin
   }
 }
 //---------------------------------------------------------------------------
-bool IsWindowColorControl(TControl * Control)
+static bool IsWindowColorControl(TControl * Control)
 {
   return
     (dynamic_cast<TCustomEdit *>(Control) != NULL) ||
@@ -531,7 +531,7 @@ TForm * __fastcall GetMainForm()
   return Result;
 }
 //---------------------------------------------------------------------------
-bool __fastcall IsMainFormHidden()
+static bool __fastcall IsMainFormHidden()
 {
   bool Result = false;
   TForm * MainForm = GetMainForm();
@@ -687,7 +687,7 @@ static void __fastcall ChangeFormPixelsPerInch(TForm * Form)
   ChangeControlScale(Form);
 }
 //---------------------------------------------------------------------------
-void CollectFormUsage(TForm * Form)
+static void CollectFormUsage(TForm * Form)
 {
   if (WinConfiguration->UseDarkTheme())
   {
@@ -1187,7 +1187,7 @@ void __fastcall FinalizeSystemSettings()
 }
 //---------------------------------------------------------------------------
 #ifdef _DEBUG
-void __fastcall VerifyControl(TControl * Control)
+static void __fastcall VerifyControl(TControl * Control)
 {
   // If at this time the control has allocated persistence data that are used
   // for delayed handle recreation, we are at potential risk, as the future
@@ -1214,7 +1214,7 @@ void __fastcall VerifyControl(TControl * Control)
 }
 #endif
 //---------------------------------------------------------------------------
-void __fastcall ApplySystemSettingsOnControl(TControl * Control)
+static void __fastcall ApplySystemSettingsOnControl(TControl * Control)
 {
   #ifdef _DEBUG
   VerifyControl(Control);
@@ -1677,7 +1677,7 @@ static bool IsPathWordDelimiter(wchar_t Ch)
 //       right(right(current) + 1)
 // left:
 //   right(left(current) + 1)
-int CALLBACK PathWordBreakProc(wchar_t * Ch, int Current, int Len, int Code)
+static int CALLBACK PathWordBreakProc(wchar_t * Ch, int Current, int Len, int Code)
 {
   int Result;
   UnicodeString ACh(Ch, Len);
@@ -2302,7 +2302,7 @@ static void __fastcall FocusableLabelWindowProc(void * Data, TMessage & Message,
 static THintWindow * PersistentHintWindow = NULL;
 static TControl * PersistentHintControl = NULL;
 //---------------------------------------------------------------------------
-void __fastcall CancelPersistentHint()
+static void __fastcall CancelPersistentHint()
 {
   if (PersistentHintWindow != NULL)
   {
@@ -2311,7 +2311,7 @@ void __fastcall CancelPersistentHint()
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall ShowPersistentHint(TControl * Control, TPoint HintPos)
+static void __fastcall ShowPersistentHint(TControl * Control, TPoint HintPos)
 {
   CancelPersistentHint();
 

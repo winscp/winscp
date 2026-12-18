@@ -3,6 +3,7 @@
 #define FzApiStructuresH
 //---------------------------------------------------------------------------
 #pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreserved-id-macro"
 #pragma clang diagnostic ignored "-Wold-style-cast"
 #include <openssl/pkcs12.h>
 #pragma clang diagnostic pop
@@ -13,7 +14,6 @@ class t_server
 {
 public:
   t_server();
-  ~t_server() {}
   CString host;
   int port;
   CString user, pass, account;

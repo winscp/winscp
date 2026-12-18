@@ -13,8 +13,8 @@
 TTerminalManager * TTerminalManager::FInstance = NULL;
 //---------------------------------------------------------------------------
 __fastcall TManagedTerminal::TManagedTerminal(TSessionData * SessionData,
-  TConfiguration * Configuration) :
-  TTerminal(SessionData, Configuration),
+  TConfiguration * AConfiguration) :
+  TTerminal(SessionData, AConfiguration),
   LocalBrowser(false), LocalExplorerState(NULL), RemoteExplorerState(NULL), OtherLocalExplorerState(NULL),
   ReopenStart(), DirectoryLoaded(Now()), TerminalThread(NULL),
   Disconnected(false), DisconnectedTemporarily(false), InitiateReconnectTimeout(false),

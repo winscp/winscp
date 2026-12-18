@@ -76,21 +76,18 @@ const unsigned int folRetryOnFatal = 0x02;
 
 /* TODO : Better user interface (query to user) */
 #define FILE_OPERATION_LOOP_BEGIN \
+  do \
   { \
-    bool DoRepeat; \
-    do \
-    { \
-      DoRepeat = false; \
-      try \
+    try
 
 #define FILE_OPERATION_LOOP_END_CUSTOM(MESSAGE, FLAGS, HELPKEYWORD) \
-      catch (Exception & E) \
-      { \
-        FILE_OPERATION_LOOP_TERMINAL->FileOperationLoopEnd(E, OperationProgress, MESSAGE, FLAGS, L"", HELPKEYWORD); \
-        DoRepeat = true; \
-      } \
-    } while (DoRepeat); \
-  }
+    catch (Exception & E) \
+    { \
+      FILE_OPERATION_LOOP_TERMINAL->FileOperationLoopEnd(E, OperationProgress, MESSAGE, FLAGS, L"", HELPKEYWORD); \
+      continue; \
+    } \
+    break; \
+  } while (true)
 
 #define FILE_OPERATION_LOOP_END_EX(MESSAGE, FLAGS) \
   FILE_OPERATION_LOOP_END_CUSTOM(MESSAGE, FLAGS, L"")

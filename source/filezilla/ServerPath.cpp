@@ -219,15 +219,15 @@ BOOL CServerPath::SetPath(CString &newpath, BOOL bIsFile /*=FALSE*/)
             if (file.Right(1) == L".")
               return FALSE;
 
-            int pos = file.Find(L'(');
+            int pos1 = file.Find(L'(');
             int pos2 = file.Find(L')');
-            if (pos != -1)
+            if (pos1 != -1)
             {
-              if (!pos || pos2 != file.GetLength() - 2)
+              if (!pos1 || pos2 != file.GetLength() - 2)
                 return FALSE;
               m_Prefix = L"";
-              m_Segments.push_back(file.Left(pos));
-              file = file.Mid(pos + 1, pos2 - pos - 1);
+              m_Segments.push_back(file.Left(pos1));
+              file = file.Mid(pos1 + 1, pos2 - pos1 - 1);
             }
             else if (pos2 != -1)
               return FALSE;

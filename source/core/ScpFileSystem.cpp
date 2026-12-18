@@ -1826,12 +1826,12 @@ void __fastcall TSCPFileSystem::CopyToRemote(TStrings * FilesToCopy,
         }
         catch (EScpFileSkipped &E)
         {
-          TQueryParams Params(qpAllowContinueOnError);
+          TQueryParams QueryParams(qpAllowContinueOnError);
 
           TSuspendFileOperationProgress Suspend(OperationProgress);
 
           if (FTerminal->QueryUserException(FMTLOAD(COPY_ERROR, (FileName)), &E,
-            qaOK | qaAbort, &Params, qtError) == qaAbort)
+            qaOK | qaAbort, &QueryParams, qtError) == qaAbort)
           {
             OperationProgress->SetCancel(csCancel);
           }
@@ -2233,11 +2233,11 @@ void __fastcall TSCPFileSystem::SCPDirectorySource(const UnicodeString Directory
       // case without error message.
       catch (EScpFileSkipped &E)
       {
-        TQueryParams Params(qpAllowContinueOnError);
+        TQueryParams QueryParams(qpAllowContinueOnError);
         TSuspendFileOperationProgress Suspend(OperationProgress);
 
         if (FTerminal->QueryUserException(FMTLOAD(COPY_ERROR, (FileName)), &E,
-              qaOK | qaAbort, &Params, qtError) == qaAbort)
+              qaOK | qaAbort, &QueryParams, qtError) == qaAbort)
         {
           OperationProgress->SetCancel(csCancel);
         }
@@ -2649,7 +2649,6 @@ void __fastcall TSCPFileSystem::SCPSink(const UnicodeString TargetDir,
             FILE_OPERATION_LOOP_END(FMTLOAD(CREATE_DIR_ERROR, (DestFileName)));
             /* SCP: can we set the timestamp for directories ? */
           }
-          UnicodeString FullFileName = SourceDir + OperationProgress->FileName;
           SCPSink(DestFileName, FullFileName, UnixIncludeTrailingBackslash(FullFileName),
             CopyParam, Success, OperationProgress, Params, Level + 1);
           continue;
@@ -2841,9 +2840,9 @@ void __fastcall TSCPFileSystem::SCPSink(const UnicodeString TargetDir,
       if (!SkipConfirmed)
       {
         TSuspendFileOperationProgress Suspend(OperationProgress);
-        TQueryParams Params(qpAllowContinueOnError);
+        TQueryParams QueryParams(qpAllowContinueOnError);
         if (FTerminal->QueryUserException(FMTLOAD(COPY_ERROR, (FullFileName)),
-              &E, qaOK | qaAbort, &Params, qtError) == qaAbort)
+              &E, qaOK | qaAbort, &QueryParams, qtError) == qaAbort)
         {
           OperationProgress->SetCancel(csCancel);
         }

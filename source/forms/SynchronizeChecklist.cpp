@@ -719,8 +719,8 @@ void __fastcall TSynchronizeChecklistDialog::StatusBarHintShow(TCMHintShow & Hin
 
   if (IPanel >= 0)
   {
-    TStatusPanel * Panel = StatusBar2->Panels->Items[IPanel];
-    HintShow.HintInfo->HintStr = FORMAT(L"%s|%s", (Panel->Text, StatusBar2->Hint));
+    TStatusPanel * APanel = StatusBar2->Panels->Items[IPanel];
+    HintShow.HintInfo->HintStr = FORMAT(L"%s|%s", (APanel->Text, StatusBar2->Hint));
 
     HintShow.HintInfo->CursorRect.Left = 0;
     while (IPanel > 0)
@@ -731,7 +731,7 @@ void __fastcall TSynchronizeChecklistDialog::StatusBarHintShow(TCMHintShow & Hin
 
     HintShow.HintInfo->CursorRect.Top = 0;
     HintShow.HintInfo->CursorRect.Bottom = StatusBar2->ClientHeight;
-    HintShow.HintInfo->CursorRect.Right = HintShow.HintInfo->CursorRect.Left + Panel->Width;
+    HintShow.HintInfo->CursorRect.Right = HintShow.HintInfo->CursorRect.Left + APanel->Width;
 
     HintShow.Result = 0;
   }
@@ -763,10 +763,10 @@ void __fastcall TSynchronizeChecklistDialog::ListView2AdvancedCustomDrawSubItem(
 }
 //---------------------------------------------------------------------------
 void __fastcall TSynchronizeChecklistDialog::StatusBar2DrawPanel(
-  TStatusBar * StatusBar, TStatusPanel * Panel, const TRect & Rect)
+  TStatusBar * StatusBar, TStatusPanel * APanel, const TRect & Rect)
 {
   bool Possible;
-  int ActionIndex = Panel->Index;
+  int ActionIndex = APanel->Index;
   TSynchronizeChecklist::TAction Action = TSynchronizeChecklist::TAction(ActionIndex);
 
   if (FTotals[ActionIndex] > 0)
@@ -1526,14 +1526,14 @@ void __fastcall TSynchronizeChecklistDialog::CheckDirectory(bool Check)
   TAutoFlag ChangingItemMassSwitch(FChangingItemMass);
   for (int Index = 0; Index < ListView2->Items->Count; Index++)
   {
-    TListItem * Item = ListView2->Items->Item[Index];
-    const TSynchronizeChecklist::TItem * ChecklistItem = GetChecklistItem(Item);
+    TListItem * Item2 = ListView2->Items->Item[Index];
+    const TSynchronizeChecklist::TItem * ChecklistItem = GetChecklistItem(Item2);
     UnicodeString Directory = IncludeTrailingBackslash(ChecklistItem->Info1.Directory);
     for (int Index2 = 0; Index2 < Directories->Count; Index2++)
     {
       if (StartsText(Directories->Strings[Index2], Directory))
       {
-        Item->Checked = Check;
+        Item2->Checked = Check;
       }
     }
   }
@@ -1682,9 +1682,9 @@ void __fastcall TSynchronizeChecklistDialog::FindMoveCandidateActionExecute(TObj
           if (I != FMoveCandidatesFileName.end())
           {
             const TChecklistItems & NameCandidates = I->second;
-            for (size_t I = 0; I < NameCandidates.size(); I++)
+            for (size_t I2 = 0; I2 < NameCandidates.size(); I2++)
             {
-              const TSynchronizeChecklist::TItem * ChecklistItem2 = NameCandidates[I];
+              const TSynchronizeChecklist::TItem * ChecklistItem2 = NameCandidates[I2];
               if ((GetChecklistItemAction(ChecklistItem2) == OppositeAction) &&
                   DebugAlwaysTrue(ChecklistItem2->IsDirectory))
               {
@@ -1701,9 +1701,9 @@ void __fastcall TSynchronizeChecklistDialog::FindMoveCandidateActionExecute(TObj
           {
             UnicodeString FileName = ChecklistItem->GetFileName();
             const TChecklistItems & SizeCandidates = I->second;
-            for (size_t I = 0; I < SizeCandidates.size(); I++)
+            for (size_t I2 = 0; I2 < SizeCandidates.size(); I2++)
             {
-              const TSynchronizeChecklist::TItem * ChecklistItem2 = SizeCandidates[I];
+              const TSynchronizeChecklist::TItem * ChecklistItem2 = SizeCandidates[I2];
               if ((GetChecklistItemAction(ChecklistItem2) == OppositeAction) &&
                   DebugAlwaysTrue(!ChecklistItem2->IsDirectory))
               {

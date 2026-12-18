@@ -694,13 +694,13 @@ UnicodeString __fastcall ValidLocalFileName(UnicodeString FileName)
 //---------------------------------------------------------------------------
 UnicodeString __fastcall ValidLocalFileName(
   UnicodeString FileName, wchar_t InvalidCharsReplacement,
-  const UnicodeString & TokenizibleChars, const UnicodeString & LocalInvalidChars)
+  const UnicodeString & TokenizibleChars, const UnicodeString & ALocalInvalidChars)
 {
   if (InvalidCharsReplacement != NoReplacement)
   {
     bool ATokenReplacement = (InvalidCharsReplacement == TokenReplacement);
     const wchar_t * Chars =
-      (ATokenReplacement ? TokenizibleChars : LocalInvalidChars).c_str();
+      (ATokenReplacement ? TokenizibleChars : ALocalInvalidChars).c_str();
     wchar_t * InvalidChar = FileName.c_str();
     while ((InvalidChar = wcspbrk(InvalidChar, Chars)) != NULL)
     {
@@ -850,7 +850,7 @@ UnicodeString __fastcall EscapeParam(const UnicodeString & Param)
 //---------------------------------------------------------------------------
 UnicodeString __fastcall EscapePuttyCommandParam(UnicodeString Param)
 {
-  bool Space = false;
+  bool ASpace = false;
 
   for (int i = 1; i <= Param.Length(); i++)
   {
@@ -862,7 +862,7 @@ UnicodeString __fastcall EscapePuttyCommandParam(UnicodeString Param)
         break;
 
       case L' ':
-        Space = true;
+        ASpace = true;
         break;
 
       case L'\\':
@@ -884,7 +884,7 @@ UnicodeString __fastcall EscapePuttyCommandParam(UnicodeString Param)
     }
   }
 
-  if (Space)
+  if (ASpace)
   {
     Param = L"\"" + Param + L'"';
   }
@@ -1184,7 +1184,7 @@ static int GetOffsetAfterPathRoot(const UnicodeString & Path, PATH_PREFIX_TYPE &
   return Result;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall MakeUnicodeLargePath(UnicodeString Path)
+static UnicodeString __fastcall MakeUnicodeLargePath(UnicodeString Path)
 {
   // Convert path from 'into a larger Unicode path, that allows up to 32,767 character length
   UnicodeString Result;
@@ -1291,7 +1291,7 @@ UnicodeString __fastcall DisplayableStr(const RawByteString & Str)
   if (Displayable)
   {
     Result = L"\"";
-    for (int Index = 1; Index <= Str.Length(); Index++)
+    for (Index = 1; Index <= Str.Length(); Index++)
     {
       switch (Str[Index])
       {
@@ -2068,13 +2068,13 @@ bool __fastcall TryRelativeStrToDateTime(UnicodeString S, TDateTime & DateTime, 
 //---------------------------------------------------------------------------
 bool TryStrToDateTimeStandard(const UnicodeString & S, TDateTime & Value)
 {
-  TFormatSettings FormatSettings = TFormatSettings::Create(GetDefaultLCID());
-  FormatSettings.DateSeparator = L'-';
-  FormatSettings.TimeSeparator = L':';
-  FormatSettings.ShortDateFormat = L"yyyy/mm/dd";
-  FormatSettings.ShortTimeFormat = L"hh:nn:ss";
+  TFormatSettings AFormatSettings = TFormatSettings::Create(GetDefaultLCID());
+  AFormatSettings.DateSeparator = L'-';
+  AFormatSettings.TimeSeparator = L':';
+  AFormatSettings.ShortDateFormat = L"yyyy/mm/dd";
+  AFormatSettings.ShortTimeFormat = L"hh:nn:ss";
 
-  return TryStrToDateTime(S, Value, FormatSettings);
+  return TryStrToDateTime(S, Value, AFormatSettings);
 }
 //---------------------------------------------------------------------------
 const wchar_t KiloSize = L'K';
@@ -2786,7 +2786,7 @@ UnicodeString __fastcall DecodeUrlChars(UnicodeString S)
   return S;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall DoEncodeUrl(UnicodeString S, const UnicodeString & DoNotEncode)
+static UnicodeString __fastcall DoEncodeUrl(UnicodeString S, const UnicodeString & DoNotEncode)
 {
   int Index = 1;
   while (Index <= S.Length())
@@ -3423,8 +3423,8 @@ TFormatSettings __fastcall GetEngFormatSettings()
 //---------------------------------------------------------------------------
 int __fastcall ParseShortEngMonthName(const UnicodeString & MonthStr)
 {
-  TFormatSettings FormatSettings = GetEngFormatSettings();
-  return IndexStr(MonthStr, FormatSettings.ShortMonthNames, FormatSettings.ShortMonthNames.Size()) + 1;
+  TFormatSettings AFormatSettings = GetEngFormatSettings();
+  return IndexStr(MonthStr, AFormatSettings.ShortMonthNames, AFormatSettings.ShortMonthNames.Size()) + 1;
 }
 //---------------------------------------------------------------------------
 TStringList * __fastcall CreateSortedStringList(bool CaseSensitive, System::Types::TDuplicates Duplicates)
@@ -4384,7 +4384,7 @@ void SetStringValueEvenIfEmpty(TStrings * Strings, const UnicodeString & Name, c
   }
 }
 //---------------------------------------------------------------------------
-DWORD __fastcall GetParentProcessId(HANDLE Snapshot, DWORD ProcessId)
+static DWORD __fastcall GetParentProcessId(HANDLE Snapshot, DWORD ProcessId)
 {
   DWORD Result = 0;
 

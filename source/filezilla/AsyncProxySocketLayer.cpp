@@ -588,10 +588,10 @@ void CAsyncProxySocketLayer::OnConnect(int nErrorCode)
         memcpy(&command[4],&m_nProxyPeerIp,4);
       int res=SendNext(command,len); //Send command
       delete [] command;
-      int nErrorCode=WSAGetLastError();
-      if (res==SOCKET_ERROR)//nErrorCode!=WSAEWOULDBLOCK)
+      int nWsaErrorCode=WSAGetLastError();
+      if (res==SOCKET_ERROR)
       {
-        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nErrorCode);
+        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nWsaErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nWsaErrorCode);
         return;
       }
       else if (res<len)
@@ -613,10 +613,10 @@ void CAsyncProxySocketLayer::OnConnect(int nErrorCode)
       int len=m_ProxyData.bUseLogon?4:3; //length of request
       int res=SendNext(command,len);
 
-      int nErrorCode=WSAGetLastError();
-      if (res==SOCKET_ERROR)//nErrorCode!=WSAEWOULDBLOCK)
+      int nWsaErrorCode=WSAGetLastError();
+      if (res==SOCKET_ERROR)
       {
-        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nErrorCode);
+        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nWsaErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nWsaErrorCode);
         return;
       }
       else if (res<len)
@@ -650,10 +650,10 @@ void CAsyncProxySocketLayer::OnConnect(int nErrorCode)
       AnsiString HeadersBuf = AnsiString(Headers);
       int HeadersLen = HeadersBuf.Length();
       int numsent = SendNext(HeadersBuf.c_str(), HeadersLen);
-      int nErrorCode=WSAGetLastError();
-      if (numsent==SOCKET_ERROR)//nErrorCode!=WSAEWOULDBLOCK)
+      int nWsaErrorCode=WSAGetLastError();
+      if (numsent==SOCKET_ERROR)
       {
-        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nErrorCode);
+        ConnectionFailed((m_nProxyOpID == PROXYOP_CONNECT) && (nWsaErrorCode == WSAEWOULDBLOCK) ? WSAECONNABORTED : nWsaErrorCode);
         return;
       }
       else if (numsent < HeadersLen)

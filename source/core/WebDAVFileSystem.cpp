@@ -975,10 +975,10 @@ void __fastcall TWebDAVFileSystem::ParsePropResultSet(TRemoteFile * File,
     File->IsHidden = (StrToIntDef(IsHidden, 0) != 0);
   }
 
-  const char * Owner = GetProp(Results, PROP_OWNER);
-  if (Owner != NULL)
+  const char * OwnerProp = GetProp(Results, PROP_OWNER);
+  if (OwnerProp != NULL)
   {
-    File->Owner.Name = Owner;
+    File->Owner.Name = OwnerProp;
   }
 
   const char * DisplayName = GetProp(Results, PROP_DISPLAY_NAME);
@@ -1248,7 +1248,7 @@ void TWebDAVFileSystem::NeonQuotaResult(
   {
     SpaceAvailable.UnusedBytesAvailableToUser = StrToInt64(StrFromNeon(Value));
 
-    const char * Value = GetProp(Results, PROP_QUOTA_USED);
+    Value = GetProp(Results, PROP_QUOTA_USED);
     if (Value != NULL)
     {
       SpaceAvailable.BytesAvailableToUser =
@@ -1382,9 +1382,9 @@ void __fastcall TWebDAVFileSystem::Source(
       try
       {
         TDateTime ModificationUTC = ConvertTimestampToUTC(Handle.Modification);
-        TFormatSettings FormatSettings = GetEngFormatSettings();
+        TFormatSettings AFormatSettings = GetEngFormatSettings();
         UnicodeString LastModified =
-          FormatDateTime(L"ddd, d mmm yyyy hh:nn:ss 'GMT'", ModificationUTC, FormatSettings);
+          FormatDateTime(L"ddd, d mmm yyyy hh:nn:ss 'GMT'", ModificationUTC, AFormatSettings);
         UTF8String NeonLastModified(LastModified);
         // second element is "NULL-terminating"
         ne_proppatch_operation Operations[2];
@@ -2101,32 +2101,32 @@ void __fastcall TWebDAVFileSystem::UnlockFile(const UnicodeString & FileName, co
     RawByteString Path = PathToNeon(FilePath(File));
     RawByteString LockToken;
 
-    struct ne_lock * Lock = NULL;
+    struct ne_lock * Lock2 = NULL;
 
     {
       TGuard Guard(FNeonLockStoreSection);
       if (FNeonLockStore != NULL)
       {
-        Lock = FindLock(Path);
+        Lock2 = FindLock(Path);
       }
     }
 
     // we are not aware of the file being locked,
     // though it can be locked from another (previous and already closed)
     // session, so query the server.
-    if (Lock == NULL)
+    if (Lock2 == NULL)
     {
       CheckStatus(ne_lock_discover(FSessionContext->NeonSession, Path.c_str(), LockResult, &LockToken));
     }
 
-    if ((Lock == NULL) && (LockToken.IsEmpty()))
+    if ((Lock2 == NULL) && (LockToken.IsEmpty()))
     {
       throw Exception(FMTLOAD(NOT_LOCKED, (FileName)));
     }
     else
     {
       struct ne_lock * Unlock;
-      if (Lock == NULL)
+      if (Lock2 == NULL)
       {
         DebugAssert(!LockToken.IsEmpty());
         Unlock = ne_lock_create();
@@ -2135,7 +2135,7 @@ void __fastcall TWebDAVFileSystem::UnlockFile(const UnicodeString & FileName, co
       }
       else
       {
-        Unlock = Lock;
+        Unlock = Lock2;
       }
       CheckStatus(ne_unlock(FSessionContext->NeonSession, Unlock));
 

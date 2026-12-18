@@ -5,6 +5,7 @@
 #include "CustomWinConfiguration.h"
 #include "CustomDirView.hpp"
 #include "FileInfo.h"
+#include <System.Math.hpp>
 //---------------------------------------------------------------------------
 enum TEditor { edInternal, edExternal, edOpen };
 enum TGenerateUrlCodeTarget { guctUrl, guctScript, guctAssembly };
@@ -70,7 +71,7 @@ struct TScpCommanderConfiguration {
   int OtherLocalPanelViewStyle;
   UnicodeString OtherLocalPanelLastPath;
   bool __fastcall operator !=(TScpCommanderConfiguration & rhc)
-    { return C(WindowParams) C(LocalPanelWidth) C(ToolbarsLayout) C(ToolbarsButtons)
+    { return C(WindowParams) !SameValue(LocalPanelWidth, rhc.LocalPanelWidth) || C(ToolbarsLayout) C(ToolbarsButtons)
       C(SessionsTabs) C(StatusBar)
       C(LocalPanel) C(RemotePanel) C(CurrentPanel)
       C(NortonLikeMode) C(PreserveLocalDirectory)

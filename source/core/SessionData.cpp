@@ -74,7 +74,7 @@ const UnicodeString S3GoogleCloudHostName(L"storage.googleapis.com");
 const UnicodeString OpensshHostDirective(L"Host");
 const UnicodeString SessionNameSettingsName(L"Name");
 //---------------------------------------------------------------------
-TDateTime __fastcall SecToDateTime(int Sec)
+static TDateTime __fastcall SecToDateTime(int Sec)
 {
   return TDateTime(double(Sec) / SecsPerDay);
 }
@@ -1502,8 +1502,8 @@ void __fastcall TSessionData::ImportFromFilezilla(
   }
   else if (SettingsNode != NULL)
   {
-    int PasvMode = ReadSettingsNode(SettingsNode, L"Use Pasv mode", 1);
-    FtpPasvMode = (PasvMode != 0);
+    int UsePasvMode = ReadSettingsNode(SettingsNode, L"Use Pasv mode", 1);
+    FtpPasvMode = (UsePasvMode != 0);
   }
 
   UnicodeString EncodingType = ReadXmlNode(Node, L"EncodingType", L"");
@@ -1630,7 +1630,7 @@ void __fastcall TSessionData::ImportFromFilezilla(
 
 }
 //---------------------------------------------------------------------
-bool OpensshBoolValue(const UnicodeString & Value)
+static bool OpensshBoolValue(const UnicodeString & Value)
 {
   return SameText(Value, L"yes");
 }
@@ -2200,7 +2200,7 @@ void __fastcall TSessionData::MaskPasswords()
 }
 //---------------------------------------------------------------------
 bool TSessionData::ParseUrl(
-  const UnicodeString & AUrl, TOptions * Options, TStoredSessionList * StoredSessions, int & ParsedInfo,
+  const UnicodeString & AUrl, TOptions * Options, TStoredSessionList * AStoredSessions, int & ParsedInfo,
   UnicodeString * FileName, UnicodeString * MaskedUrl, int Flags)
 {
   UnicodeString Url = AUrl;
@@ -2302,13 +2302,13 @@ bool TSessionData::ParseUrl(
     // by creating stored session named by host)
     TSessionData * Data = NULL;
     // When using to paste URL on Login dialog, we do not want to lookup the stored sites
-    if ((StoredSessions != NULL) &&
+    if ((AStoredSessions != NULL) &&
         (!ProtocolDefined || FLAGSET(Flags, pufAllowStoredSiteWithProtocol)))
     {
       // this can be optimized as the list is sorted
-      for (Integer Index = 0; Index < StoredSessions->CountIncludingHidden; Index++)
+      for (Integer Index = 0; Index < AStoredSessions->CountIncludingHidden; Index++)
       {
-        TSessionData * AData = static_cast<TSessionData *>(StoredSessions->Items[Index]);
+        TSessionData * AData = static_cast<TSessionData *>(AStoredSessions->Items[Index]);
         if (!AData->IsWorkspace)
         {
           bool Match = false;
@@ -2353,9 +2353,9 @@ bool TSessionData::ParseUrl(
       if (Data->Hidden && !ParseOnly)
       {
         Data->Remove();
-        StoredSessions->Remove(Data);
+        AStoredSessions->Remove(Data);
         // only modified, implicit
-        StoredSessions->Save(false, false);
+        AStoredSessions->Save(false, false);
       }
 
       if (MaskedUrl != NULL)
@@ -2370,9 +2370,9 @@ bool TSessionData::ParseUrl(
       RequireDirectories = true;
 
       // This happens when pasting URL on Login dialog
-      if (StoredSessions != NULL)
+      if (AStoredSessions != NULL)
       {
-        DoCopyData(StoredSessions->DefaultSettings, ParseOnly);
+        DoCopyData(AStoredSessions->DefaultSettings, ParseOnly);
       }
       Name = L"";
 
@@ -2531,9 +2531,9 @@ bool TSessionData::ParseUrl(
   else
   {
     // This happens when pasting URL on Login dialog
-    if (StoredSessions != NULL)
+    if (AStoredSessions != NULL)
     {
-      CopyData(StoredSessions->DefaultSettings);
+      CopyData(AStoredSessions->DefaultSettings);
     }
 
     ParsedInfo |= piDefaultsOnly;
@@ -5082,9 +5082,9 @@ void __fastcall TStoredSessionList::ImportLevelFromFilezilla(
     {
       UnicodeString Name;
 
-      for (int Index = 0; Index < ChildNode->ChildNodes->Count; Index++)
+      for (int Index2 = 0; Index2 < ChildNode->ChildNodes->Count; Index2++)
       {
-        _di_IXMLNode PossibleTextMode = ChildNode->ChildNodes->Get(Index);
+        _di_IXMLNode PossibleTextMode = ChildNode->ChildNodes->Get(Index2);
         if (PossibleTextMode->NodeType == ntText)
         {
           UnicodeString NodeValue = PossibleTextMode->NodeValue;
@@ -5131,7 +5131,7 @@ void __fastcall TStoredSessionList::ImportFromFilezilla(
   }
 }
 //---------------------------------------------------------------------
-UnicodeString FormatKnownHostName(const UnicodeString & HostName, int PortNumber)
+static UnicodeString FormatKnownHostName(const UnicodeString & HostName, int PortNumber)
 {
   return FORMAT(L"%s:%d", (HostName, PortNumber));
 }

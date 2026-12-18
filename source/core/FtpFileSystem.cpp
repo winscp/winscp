@@ -3966,7 +3966,7 @@ bool __fastcall TFTPFileSystem::HandleAsynchRequestOverwrite(
   }
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall FormatContactList(UnicodeString Entry1, UnicodeString Entry2)
+static UnicodeString __fastcall FormatContactList(UnicodeString Entry1, UnicodeString Entry2)
 {
   if (!Entry1.IsEmpty() && !Entry2.IsEmpty())
   {
@@ -3978,7 +3978,7 @@ UnicodeString __fastcall FormatContactList(UnicodeString Entry1, UnicodeString E
   }
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall FormatContact(const TFtpsCertificateData::TContact & Contact)
+static UnicodeString __fastcall FormatContact(const TFtpsCertificateData::TContact & Contact)
 {
   UnicodeString Result =
     FORMAT(LoadStrPart(VERIFY_CERT_CONTACT, 1),
@@ -4003,7 +4003,7 @@ UnicodeString __fastcall FormatContact(const TFtpsCertificateData::TContact & Co
   return Result;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall FormatValidityTime(const TFtpsCertificateData::TValidityTime & ValidityTime)
+static UnicodeString __fastcall FormatValidityTime(const TFtpsCertificateData::TValidityTime & ValidityTime)
 {
   return FormatDateTime(L"ddddd tt",
     EncodeDateVerbose(
@@ -4014,7 +4014,7 @@ UnicodeString __fastcall FormatValidityTime(const TFtpsCertificateData::TValidit
       static_cast<unsigned short>(ValidityTime.Sec), 0));
 }
 //---------------------------------------------------------------------------
-bool __fastcall VerifyNameMask(UnicodeString Name, UnicodeString Mask)
+static bool __fastcall VerifyNameMask(UnicodeString Name, UnicodeString Mask)
 {
   bool Result = true;
   int Pos CLANG_INITIALIZE(0);
@@ -4448,11 +4448,11 @@ bool __fastcall TFTPFileSystem::HandleListData(const wchar_t * Path,
         // deprecated, to be replaced with Owner/Group
         if (wcslen(Entry->OwnerGroup) > 0)
         {
-          const wchar_t * Space = wcschr(Entry->OwnerGroup, L' ');
-          if (Space != NULL)
+          const wchar_t * ASpace = wcschr(Entry->OwnerGroup, L' ');
+          if (ASpace != NULL)
           {
-            File->Owner.Name = UnicodeString(Entry->OwnerGroup, SizeToIntChecked(Space - Entry->OwnerGroup));
-            File->Group.Name = Space + 1;
+            File->Owner.Name = UnicodeString(Entry->OwnerGroup, SizeToIntChecked(ASpace - Entry->OwnerGroup));
+            File->Group.Name = ASpace + 1;
           }
           else
           {

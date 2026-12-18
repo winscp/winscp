@@ -20,14 +20,14 @@ __fastcall TProgramParams::TProgramParams()
   Init(CmdLine);
 }
 //---------------------------------------------------------------------------
-__fastcall TProgramParams::TProgramParams(const UnicodeString & CmdLine)
+__fastcall TProgramParams::TProgramParams(const UnicodeString & ACmdLine)
 {
-  Init(CmdLine);
+  Init(ACmdLine);
 }
 //---------------------------------------------------------------------------
-void __fastcall TProgramParams::Init(const UnicodeString & CmdLine)
+void __fastcall TProgramParams::Init(const UnicodeString & ACmdLine)
 {
-  UnicodeString CommandLine = CmdLine;
+  UnicodeString CommandLine = ACmdLine;
 
   UnicodeString Param;
   CutToken(CommandLine, Param);

@@ -1156,8 +1156,8 @@ void __fastcall TRemoteFile::SetListingStr(UnicodeString value)
 
     #define GETNCOL  \
       { if (Line.IsEmpty()) throw Exception(L""); \
-        Integer P = Line.Pos(L' '); \
-        if (P) { Col = Line.SubString(1, P-1); Line.Delete(1, P); } \
+        Integer SP = Line.Pos(L' '); \
+        if (SP) { Col = Line.SubString(1, SP-1); Line.Delete(1, SP); } \
           else { Col = Line; Line = L""; } \
       }
     #define GETCOL { GETNCOL; Line = TrimLeft(Line); }
@@ -1224,7 +1224,7 @@ void __fastcall TRemoteFile::SetListingStr(UnicodeString value)
     while (ASize < 0);
 
     // Do not read modification time and filename (test close to the end of this block) if it is already set.
-    if (double(FModification) == 0)
+    if (FModification == TDateTime())
     {
       bool FullTime = false;
       bool DayMonthFormat = false;
@@ -1376,7 +1376,7 @@ void __fastcall TRemoteFile::SetListingStr(UnicodeString value)
             Terminal->SessionData->DSTMode);
         }
 
-        if (double(FLastAccess) == 0)
+        if (FLastAccess == TDateTime())
         {
           FLastAccess = FModification;
         }
@@ -1389,17 +1389,15 @@ void __fastcall TRemoteFile::SetListingStr(UnicodeString value)
       {
         FSize = ASize;
 
-        int P;
-
         FLinkTo = L"";
         if (IsSymLink)
         {
-          P = Line.Pos(SYMLINKSTR);
-          if (P)
+          int SP = Line.Pos(SYMLINKSTR);
+          if (SP)
           {
             FLinkTo = Line.SubString(
-              SizeToIntChecked(P + wcslen(SYMLINKSTR)), SizeToIntChecked(Line.Length() - P + wcslen(SYMLINKSTR) + 1));
-            Line.SetLength(P - 1);
+              SizeToIntChecked(SP + wcslen(SYMLINKSTR)), SizeToIntChecked(Line.Length() - SP + wcslen(SYMLINKSTR) + 1));
+            Line.SetLength(SP - 1);
           }
           else
           {
@@ -3305,7 +3303,7 @@ private:
   TSynchronizeChecklistFileOperation * FFileOperation;
 };
 //---------------------------------------------------------------------------
-IShellItem * CreateShellItemFromParsingName(const UnicodeString & Path)
+static IShellItem * CreateShellItemFromParsingName(const UnicodeString & Path)
 {
   IShellItem * Result;
   OleCheck(SHCreateItemFromParsingName(Path.c_str(), nullptr, IID_PPV_ARGS(&Result)));

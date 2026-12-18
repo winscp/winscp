@@ -412,7 +412,7 @@ void __fastcall TPuttyPasswordThread::Execute()
   }
 }
 //---------------------------------------------------------------------------
-void SplitPuttyCommand(UnicodeString & Program, UnicodeString & Params)
+static void SplitPuttyCommand(UnicodeString & Program, UnicodeString & Params)
 {
   // See also TSiteAdvancedDialog::PuttySettingsButtonClick
   UnicodeString Dir;
@@ -632,7 +632,7 @@ void OpenSessionInPutty(TSessionData * SessionData)
 static HWND OperationStatusWindow = 0;
 static TRect OperationStatusCenterRect;
 //---------------------------------------------------------------------------
-void PlaceOperationStatusWindow()
+static void PlaceOperationStatusWindow()
 {
   TRect CurRect;
   if (GetWindowRect(OperationStatusWindow, &CurRect))
@@ -1060,7 +1060,7 @@ void __fastcall SetSubmenu(TTBXCustomItem * Item, bool Enable)
   }
 }
 //---------------------------------------------------------------------------
-bool __fastcall IsEligibleForApplyingTabs(
+static bool __fastcall IsEligibleForApplyingTabs(
   UnicodeString Line, int & TabPos, UnicodeString & Start, UnicodeString & Remaining)
 {
   bool Result = false;
@@ -1894,7 +1894,7 @@ static std::map<int, TPngImageList *> AnimationsImages;
 static std::map<int, TImageList *> ButtonImages;
 static std::map<int, TPngImageList *> DialogImages;
 //---------------------------------------------------------------------------
-int __fastcall DoNormalizePixelsPerInch(int PixelsPerInch, bool Larger)
+static int __fastcall DoNormalizePixelsPerInch(int PixelsPerInch, bool Larger)
 {
   if (PixelsPerInch >= 192)
   {
@@ -2773,7 +2773,7 @@ bool HandleMessageByDarkStyleHook(TMessage & Msg, TWinControl * Control, std::un
   return Result;
 }
 //---------------------------------------------------------------------------
-void SetColorModeTheme(TWinControl * Control, const UnicodeString & DarkSubAppName)
+static void SetColorModeTheme(TWinControl * Control, const UnicodeString & DarkSubAppName)
 {
   if (UseDarkModeForControl(Control))
   {

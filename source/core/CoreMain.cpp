@@ -109,7 +109,7 @@ bool __fastcall IsPasswordPrompt(TPromptKind Kind, TStrings * Prompts)
     (Kind != pkPassphrase);
 }
 //---------------------------------------------------------------------------
-void CoreLoad()
+static void CoreLoad()
 {
   bool SessionList = true;
   std::unique_ptr<THierarchicalStorage> SessionsStorage(Configuration->CreateScpStorage(SessionList));

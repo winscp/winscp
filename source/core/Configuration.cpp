@@ -1737,7 +1737,7 @@ bool __fastcall TConfiguration::AnyFilezillaSessionForImport(TStoredSessionList 
   }
 }
 //---------------------------------------------------------------------
-UnicodeString GetOpensshFolder()
+static UnicodeString GetOpensshFolder()
 {
   UnicodeString ProfilePath = GetShellFolderPath(CSIDL_PROFILE);
   UnicodeString Result = CombinePaths(ProfilePath, OpensshFolderName);

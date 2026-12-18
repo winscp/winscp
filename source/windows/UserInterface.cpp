@@ -432,9 +432,9 @@ void __fastcall ConfigureInterface()
   UserDocumentDirectory = GetPersonalFolder();
 }
 //---------------------------------------------------------------------------
-void __fastcall DoAboutDialog(TConfiguration *Configuration)
+void __fastcall DoAboutDialog(TConfiguration * AConfiguration)
 {
-  DoAboutDialog(Configuration, true, NULL);
+  DoAboutDialog(AConfiguration, true, NULL);
 }
 //---------------------------------------------------------------------
 void __fastcall DoProductLicense()
@@ -444,7 +444,7 @@ void __fastcall DoProductLicense()
 //---------------------------------------------------------------------------
 const UnicodeString PixelsPerInchKey = L"PixelsPerInch";
 //---------------------------------------------------------------------
-int __fastcall GetToolbarLayoutPixelsPerInch(TStrings * Storage, TControl * Control)
+static int __fastcall GetToolbarLayoutPixelsPerInch(TStrings * Storage, TControl * Control)
 {
   int Result;
   if (Storage->IndexOfName(PixelsPerInchKey))
@@ -1045,7 +1045,7 @@ static void __fastcall UserCustomColorSetGetColorInfo(
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall CreateColorPalette(TTBCustomItem * Owner, TColor Color, int Rows,
+static void __fastcall CreateColorPalette(TTBCustomItem * Owner, TColor Color, int Rows,
   TCSGetColorInfo OnGetColorInfo, TColorChangeEvent OnColorChange, bool SessionColors)
 {
   TTBXColorPalette * ColorPalette = new TTBXColorPalette(Owner);

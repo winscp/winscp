@@ -39,12 +39,12 @@ struct callback_set * get_log_callback_set(LogContext * logctx)
 }
 //---------------------------------------------------------------------------
 __fastcall TSecureShell::TSecureShell(TSessionUI* UI,
-  TSessionData * SessionData, TSessionLog * Log, TConfiguration * Configuration)
+  TSessionData * SessionData, TSessionLog * Log, TConfiguration * AConfiguration)
 {
   FUI = UI;
   FSessionData = SessionData;
   FLog = Log;
-  FConfiguration = Configuration;
+  FConfiguration = AConfiguration;
   FActive = false;
   FWaiting = 0;
   FOpened = false;
@@ -1005,7 +1005,6 @@ void __fastcall TSecureShell::CWrite(const char * Data, size_t Length)
   // We send only whole line at once, so we have to cache incoming data
   FCWriteTemp += DeleteChar(ConvertFromPutty(Data, Length), L'\r');
 
-  UnicodeString Line;
   // Do we have at least one complete line in std error cache?
   while (FCWriteTemp.Pos(L"\n") > 0)
   {
@@ -1221,16 +1220,16 @@ UnicodeString __fastcall TSecureShell::ReceiveLine()
   return Result;
 }
 //---------------------------------------------------------------------------
-UnicodeString __fastcall TSecureShell::ConvertInput(const RawByteString & Input)
+UnicodeString __fastcall TSecureShell::ConvertInput(const RawByteString & AInput)
 {
   UnicodeString Result;
   if (UtfStrings)
   {
-    Result = UTF8ToString(Input);
+    Result = UTF8ToString(AInput);
   }
   else
   {
-    Result = AnsiToString(Input);
+    Result = AnsiToString(AInput);
   }
   return Result;
 }
@@ -1795,14 +1794,14 @@ void inline __fastcall TSecureShell::CheckConnection(int Message)
     UnicodeString Str;
     UnicodeString HelpKeyword;
 
-    int ExitCode = backend_exitcode(FBackendHandle);
+    int AExitCode = backend_exitcode(FBackendHandle);
     if (Message >= 0)
     {
       Str = LoadStr(Message);
     }
     else
     {
-      if ((ExitCode == 0) && FAuthenticationCancelled)
+      if ((AExitCode == 0) && FAuthenticationCancelled)
       {
         // This should be improved to check if the prompt for specific credential
         // was cancelled after it was unsuccessfully answered before
@@ -1815,7 +1814,7 @@ void inline __fastcall TSecureShell::CheckConnection(int Message)
           Str = LoadStr(CREDENTIALS_NOT_SPECIFIED);
         }
         // The 0 code is not coming from the server
-        ExitCode = -1;
+        AExitCode = -1;
       }
       else
       {
@@ -1826,9 +1825,9 @@ void inline __fastcall TSecureShell::CheckConnection(int Message)
 
     Str = MainInstructions(Str);
 
-    if (ExitCode >= 0)
+    if (AExitCode >= 0)
     {
-      Str += L" " + FMTLOAD(SSH_EXITCODE, (ExitCode));
+      Str += L" " + FMTLOAD(SSH_EXITCODE, (AExitCode));
     }
     if (!FClosed)
     {
@@ -2178,10 +2177,10 @@ bool __fastcall TSecureShell::EventSelectLoop(unsigned int MSec, bool ReadEventR
         (FSendBuf > 0) && (TicksAfter - FLastSendBufferUpdate >= 1000))
     {
       DWORD BufferLen = 0;
-      DWORD OutLen = 0;
-      if (WSAIoctl(FSocket, SIO_IDEAL_SEND_BACKLOG_QUERY, NULL, 0, &BufferLen, sizeof(BufferLen), &OutLen, 0, 0) == 0)
+      DWORD AOutLen = 0;
+      if (WSAIoctl(FSocket, SIO_IDEAL_SEND_BACKLOG_QUERY, NULL, 0, &BufferLen, sizeof(BufferLen), &AOutLen, 0, 0) == 0)
       {
-        DebugAssert(OutLen == sizeof(BufferLen));
+        DebugAssert(AOutLen == sizeof(BufferLen));
         if (FSendBuf < static_cast<int>(BufferLen))
         {
           LogEvent(FORMAT(L"Increasing send buffer from %d to %d", (FSendBuf, static_cast<int>(BufferLen))));
@@ -2576,8 +2575,8 @@ void __fastcall TSecureShell::VerifyHostKey(
       try
       {
         UnicodeString StorageSource = StoreHostKey(Host, Port, KeyType, KeyStr);
-        UnicodeString StoredKeys = RetrieveHostKey(Host, Port, KeyType);
-        if (StoredKeys != KeyStr)
+        UnicodeString StoredKeys2 = RetrieveHostKey(Host, Port, KeyType);
+        if (StoredKeys2 != KeyStr)
         {
           throw Exception(UnicodeString());
         }

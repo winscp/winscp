@@ -93,7 +93,7 @@ bool RandomSeedExists()
     FileExists(ApiPath(Configuration->RandomSeedFileName));
 }
 //---------------------------------------------------------------------------
-TSecureShell * GetSeatSecureShell(Seat * seat)
+static TSecureShell * GetSeatSecureShell(Seat * seat)
 {
   DebugAssert(seat != NULL);
   if (is_tempseat(seat))
@@ -105,7 +105,7 @@ TSecureShell * GetSeatSecureShell(Seat * seat)
   return SecureShell;
 }
 //---------------------------------------------------------------------------
-TSecureShell * GetSecureShell(Plug * plug, bool & pfwd)
+static TSecureShell * GetSecureShell(Plug * plug, bool & pfwd)
 {
   if (!is_ssh(plug) && !is_pfwd(plug))
   {
@@ -261,7 +261,7 @@ static void nonfatal(Seat *, const char * message)
   AppLog(UnicodeString(AnsiString(message)));
 }
 //---------------------------------------------------------------------------
-SeatPromptResult confirm_ssh_host_key(Seat * seat, const char * host, int port, const char * keytype,
+static SeatPromptResult confirm_ssh_host_key(Seat * seat, const char * host, int port, const char * keytype,
   char * keystr, SeatDialogText *, HelpCtx,
   void (*DebugUsedArg(callback))(void *ctx, SeatPromptResult result), void * DebugUsedArg(ctx),
   char **key_fingerprints, bool is_certificate, int ca_count, bool already_verified)
@@ -290,7 +290,7 @@ bool have_ssh_host_key(Seat * seat, const char * hostname, int port,
   return SecureShell->HaveHostKey(hostname, port, keytype) ? 1 : 0;
 }
 //---------------------------------------------------------------------------
-SeatPromptResult confirm_weak_crypto_primitive(
+static SeatPromptResult confirm_weak_crypto_primitive(
     Seat * seat, SeatDialogText *,
     void (*DebugUsedArg(callback))(void * ctx, SeatPromptResult result), void * DebugUsedArg(ctx),
     const char * algtype, const char *algname, int wcr)
@@ -302,14 +302,14 @@ SeatPromptResult confirm_weak_crypto_primitive(
   return SPR_OK;
 }
 //---------------------------------------------------------------------------
-SeatPromptResult confirm_weak_cached_hostkey(
+static SeatPromptResult confirm_weak_cached_hostkey(
   Seat *, SeatDialogText *,
   void (*DebugUsedArg(callback))(void * ctx, SeatPromptResult result), void * DebugUsedArg(ctx))
 {
   return SPR_OK;
 }
 //---------------------------------------------------------------------------
-const SeatDialogPromptDescriptions * prompt_descriptions(Seat *)
+static const SeatDialogPromptDescriptions * prompt_descriptions(Seat *)
 {
     static const SeatDialogPromptDescriptions descs = {
         /*.hk_accept_action =*/ "",
@@ -326,7 +326,7 @@ void old_keyfile_warning(void)
   // no reference to TSecureShell instance available - and we already warn on Login dialog
 }
 //---------------------------------------------------------------------------
-size_t banner(Seat * seat, const void * data, size_t len)
+static size_t banner(Seat * seat, const void * data, size_t len)
 {
   TSecureShell * SecureShell = static_cast<ScpSeat *>(seat)->SecureShell;
   UnicodeString Banner(UTF8String(static_cast<const char *>(data), SizeToIntChecked(len)));
@@ -729,7 +729,7 @@ bool IsKeyEncrypted(TKeyType KeyType, const UnicodeString & FileName, UnicodeStr
   return Result;
 }
 //---------------------------------------------------------------------------
-TPrivateKey * LoadKey(TKeyType KeyType, const UnicodeString & FileName, const UnicodeString & Passphrase, UnicodeString & Error)
+static TPrivateKey * LoadKey(TKeyType KeyType, const UnicodeString & FileName, const UnicodeString & Passphrase, UnicodeString & Error)
 {
   UTF8String UtfFileName = UTF8String(FileName);
   Filename * KeyFile = filename_from_utf8(UtfFileName.c_str());
@@ -865,8 +865,8 @@ void AddCertificateToKey(TPrivateKey * PrivateKey, const UnicodeString & Certifi
     if (!ppk_loadpub_s(BinarySource_UPCAST(CertLoadedFile), &AlgorithmName,
                        BinarySink_UPCAST(Pub), &CommentStr, &ErrorStr))
     {
-      UnicodeString Error = AnsiString(ErrorStr);
-      throw ExtException(FMTLOAD(CERTIFICATE_LOAD_ERROR, (CertificateFileName)), Error);
+      UnicodeString ErrorString = AnsiString(ErrorStr);
+      throw ExtException(FMTLOAD(CERTIFICATE_LOAD_ERROR, (CertificateFileName)), ErrorString);
     }
     sfree(CommentStr);
   }
@@ -968,7 +968,7 @@ void FreeKey(TPrivateKey * PrivateKey)
   sfree(Ssh2Key);
 }
 //---------------------------------------------------------------------------
-RawByteString StrBufToString(strbuf * StrBuf)
+static RawByteString StrBufToString(strbuf * StrBuf)
 {
   return RawByteString(reinterpret_cast<char *>(StrBuf->s), SizeToIntChecked(StrBuf->len));
 }
@@ -1068,14 +1068,14 @@ static void __fastcall DoNormalizeFingerprint(UnicodeString & Fingerprint, Unico
       if (StartsStr(Name + L" ", Fingerprint))
       {
         UnicodeString Rest = Fingerprint.SubString(Name.Length() + 2, Fingerprint.Length() - Name.Length() - 1);
-        int Space = Rest.Pos(L" ");
+        int P = Rest.Pos(L" ");
         // If not a number, it's an invalid input,
         // either something completely wrong, or it can be OpenSSH base64 public key,
         // that got here from TPasteKeyHandler::Paste
-        if (IsNumber(Rest.SubString(1, Space - 1)))
+        if (IsNumber(Rest.SubString(1, P - 1)))
         {
           KeyName = Name;
-          Fingerprint = Rest.SubString(Space + 1, Fingerprint.Length() - Space);
+          Fingerprint = Rest.SubString(P + 1, Fingerprint.Length() - P);
           Fingerprint = Base64ToUrlSafe(Fingerprint);
           Fingerprint = MD5ToUrlSafe(Fingerprint);
           KeyType = UnicodeString(SignKey->cache_id);
@@ -1143,7 +1143,7 @@ static const ssh_hashalg * GetHashAlg(const UnicodeString & Alg)
   }
 }
 //---------------------------------------------------------------------------
-UnicodeString DoCalculateChecksum(const void * Data, size_t Size, const ssh_hashalg * Hash)
+static UnicodeString DoCalculateChecksum(const void * Data, size_t Size, const ssh_hashalg * Hash)
 {
   size_t Len = Hash->hlen;
   unsigned char Digest[Len];

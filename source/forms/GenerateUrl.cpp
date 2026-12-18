@@ -232,7 +232,7 @@ static UnicodeString __fastcall RtfScriptCommand(const UnicodeString & Command)
   return RtfLink(ScriptCommandLink(Command), RtfKeyword(Command));
 }
 //---------------------------------------------------------------------
-UnicodeString __fastcall RtfCommandlineSwitch(const UnicodeString & Switch, const UnicodeString & Anchor)
+static UnicodeString __fastcall RtfCommandlineSwitch(const UnicodeString & Switch, const UnicodeString & Anchor)
 {
   return RtfLink(L"commandline#" + Anchor, RtfParameter(TProgramParams::FormatSwitch(Switch.LowerCase())));
 }

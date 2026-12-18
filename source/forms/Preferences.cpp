@@ -2463,7 +2463,7 @@ void __fastcall TPreferencesDialog::ListViewEndDrag(
 void __fastcall TPreferencesDialog::SessionReopenTimeoutEditSetValue(
   TObject * /*Sender*/, Extended Value, UnicodeString & Text, bool & Handled)
 {
-  if (Value == 0)
+  if (IsZero(Value))
   {
     Text = LoadStr(PREFERENCES_RECONNECT_TIMEOUT_UNLIMITED);
     Handled = true;
@@ -2937,11 +2937,11 @@ void __fastcall TPreferencesDialog::AddExtension()
 
       int Index = GetListCommandIndex(FExtensionList);
 
-      std::unique_ptr<TCustomCommandType> CustomCommand(new TCustomCommandType());
-      CustomCommand->Id = WinConfiguration->GetExtensionId(ExtensionPath);
-      CustomCommand->LoadExtension(ExtensionPath);
+      std::unique_ptr<TCustomCommandType> CustomCommand2(new TCustomCommandType());
+      CustomCommand2->Id = WinConfiguration->GetExtensionId(ExtensionPath);
+      CustomCommand2->LoadExtension(ExtensionPath);
 
-      Index = AddCommandToList(FExtensionList, Index, CustomCommand.release());
+      Index = AddCommandToList(FExtensionList, Index, CustomCommand2.release());
 
       UpdateCustomCommandsView();
       CustomCommandsView->ItemIndex = GetCommandListIndex(FExtensionList, Index);

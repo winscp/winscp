@@ -427,8 +427,8 @@ void __fastcall TSignalThread::Terminate()
 // TTerminalQueue
 //---------------------------------------------------------------------------
 __fastcall TTerminalQueue::TTerminalQueue(TTerminal * Terminal,
-  TConfiguration * Configuration) :
-  TSignalThread(true), FTerminal(Terminal), FConfiguration(Configuration), FSessionData(NULL), FItems(NULL), FDoneItems(NULL),
+  TConfiguration * AConfiguration) :
+  TSignalThread(true), FTerminal(Terminal), FConfiguration(AConfiguration), FSessionData(NULL), FItems(NULL), FDoneItems(NULL),
   FItemsInProcess(0), FItemsSection(NULL), FFreeTerminals(0), FTerminals(NULL), FTemporaryTerminals(0),
   FOverallTerminals(0), FTransfersLimit(2), FKeepDoneItemsFor(0), FEnabled(true)
 {
@@ -1024,11 +1024,11 @@ void __fastcall TTerminalQueue::ProcessEvent()
         }
         for (int Index = 0; Index < FDoneItems->Count; Index++)
         {
-          TQueueItem * Item = GetItem(FDoneItems, Index);
-          if (Item->FDoneAt <= RemoveDoneItemsBefore)
+          TQueueItem * Item2 = GetItem(FDoneItems, Index);
+          if (Item2->FDoneAt <= RemoveDoneItemsBefore)
           {
             FDoneItems->Delete(Index);
-            delete Item;
+            delete Item2;
             Index--;
             DoListUpdate();
           }
@@ -1204,9 +1204,9 @@ private:
 };
 //---------------------------------------------------------------------------
 __fastcall TBackgroundTerminal::TBackgroundTerminal(TTerminal * MainTerminal,
-    TSessionData * SessionData, TConfiguration * Configuration, TTerminalItem * Item,
+    TSessionData * SessionData, TConfiguration * AConfiguration, TTerminalItem * Item,
     const UnicodeString & Name) :
-  TSecondaryTerminal(MainTerminal, SessionData, Configuration, Name, NULL), FItem(Item)
+  TSecondaryTerminal(MainTerminal, SessionData, AConfiguration, Name, NULL), FItem(Item)
 {
   ActionLog->Enabled = false;
 }

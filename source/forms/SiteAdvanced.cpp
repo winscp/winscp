@@ -855,18 +855,18 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
   {
     TAutoNestingCounter NoUpdateCounter(NoUpdate);
 
-    bool SshProtocol = FSessionData->UsesSsh;
-    bool SftpProtocol = (NormalizeFSProtocol(FSessionData->FSProtocol) == fsSFTP);
-    bool ScpProtocol = (FSessionData->FSProtocol == fsSCPonly);
-    bool FtpProtocol = (FSessionData->FSProtocol == fsFTP);
-    bool WebDavProtocol = (FSessionData->FSProtocol == fsWebDAV);
-    bool S3Protocol = (FSessionData->FSProtocol == fsS3);
+    bool IsSshProtocol = FSessionData->UsesSsh;
+    bool IsSftpProtocol = (NormalizeFSProtocol(FSessionData->FSProtocol) == fsSFTP);
+    bool IsScpProtocol = (FSessionData->FSProtocol == fsSCPonly);
+    bool IsFtpProtocol = (FSessionData->FSProtocol == fsFTP);
+    bool IsWebDavProtocol = (FSessionData->FSProtocol == fsWebDAV);
+    bool IsS3Protocol = (FSessionData->FSProtocol == fsS3);
     bool Neon = IsNeon(FSessionData->FSProtocol);
-    bool Ssl = (FtpProtocol || WebDavProtocol || S3Protocol) && (FSessionData->Ftps != ftpsNone);
+    bool Ssl = (IsFtpProtocol || IsWebDavProtocol || IsS3Protocol) && (FSessionData->Ftps != ftpsNone);
 
     // connection sheet
-    EnableControl(FtpPasvModeCheck, FtpProtocol);
-    if (FtpProtocol &&
+    EnableControl(FtpPasvModeCheck, IsFtpProtocol);
+    if (IsFtpProtocol &&
         (FtpProxyMethodCombo->ItemIndex != ::pmNone) &&
         SupportedFtpProxyMethod(FtpProxyMethodCombo->ItemIndex) &&
         !FtpPasvModeCheck->Checked)
@@ -874,19 +874,19 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
       FtpPasvModeCheck->Checked = true;
       MessageDialog(MainInstructions(LoadStr(FTP_PASV_MODE_REQUIRED)), qtInformation, qaOK);
     }
-    EnableControl(BufferSizeCheck, SshProtocol || FtpProtocol || S3Protocol);
-    PingGroup->Visible = !FtpProtocol;
-    EnableControl(PingGroup, SshProtocol);
+    EnableControl(BufferSizeCheck, IsSshProtocol || IsFtpProtocol || IsS3Protocol);
+    PingGroup->Visible = !IsFtpProtocol;
+    EnableControl(PingGroup, IsSshProtocol);
     EnableControl(PingIntervalSecEdit, PingGroup->Enabled && !PingOffButton->Checked);
     EnableControl(PingIntervalLabel, PingGroup->Enabled && PingIntervalSecEdit->Enabled);
-    FtpPingGroup->Visible = FtpProtocol;
+    FtpPingGroup->Visible = IsFtpProtocol;
     EnableControl(FtpPingIntervalSecEdit, !FtpPingOffButton->Checked);
     EnableControl(FtpPingIntervalLabel, FtpPingIntervalSecEdit->Enabled);
-    EnableControl(IPvGroup, SshProtocol || FtpProtocol);
-    EnableControl(IPAutoButton, IPvGroup->Enabled && SshProtocol);
+    EnableControl(IPvGroup, IsSshProtocol || IsFtpProtocol);
+    EnableControl(IPAutoButton, IPvGroup->Enabled && IsSshProtocol);
 
     // ssh/authentication sheet
-    AuthSheet->Enabled = SshProtocol;
+    AuthSheet->Enabled = IsSshProtocol;
     EnableControl(AuthenticationGroup,
       !SshNoUserAuthCheck->Enabled || !SshNoUserAuthCheck->Checked);
     EnableControl(AuthKIPasswordCheck,
@@ -909,35 +909,35 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
       AuthGSSAPICheck3->Enabled && AuthGSSAPICheck3->Checked);
 
     // ssh sheet
-    AdvancedSheet->Enabled = SshProtocol;
+    AdvancedSheet->Enabled = IsSshProtocol;
     EnableControl(CipherUpButton, CipherListBox->ItemIndex > 0);
     EnableControl(CipherDownButton, CipherListBox->ItemIndex >= 0 &&
       CipherListBox->ItemIndex < CipherListBox->Items->Count-1);
 
     // ssh/kex sheet
-    KexSheet->Enabled = SshProtocol;
+    KexSheet->Enabled = IsSshProtocol;
     EnableControl(KexUpButton, KexListBox->ItemIndex > 0);
     EnableControl(KexDownButton, KexListBox->ItemIndex >= 0 &&
       KexListBox->ItemIndex < KexListBox->Items->Count-1);
     EnableControl(KexReexchangeGroup, (BugRekey2Combo->ItemIndex != 2));
 
     // ssh/bugs sheet
-    BugsSheet->Enabled = SshProtocol;
+    BugsSheet->Enabled = IsSshProtocol;
 
     // connection/proxy sheet
     // this is probaqbly overkill, now we do not allow changing protocol on
     // the same window as changing proxy
     TComboBox * ProxyMethodCombo =
-      (SshProtocol ? SshProxyMethodCombo : (FtpProtocol ? FtpProxyMethodCombo : NeonProxyMethodCombo));
+      (IsSshProtocol ? SshProxyMethodCombo : (IsFtpProtocol ? FtpProxyMethodCombo : NeonProxyMethodCombo));
     TProxyMethod ProxyMethod = GetProxyMethod();
     ProxyMethodCombo->Visible = true;
     ProxyMethodLabel->FocusControl = ProxyMethodCombo;
-    if (!SshProtocol)
+    if (!IsSshProtocol)
     {
       SshProxyMethodCombo->Visible = false;
       SshProxyMethodCombo->ItemIndex = ProxyMethod;
     }
-    if (!FtpProtocol)
+    if (!IsFtpProtocol)
     {
       FtpProxyMethodCombo->Visible = false;
       FtpProxyMethodCombo->ItemIndex = GetSupportedFtpProxyMethod(ProxyMethod);
@@ -970,7 +970,7 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
     EnableControl(ProxyPortLabel, ProxyPortEdit->Enabled);
     EnableControl(ProxyUsernameEdit,
       // FZAPI does not support username for SOCKS4
-      ((ProxyMethod == pmSocks4) && (SshProtocol || Neon)) ||
+      ((ProxyMethod == pmSocks4) && (IsSshProtocol || Neon)) ||
       (ProxyMethod == pmSocks5) ||
       (ProxyMethod == pmHTTP) ||
       (((ProxyMethod == pmTelnet) ||
@@ -986,8 +986,8 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
        AnsiContainsText(ProxyCommand, L"%pass")) ||
       ((FtpProxyLogonType > 0) && (FtpProxyLogonType != 3) && (FtpProxyLogonType != 5)));
     EnableControl(ProxyPasswordLabel, ProxyPasswordEdit->Enabled);
-    bool ProxySettings = (ProxyMethod != ::pmNone) && SshProtocol;
-    ProxySettingsGroup->Visible = SshProtocol;
+    bool ProxySettings = (ProxyMethod != ::pmNone) && IsSshProtocol;
+    ProxySettingsGroup->Visible = IsSshProtocol;
     EnableControl(ProxySettingsGroup, ProxySettings);
     EnableControl(ProxyTelnetCommandEdit,
       ProxySettings && (ProxyMethod == pmTelnet));
@@ -1007,35 +1007,35 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
       WinConfiguration->PreservePanelState &&
       !WinConfiguration->ScpCommander.PreserveLocalDirectory);
     EnableControl(CacheDirectoryChangesCheck,
-      (!ScpProtocol || CacheDirectoriesCheck->Checked) && DirectoriesSheet->Enabled);
+      (!IsScpProtocol || CacheDirectoriesCheck->Checked) && DirectoriesSheet->Enabled);
     EnableControl(PreserveDirectoryChangesCheck,
       CacheDirectoryChangesCheck->Enabled && CacheDirectoryChangesCheck->Checked &&
       DirectoriesSheet->Enabled);
-    EnableControl(ResolveSymlinksCheck, (SftpProtocol || ScpProtocol) && DirectoriesSheet->Enabled);
-    EnableControl(FollowDirectorySymlinksCheck, (SftpProtocol || ScpProtocol || FtpProtocol));
+    EnableControl(ResolveSymlinksCheck, (IsSftpProtocol || IsScpProtocol) && DirectoriesSheet->Enabled);
+    EnableControl(FollowDirectorySymlinksCheck, (IsSftpProtocol || IsScpProtocol || IsFtpProtocol));
 
     // environment sheet
-    EnableControl(EOLTypeCombo, (SftpProtocol || ScpProtocol) && EnvironmentSheet->Enabled);
+    EnableControl(EOLTypeCombo, (IsSftpProtocol || IsScpProtocol) && EnvironmentSheet->Enabled);
     EnableControl(EOLTypeLabel, EOLTypeCombo->Enabled);
-    EnableControl(DSTModeGroup, (SftpProtocol || ScpProtocol) && EnvironmentSheet->Enabled);
-    EnableControl(UtfCombo, (SftpProtocol || FtpProtocol || ScpProtocol) && EnvironmentSheet->Enabled);
+    EnableControl(DSTModeGroup, (IsSftpProtocol || IsScpProtocol) && EnvironmentSheet->Enabled);
+    EnableControl(UtfCombo, (IsSftpProtocol || IsFtpProtocol || IsScpProtocol) && EnvironmentSheet->Enabled);
     EnableControl(UtfLabel, UtfCombo->Enabled);
     // should be enabled for fsSFTP (SCP fallback) too, but it would cause confusion
-    bool FtpProtocolWithMlsdOff = FtpProtocol && (ComboAutoSwitchSave(FtpUseMlsdCombo) == asOff);
+    bool FtpProtocolWithMlsdOff = IsFtpProtocol && (ComboAutoSwitchSave(FtpUseMlsdCombo) == asOff);
     EnableControl(TimeDifferenceAutoCheck, FtpProtocolWithMlsdOff);
     EnableControl(TimeDifferenceEdit,
       ((FtpProtocolWithMlsdOff && !TimeDifferenceAutoCheck->Checked) ||
-       ScpProtocol) &&
+       IsScpProtocol) &&
       EnvironmentSheet->Enabled);
     EnableControl(TimeDifferenceLabel,
       TimeDifferenceEdit->Enabled || TimeDifferenceAutoCheck->Enabled);
     EnableControl(TimeDifferenceHoursLabel, TimeDifferenceEdit->Enabled);
     EnableControl(TimeDifferenceMinutesEdit, TimeDifferenceEdit->Enabled);
     EnableControl(TimeDifferenceMinutesLabel, TimeDifferenceEdit->Enabled);
-    EnableControl(TrimVMSVersionsCheck, !S3Protocol);
+    EnableControl(TrimVMSVersionsCheck, !IsS3Protocol);
 
     // environment/recycle bin sheet
-    EnableControl(OverwrittenToRecycleBinCheck, SftpProtocol && RecycleBinSheet->Enabled);
+    EnableControl(OverwrittenToRecycleBinCheck, IsSftpProtocol && RecycleBinSheet->Enabled);
     EnableControl(RecycleBinPathEdit,
       ((DeleteToRecycleBinCheck->Enabled && DeleteToRecycleBinCheck->Checked) ||
        (OverwrittenToRecycleBinCheck->Enabled && OverwrittenToRecycleBinCheck->Checked)) &&
@@ -1044,20 +1044,20 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
       RecycleBinSheet->Enabled);
 
     // environment/sftp sheet
-    SftpSheet->Enabled = SftpProtocol;
+    SftpSheet->Enabled = IsSftpProtocol;
     EnableControl(AllowScpFallbackCheck, IsDefaultSftpServer());
 
     // environment/scp/shell
-    ScpSheet->Enabled = SshProtocol;
-    ScpSheet->Caption = LoadStr(ScpProtocol ? LOGIN_SCP_SHELL_PAGE : LOGIN_SHELL_PAGE);
+    ScpSheet->Enabled = IsSshProtocol;
+    ScpSheet->Caption = LoadStr(IsScpProtocol ? LOGIN_SCP_SHELL_PAGE : LOGIN_SHELL_PAGE);
     // hide also for SFTP with SCP fallback, as if someone wants to configure
     // these he/she probably intends to use SCP and should explicitly select it.
     // (note that these are not used for separate shell session)
-    ScpLsOptionsGroup->Visible = ScpProtocol;
-    OtherShellOptionsGroup->Visible = ScpProtocol;
+    ScpLsOptionsGroup->Visible = IsScpProtocol;
+    OtherShellOptionsGroup->Visible = IsScpProtocol;
 
     // environment/ftp
-    FtpSheet->Enabled = FtpProtocol;
+    FtpSheet->Enabled = IsFtpProtocol;
     EnableControl(FtpListAllCombo,
       (ComboAutoSwitchSave(FtpUseMlsdCombo) == asOff));
     EnableControl(FtpListAllLabel, FtpListAllCombo->Enabled);
@@ -1067,14 +1067,14 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
     EnableControl(FtpForcePasvIpLabel, FtpForcePasvIpCombo->Enabled);
 
     // environment/s3
-    S3Sheet->Enabled = S3Protocol;
+    S3Sheet->Enabled = IsS3Protocol;
     EnableControl(S3SessionTokenMemo, S3Sheet->Enabled && !FSessionData->HasAutoCredentials());
     EnableControl(S3SessionTokenLabel, S3SessionTokenMemo->Enabled);
     EnableControl(S3RoleArnEdit, S3SessionTokenMemo->Enabled && IsAmazonS3SessionData(FSessionData));
     EnableControl(S3RoleArnLabel, S3RoleArnEdit->Enabled);
 
     // tunnel sheet
-    TunnelSheet->Enabled = SshProtocol;
+    TunnelSheet->Enabled = IsSshProtocol;
     // probably needless
     EnableControl(TunnelSessionGroup, TunnelCheck->Enabled && TunnelCheck->Checked);
     EnableControl(TunnelOptionsGroup, TunnelSessionGroup->Enabled);
@@ -1083,15 +1083,15 @@ void __fastcall TSiteAdvancedDialog::UpdateControls()
     // connection/ssl/tls
     SslSheet->Enabled = Ssl;
     // TLS session reuse is not configurable for WebDAV/S3 yet
-    SslSessionReuseCheck2->Enabled = SslSheet->Enabled && FtpProtocol;
-    TlsAuthenticationGroup->Visible = Ssl && (FtpProtocol || WebDavProtocol);
+    SslSessionReuseCheck2->Enabled = SslSheet->Enabled && IsFtpProtocol;
+    TlsAuthenticationGroup->Visible = Ssl && (IsFtpProtocol || IsWebDavProtocol);
 
     // encryption sheet
-    EncryptionSheet->Enabled = SftpProtocol;
+    EncryptionSheet->Enabled = IsSftpProtocol;
     EnableControl(EncryptFilesGroup, EncryptFilesCheck->Checked);
 
     // environment/webdav
-    WebDavSheet->Enabled = WebDavProtocol;
+    WebDavSheet->Enabled = IsWebDavProtocol;
 
     // Currently no page is dynamically hidden/shown anymore,
     // so there is in general no need to update the tree here anymore.

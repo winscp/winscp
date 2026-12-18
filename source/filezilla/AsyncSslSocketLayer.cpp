@@ -11,6 +11,7 @@
 #include "FileZillaTools.h"
 
 #pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wreserved-id-macro"
 #pragma clang diagnostic ignored "-Wold-style-cast"
 #include <openssl/x509v3.h>
 #include <openssl/err.h>
@@ -131,8 +132,8 @@ void CAsyncSslSocketLayer::OnReceive(int nErrorCode)
       // will stall. Perhaps it triggers some internal processing.
       // Also, ignore return value, don't do any error checking. This function
       // can report errors, even though a later call can succeed.
-      char buffer;
-      BIO_read(m_sslbio, &buffer, 0);
+      char ch;
+      BIO_read(m_sslbio, &ch, 0);
     }
     if (!numread)
     {
@@ -280,6 +281,7 @@ void CAsyncSslSocketLayer::OnSend(int nErrorCode)
       if (numsent == SOCKET_ERROR || numsent < numread)
       {
         if (numsent == SOCKET_ERROR)
+        {
           if (GetLastError() != WSAEWOULDBLOCK && GetLastError() != WSAENOTCONN)
           {
             m_nNetworkError = GetLastError();
@@ -288,6 +290,7 @@ void CAsyncSslSocketLayer::OnSend(int nErrorCode)
           }
           else
             numsent = 0;
+        }
 
         // Add all data that was retrieved from the network bio but could not be sent to the send buffer.
         if (m_nNetworkSendBufferMaxLen < (m_nNetworkSendBufferLen + numread - numsent))
@@ -1091,13 +1094,13 @@ BOOL CAsyncSslSocketLayer::ShutDownComplete()
   }
 }
 
-void CAsyncSslSocketLayer::LogSslError(const SSL *s, const char * str, const char * fmt, int nMessageType, char * debug)
+void CAsyncSslSocketLayer::LogSslError(const SSL *s, const char * str, const char * prefix, int nMessageType, char * debug)
 {
   const char * StateString = SSL_state_string_long(s);
   if ((strcmp(StateString, "error") != 0) || (debug != NULL))
   {
     char * buffer = new char[4096 + ((debug != NULL) ? strlen(debug) : 0)];
-    sprintf(buffer, fmt, str, StateString);
+    sprintf(buffer, "%s: %s%s", str, prefix, StateString);
     if (debug != NULL)
     {
       sprintf(buffer + strlen(buffer), " [%s]", debug);
@@ -1156,7 +1159,7 @@ void CAsyncSslSocketLayer::apps_ssl_info_callback(const SSL *s, int where, int r
     {
       debug = reinterpret_cast<char*>(ret);
     }
-    pLayer->LogSslError(s, str, "%s: %s", FZ_LOG_INFO, debug);
+    pLayer->LogSslError(s, str, "", FZ_LOG_INFO, debug);
   }
   else if (where & SSL_CB_ALERT)
   {
@@ -1186,7 +1189,7 @@ void CAsyncSslSocketLayer::apps_ssl_info_callback(const SSL *s, int where, int r
     bool SendFailure = false;
     if (ret == 0)
     {
-      pLayer->LogSslError(s, str, "%s: failed in %s", FZ_LOG_WARNING);
+      pLayer->LogSslError(s, str, "failed in ", FZ_LOG_WARNING);
       pLayer->PrintLastErrorMsg();
       SendFailure = true;
     }
@@ -1195,7 +1198,7 @@ void CAsyncSslSocketLayer::apps_ssl_info_callback(const SSL *s, int where, int r
       int error = SSL_get_error(s,ret);
       if (error != SSL_ERROR_WANT_READ && error != SSL_ERROR_WANT_WRITE)
       {
-        pLayer->LogSslError(s, str, "%s: error in %s", FZ_LOG_WARNING);
+        pLayer->LogSslError(s, str, "error in ", FZ_LOG_WARNING);
         pLayer->PrintLastErrorMsg();
         SendFailure = true;
       }

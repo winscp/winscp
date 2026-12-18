@@ -9,10 +9,10 @@
 const UnicodeString LastInternalExceptionCounter(L"LastInternalException2");
 const UnicodeString LastUpdateExceptionCounter(L"LastUpdateException");
 //---------------------------------------------------------------------------
-__fastcall TUsage::TUsage(TConfiguration * Configuration)
+__fastcall TUsage::TUsage(TConfiguration * AConfiguration)
 {
   FCriticalSection = new TCriticalSection();
-  FConfiguration = Configuration;
+  FConfiguration = AConfiguration;
   FValues = new TStringList();
   FValues->Delimiter = L'&';
   FValues->StrictDelimiter = true;
@@ -80,9 +80,9 @@ void __fastcall TUsage::Load(THierarchicalStorage * Storage,
       Storage->GetValueNames(Names);
       for (int Index = 0; Index < Names->Count; Index++)
       {
-        UnicodeString Name = Names->Strings[Index];
+        UnicodeString CounterName = Names->Strings[Index];
         Counters.insert(
-          std::make_pair(Name, Storage->ReadInteger(Name, 0)));
+          std::make_pair(CounterName, Storage->ReadInteger(CounterName, 0)));
       }
       Storage->CloseSubKey();
     }

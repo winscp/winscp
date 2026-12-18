@@ -10,7 +10,7 @@ USEFORM("forms\ScpExplorer.cpp", ScpExplorerForm);
 #include <ProgParams.h>
 #include <PuttyTools.h>
 //---------------------------------------------------------------------------
-void __fastcall AppLogImpl(UnicodeString S)
+static void __fastcall AppLogImpl(UnicodeString S)
 {
   AppLog(S);
 }
