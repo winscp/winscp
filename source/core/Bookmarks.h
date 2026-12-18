@@ -14,7 +14,7 @@ public:
   __fastcall TBookmarks();
   virtual __fastcall ~TBookmarks();
 
-  void Load(THierarchicalStorage * Storage, const UnicodeString & Key);
+  void Load(THierarchicalStorage * Storage);
   void __fastcall Save(THierarchicalStorage * Storage, bool All);
   void __fastcall ModifyAll(bool Modify);
   void __fastcall Clear();

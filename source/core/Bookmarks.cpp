@@ -28,52 +28,35 @@ void __fastcall TBookmarks::Clear()
 //---------------------------------------------------------------------------
 UnicodeString TBookmarks::Keys[] = { L"Local", L"Remote", L"ShortCuts", L"Options" };
 //---------------------------------------------------------------------------
-void TBookmarks::Load(THierarchicalStorage * Storage, const UnicodeString & AKey)
+void TBookmarks::Load(THierarchicalStorage * Storage)
 {
   for (int i = 0; i <= 3; i++)
   {
     if (Storage->OpenSubKey(Keys[i], false))
     {
-      TStrings * BookmarkKeys = new TStringList();
-      try
+      std::unique_ptr<TStrings> BookmarkKeys(new TStringList());
+      Storage->GetSubKeyNames(BookmarkKeys.get());
+      for (int Index = 0; Index < BookmarkKeys->Count; Index++)
       {
-        if (AKey.IsEmpty())
+        UnicodeString Key = BookmarkKeys->Strings[Index];
+        if (Storage->OpenSubKey(Key, false))
         {
-          Storage->GetSubKeyNames(BookmarkKeys);
-        }
-        else
-        {
-          BookmarkKeys->Clear();
-          // to match above branch, we should add the key only if it exists,
-          // but as we ignore OpenSubKey failing below, it does not really matter
-          BookmarkKeys->Add(AKey);
-        }
-        for (int Index = 0; Index < BookmarkKeys->Count; Index++)
-        {
-          UnicodeString Key = BookmarkKeys->Strings[Index];
-          if (Storage->OpenSubKey(Key, false))
+          TBookmarkList * BookmarkList = Bookmarks[Key];
+          if (!BookmarkList)
           {
-            TBookmarkList * BookmarkList = Bookmarks[Key];
-            if (!BookmarkList)
-            {
-              BookmarkList = new TBookmarkList();
-              FBookmarkLists->AddObject(Key, BookmarkList);
-            }
-            if (i < 3)
-            {
-              LoadLevel(Storage, L"", i, BookmarkList);
-            }
-            else
-            {
-              BookmarkList->LoadOptions(Storage);
-            }
-            Storage->CloseSubKey();
+            BookmarkList = new TBookmarkList();
+            FBookmarkLists->AddObject(Key, BookmarkList);
           }
+          if (i < 3)
+          {
+            LoadLevel(Storage, L"", i, BookmarkList);
+          }
+          else
+          {
+            BookmarkList->LoadOptions(Storage);
+          }
+          Storage->CloseSubKey();
         }
-      }
-      __finally
-      {
-        delete BookmarkKeys;
       }
       Storage->CloseSubKey();
     }

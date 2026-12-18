@@ -405,6 +405,7 @@ private:
   UnicodeString FTemporaryKeyFile;
   UnicodeString FSharedBookmarksKey;
   TBookmarks * FBookmarks;
+  TDateTime FBookmarksTimestamp;
   TCustomCommandList * FCustomCommandList;
   TCustomCommandList * FExtensionList;
   UnicodeString FExtensionsDeleted;
@@ -648,7 +649,7 @@ protected:
   virtual void __fastcall Saved();
   void BookmarksChanged();
   void DoSaveBookmarks(THierarchicalStorage * Storage, bool All);
-  void DoLoadBookmarks(THierarchicalStorage * Storage, const UnicodeString & Key);
+  void DoLoadBookmarks(THierarchicalStorage * Storage);
   void __fastcall RecryptPasswords(TStrings * RecryptPasswordErrors);
   virtual bool __fastcall GetUseMasterPassword();
   bool __fastcall SameStringLists(TStrings * Strings1, TStrings * Strings2);

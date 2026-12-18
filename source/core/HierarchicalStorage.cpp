@@ -1005,6 +1005,11 @@ void __fastcall TRegistryStorage::SetAccessMode(TStorageAccessMode value)
   }
 }
 //---------------------------------------------------------------------------
+TDateTime TRegistryStorage::GetTimestamp()
+{
+  return Now(); // always modified
+}
+//---------------------------------------------------------------------------
 bool __fastcall TRegistryStorage::DoOpenSubKey(const UnicodeString & SubKey, bool CanCreate)
 {
   UnicodeString PrevPath;
@@ -1176,9 +1181,11 @@ void __fastcall TRegistryStorage::DoWriteBinaryData(const UnicodeString & Name, 
   }
 }
 //===========================================================================
-__fastcall TCustomIniFileStorage::TCustomIniFileStorage(const UnicodeString & Storage, TCustomIniFile * IniFile) :
+TCustomIniFileStorage::TCustomIniFileStorage(
+    const UnicodeString & Storage, TCustomIniFile * IniFile, const TDateTime & Timestamp) :
   THierarchicalStorage(Storage),
   FIniFile(IniFile),
+  FTimestamp(Timestamp),
   FMasterStorageOpenFailures(0),
   FOpeningSubKey(false)
 {
@@ -1228,6 +1235,20 @@ void __fastcall TCustomIniFileStorage::SetAccessMode(TStorageAccessMode value)
     FMasterStorage->AccessMode = value;
   }
   THierarchicalStorage::SetAccessMode(value);
+}
+//---------------------------------------------------------------------------
+TDateTime TCustomIniFileStorage::GetTimestamp()
+{
+  TDateTime Result;
+  if (FMasterStorage.get() != NULL)
+  {
+    Result = FMasterStorage->Timestamp;
+  }
+  else
+  {
+    Result = FTimestamp;
+  }
+  return Result;
 }
 //---------------------------------------------------------------------------
 bool __fastcall TCustomIniFileStorage::DoKeyExistsInternal(const UnicodeString & SubKey)
@@ -1724,13 +1745,19 @@ bool __fastcall TCustomIniFileStorage::HasAccess(unsigned int Access)
   return Result;
 }
 //===========================================================================
-TIniFileStorage * __fastcall TIniFileStorage::CreateFromPath(const UnicodeString & AStorage)
+TIniFileStorage * __fastcall TIniFileStorage::CreateFromPath(const UnicodeString & Path)
 {
   // The code was originally inline in the parent constructor call in the TIniFileStorage::TIniFileStorage [public originally].
   // But if the TMemIniFile constructor throws (e.g. because the INI file is locked), the exception causes access violation.
   // Moving the code to a factory solves this.
-  TMemIniFile * IniFile = new TMemIniFile(AStorage);
-  return new TIniFileStorage(AStorage, IniFile);
+  TMemIniFile * IniFile = new TMemIniFile(Path);
+  TDateTime Timestamp;
+  TSearchRecSmart SearchRec;
+  if (FileSearchRec(Path, SearchRec))
+  {
+    Timestamp = SearchRec.GetLastWriteTime();
+  }
+  return new TIniFileStorage(Path, IniFile, Timestamp);
 }
 //---------------------------------------------------------------------------
 TIniFileStorage * __fastcall TIniFileStorage::CreateNul()
@@ -1738,11 +1765,13 @@ TIniFileStorage * __fastcall TIniFileStorage::CreateNul()
   // Before we passed "nul", but we have report of a system, where opening "nul" file fails.
   // Passing an empty string is even more efficient, as it does not even try to read the file.
   TMemIniFile * IniFile = new TMemIniFile(EmptyStr);
-  return new TIniFileStorage(INI_NUL, IniFile);
+  // So that we do not consider the store to ever change
+  TDateTime NullTimestamp;
+  return new TIniFileStorage(INI_NUL, IniFile, NullTimestamp);
 }
 //---------------------------------------------------------------------------
-__fastcall TIniFileStorage::TIniFileStorage(const UnicodeString & AStorage, TCustomIniFile * IniFile):
-  TCustomIniFileStorage(AStorage, IniFile)
+TIniFileStorage::TIniFileStorage(const UnicodeString & AStorage, TCustomIniFile * IniFile, const TDateTime & Timestamp):
+  TCustomIniFileStorage(AStorage, IniFile, Timestamp)
 {
   if (!FIniFile->FileName.IsEmpty())
   {
@@ -2117,14 +2146,16 @@ void __fastcall TOptionsIniFile::ReadSections(const UnicodeString /*Section*/, T
 __fastcall TOptionsStorage::TOptionsStorage(TStrings * Options, bool AllowWrite):
   TCustomIniFileStorage(
     UnicodeString(L"Command-line options"),
-    new TOptionsIniFile(Options, (AllowWrite ? wmAllow : wmFail), UnicodeString()))
+    new TOptionsIniFile(Options, (AllowWrite ? wmAllow : wmFail), UnicodeString()),
+    TDateTime()) // not used
 {
 }
 //---------------------------------------------------------------------------
 __fastcall TOptionsStorage::TOptionsStorage(TStrings * Options, const UnicodeString & RootKey, THierarchicalStorage * MasterStorage) :
   TCustomIniFileStorage(
     UnicodeString(L"Command-line options overriding " + MasterStorage->Source),
-    new TOptionsIniFile(Options, wmIgnore, RootKey))
+    new TOptionsIniFile(Options, wmIgnore, RootKey),
+    TDateTime()) // not used
 {
   FMasterStorage.reset(MasterStorage);
 }

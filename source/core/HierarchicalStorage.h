@@ -75,6 +75,7 @@ public:
   __property UnicodeString Source = { read = GetSource };
   __property bool Temporary = { read = GetTemporary };
   __property UnicodeString UnmungedRoot = { read = FUnmungedRoot, write = FUnmungedRoot };
+  __property TDateTime Timestamp = { read = GetTimestamp };
 
 protected:
   enum THierarchicalStorageAccess { hsaRead = 0x01, hsaWrite = 0x02 };
@@ -112,6 +113,7 @@ protected:
   UnicodeString MungeIniName(const UnicodeString & Str);
   virtual UnicodeString __fastcall GetSource() = 0;
   virtual bool __fastcall GetTemporary();
+  virtual TDateTime GetTimestamp() = 0;
   virtual bool __fastcall DoDeleteSubKey(const UnicodeString & SubKey) = 0;
   virtual bool __fastcall DoDeleteValue(const UnicodeString & Name) = 0;
 
@@ -167,6 +169,7 @@ public:
 
 protected:
   virtual void __fastcall SetAccessMode(TStorageAccessMode value);
+  virtual TDateTime GetTimestamp();
   virtual bool __fastcall DoKeyExists(const UnicodeString & SubKey, bool ForceAnsi);
   virtual bool __fastcall DoValueExists(const UnicodeString & Value, bool ForceAnsi);
   virtual bool __fastcall DoOpenSubKey(const UnicodeString & SubKey, bool CanCreate);
@@ -203,7 +206,6 @@ private:
 class TCustomIniFileStorage : public THierarchicalStorage
 {
 public:
-  __fastcall TCustomIniFileStorage(const UnicodeString & Storage, TCustomIniFile * IniFile);
   virtual __fastcall ~TCustomIniFileStorage();
 
   virtual bool Flush();
@@ -220,13 +222,16 @@ private:
 
 protected:
   TCustomIniFile * FIniFile;
+  TDateTime FTimestamp;
   std::unique_ptr<TStringList> FSections;
   std::unique_ptr<THierarchicalStorage> FMasterStorage;
   int FMasterStorageOpenFailures;
   bool FOpeningSubKey;
 
+  TCustomIniFileStorage(const UnicodeString & Storage, TCustomIniFile * IniFile, const TDateTime & Timestamp);
   __property UnicodeString CurrentSection = { read = GetCurrentSection };
   virtual void __fastcall SetAccessMode(TStorageAccessMode value);
+  virtual TDateTime GetTimestamp();
   virtual bool __fastcall DoKeyExists(const UnicodeString & SubKey, bool ForceAnsi);
   virtual bool __fastcall DoValueExists(const UnicodeString & Value, bool ForceAnsi);
   virtual bool __fastcall DoOpenSubKey(const UnicodeString & SubKey, bool CanCreate);
@@ -265,14 +270,14 @@ protected:
 class TIniFileStorage : public TCustomIniFileStorage
 {
 public:
-  static TIniFileStorage * __fastcall CreateFromPath(const UnicodeString & AStorage);
+  static TIniFileStorage * __fastcall CreateFromPath(const UnicodeString & Path);
   static TIniFileStorage * __fastcall CreateNul();
   virtual __fastcall ~TIniFileStorage();
 
   virtual bool Flush();
 
 private:
-  __fastcall TIniFileStorage(const UnicodeString & FileName, TCustomIniFile * IniFile);
+  __fastcall TIniFileStorage(const UnicodeString & FileName, TCustomIniFile * IniFile, const TDateTime & Timestamp);
   TStrings * FOriginal;
   void __fastcall ApplyOverrides();
 };

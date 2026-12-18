@@ -1615,13 +1615,14 @@ static UnicodeString KeyName(THierarchicalStorage * Storage, const UnicodeString
   return Result;
 }
 //---------------------------------------------------------------------------
-void TWinConfiguration::DoLoadBookmarks(THierarchicalStorage * Storage, const UnicodeString & Key)
+void TWinConfiguration::DoLoadBookmarks(THierarchicalStorage * Storage)
 {
   if (Storage->OpenSubKey(BookmarksKey, false))
   {
-    FBookmarks->Load(Storage, Key);
+    FBookmarks->Load(Storage);
     Storage->CloseSubKey();
   }
+  FBookmarksTimestamp = Storage->Timestamp;
 }
 //---------------------------------------------------------------------------
 void __fastcall TWinConfiguration::LoadData(THierarchicalStorage * Storage)
@@ -1638,7 +1639,7 @@ void __fastcall TWinConfiguration::LoadData(THierarchicalStorage * Storage)
   // to reflect changes to PanelFont
   UpdateIconFont();
 
-  DoLoadBookmarks(Storage, EmptyStr);
+  DoLoadBookmarks(Storage);
 
   if (Storage->KeyExists(L"CustomCommands") ||
       Storage->ReadBool(L"CustomCommandsNone", false))
@@ -2593,16 +2594,15 @@ void TWinConfiguration::SaveBookmarks(const UnicodeString & Key, const TBookmark
 const TBookmarkList * TWinConfiguration::LoadBookmarks(const UnicodeString & Key)
 {
   std::unique_ptr<THierarchicalStorage> Storage(Configuration->CreateConfigStorage());
-  TBookmarkList * Bookmarks = FBookmarks->Bookmarks[Key];
-  if (Bookmarks != nullptr)
+  if (Storage->Timestamp != FBookmarksTimestamp)
   {
-    Bookmarks->Clear();
+    FBookmarks->Clear();
+    if (Storage->OpenSubKey(ConfigurationSubKey, false))
+    {
+      DoLoadBookmarks(Storage.get());
+    }
   }
-  if (Storage->OpenSubKey(ConfigurationSubKey, false))
-  {
-    DoLoadBookmarks(Storage.get(), Key);
-  }
-  return Bookmarks;
+  return FBookmarks->Bookmarks[Key];
 }
 //---------------------------------------------------------------------------
 void TWinConfiguration::SaveSharedBookmarks(const TBookmarkList * value)
