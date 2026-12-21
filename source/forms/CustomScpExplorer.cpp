@@ -536,17 +536,17 @@ bool __fastcall TCustomScpExplorerForm::CommandLineFromAnotherInstance(
         UnicodeString DownloadFile; // unused
         int Flags = GetCommandLineParseUrlFlags(&Params);
         GetLoginData(SessionName, &Params, DataList.get(), DownloadFile, lnSession, this, Flags);
+        if (DataList->Count > 0)
+        {
+          TTerminalManager * Manager = TTerminalManager::Instance();
+          Manager->ActiveSession = Manager->NewSessions(DataList.get());
+        }
       }
       catch (EAbort &)
       {
         // Happens when opening session in PuTTY and in other situations,
         // in which we do not want to fail WM_COPYDATA, as that would cause master instance
         // to process the command-line on its own (or to pass it to yet another instance)
-      }
-      if (DataList->Count > 0)
-      {
-        TTerminalManager * Manager = TTerminalManager::Instance();
-        Manager->ActiveSession = Manager->NewSessions(DataList.get());
       }
     }
     __finally

@@ -31,6 +31,7 @@ void GetLoginData(
   const UnicodeString & SessionName, TOptions * Options,
   TObjectList * DataList, UnicodeString & DownloadFile, TLoginNeed LoginNeed, TForm * LinkedForm, int Flags)
 {
+  DebugAssert(DataList->Count == 0);
   bool DefaultsOnly = false;
 
   bool PreferSession = (LoginNeed == lnTerminal);
@@ -42,31 +43,28 @@ void GetLoginData(
   else
   {
     int ParsedInfo;
-    TSessionData * SessionData =
-      StoredSessions->ParseUrl(SessionName, Options, ParsedInfo, &DownloadFile, NULL, Flags);
+    std::unique_ptr<TSessionData> SessionData(
+      StoredSessions->ParseUrl(SessionName, Options, ParsedInfo, &DownloadFile, NULL, Flags));
     DefaultsOnly = FLAGSET(ParsedInfo, piDefaultsOnly);
-    DataList->Add(SessionData);
 
-    if (DataList->Count == 1)
+    if (SessionData->SaveOnly)
     {
-      SessionData = DebugNotNull(dynamic_cast<TSessionData *>(DataList->Items[0]));
-      if (SessionData->SaveOnly)
+      Configuration->Usage->Inc(L"CommandLineSessionSave");
+      TSessionData * SavedSession = DoSaveSession(SessionData.get(), NULL, true, NULL);
+      if (SavedSession == NULL)
       {
-        Configuration->Usage->Inc(L"CommandLineSessionSave");
-        TSessionData * SavedSession = DoSaveSession(SessionData, NULL, true, NULL);
-        if (SavedSession == NULL)
-        {
-          Abort();
-        }
-        WinConfiguration->LastStoredSession = SavedSession->Name;
-        DataList->Clear();
-      }
-      else if (!SessionData->PuttyProtocol.IsEmpty())
-      {
-        OpenSessionInPutty(SessionData);
-        DataList->Clear();
         Abort();
       }
+      WinConfiguration->LastStoredSession = SavedSession->Name;
+    }
+    else if (!SessionData->PuttyProtocol.IsEmpty())
+    {
+      OpenSessionInPutty(SessionData.get());
+      Abort();
+    }
+    else
+    {
+      DataList->Add(SessionData.release());
     }
   }
 
@@ -92,6 +90,7 @@ void GetLoginData(
     DebugAssert(DataList->Count <= 1);
     if (!DoLoginDialog(DataList, LinkedForm, (LoginNeed == lnTerminal)))
     {
+      DataList->Clear();
       Abort();
     }
   }
