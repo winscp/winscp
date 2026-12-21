@@ -12188,8 +12188,12 @@ void __fastcall TCustomScpExplorerForm::QueueFileListCustomDrawItem(
 void __fastcall TCustomScpExplorerForm::QueueFileListColumnAutoSize()
 {
   // We do not really need whole width, so we always preemptivelly keep free space for the vertical scrollbar
-  QueueFileList->Column[0]->Width =
-    QueueFileList->ClientWidth - GetSystemMetricsForControl(QueueFileList, SM_CXVSCROLL) - ScaleByTextHeight(QueueFileList, 8);
+  int ColWidth =
+    QueueFileList->ClientWidth -
+    GetSystemMetricsForControl(QueueFileList, SM_CXVSCROLL) -
+    ScaleByTextHeight(QueueFileList, 8);
+  TListColumn * Column = QueueFileList->Column[0];
+  Column->Width = ColWidth;
 }
 //---------------------------------------------------------------------------
 void __fastcall TCustomScpExplorerForm::QueueFileListResize(TObject *)
