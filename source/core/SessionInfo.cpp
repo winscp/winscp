@@ -1476,10 +1476,10 @@ void __fastcall TSessionLog::DoAddStartupInfo(TSessionData * Data)
 
     if ((Data->FSProtocol == fsFTP) && !Data->FtpPasvMode)
     {
-      if (!Configuration->ExternalIpAddress.IsEmpty() || Configuration->HasLocalPortNumberLimits())
+      if (!FConfiguration->ExternalIpAddress.IsEmpty() || FConfiguration->HasLocalPortNumberLimits())
       {
         AddSeparator();
-        ADF(L"FTP active mode interface: %s:%d-%d", (DefaultStr(Configuration->ExternalIpAddress, L"<system address>"), Configuration->LocalPortNumberMin, Configuration->LocalPortNumberMax));
+        ADF(L"FTP active mode interface: %s:%d-%d", (DefaultStr(FConfiguration->ExternalIpAddress, L"<system address>"), FConfiguration->LocalPortNumberMin, FConfiguration->LocalPortNumberMax));
       }
     }
     AddSeparator();

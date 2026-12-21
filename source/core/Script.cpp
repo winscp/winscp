@@ -2222,7 +2222,7 @@ __fastcall TManagementScript::~TManagementScript()
 //---------------------------------------------------------------------------
 void __fastcall TManagementScript::FreeTerminal(TTerminal * ATerminal)
 {
-  TSessionData * Data = StoredSessions->FindSame(ATerminal->SessionData);
+  TSessionData * Data = FStoredSessions->FindSame(ATerminal->SessionData);
   if (Data != NULL)
   {
     ATerminal->SessionData->RemoteDirectory = ATerminal->CurrentDirectory;
@@ -2237,7 +2237,7 @@ void __fastcall TManagementScript::FreeTerminal(TTerminal * ATerminal)
     if (Changed)
     {
       // only modified, implicit
-      StoredSessions->Save(false, false);
+      FStoredSessions->Save(false, false);
     }
   }
 
@@ -2655,7 +2655,7 @@ void __fastcall TManagementScript::MaskPasswordInCommandLine(UnicodeString & Com
     {
       int ParsedInfo;
       std::unique_ptr<TSessionData> Data(
-        StoredSessions->ParseUrl(Url, &Options, ParsedInfo, NULL, &MaskedUrl));
+        FStoredSessions->ParseUrl(Url, &Options, ParsedInfo, NULL, &MaskedUrl));
     }
 
     if ((Url != MaskedUrl) || AnyMaskedParam)
@@ -2701,7 +2701,7 @@ void __fastcall TManagementScript::Connect(const UnicodeString Session,
     {
       UnicodeString Error;
       std::unique_ptr<TStoredSessionList> FilezillaSessionList(
-        Configuration->SelectFilezillaSessionsForImport(StoredSessions, Error));
+        Configuration->SelectFilezillaSessionsForImport(FStoredSessions, Error));
       if (!Error.IsEmpty())
       {
         throw Exception(Error);

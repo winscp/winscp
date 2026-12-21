@@ -453,7 +453,7 @@ void __fastcall TSecureShell::Open()
   {
     if (FNoConnectionResponse && TryFtp())
     {
-      Configuration->Usage->Inc(L"ProtocolSuggestions");
+      FConfiguration->Usage->Inc(L"ProtocolSuggestions");
       // HELP_FTP_SUGGESTION won't be used as all errors that set
       // FNoConnectionResponse have already their own help keyword
       FUI->FatalError(&E, LoadStr(FTP_SUGGESTION), HELP_FTP_SUGGESTION);
@@ -589,7 +589,7 @@ void __fastcall TSecureShell::Init()
 
       while (!winscp_query(FBackendHandle, WINSCP_QUERY_MAIN_CHANNEL))
       {
-        if (Configuration->ActualLogProtocol >= 1)
+        if (FConfiguration->ActualLogProtocol >= 1)
         {
           LogEvent(L"Waiting for the server to continue with the initialization");
         }
@@ -964,7 +964,7 @@ bool __fastcall TSecureShell::PromptUser(bool /*ToServer*/,
     else
     {
       if ((Prompts->Count >= 1) &&
-          (FLAGSET(int(Prompts->Objects[0]), pupEcho) || Configuration->LogSensitive))
+          (FLAGSET(int(Prompts->Objects[0]), pupEcho) || FConfiguration->LogSensitive))
       {
         LogEvent(FORMAT(L"Response: \"%s\"", (Results->Strings[0])));
       }
@@ -1041,7 +1041,7 @@ void __fastcall TSecureShell::FromBackend(const unsigned char * Data, size_t Len
   // as there's no use for this atm.
   CheckConnection();
 
-  if (Configuration->ActualLogProtocol >= 1)
+  if (FConfiguration->ActualLogProtocol >= 1)
   {
     LogEvent(FORMAT(L"Received %u bytes", (static_cast<int>(Length))));
   }
@@ -1153,7 +1153,7 @@ Integer __fastcall TSecureShell::Receive(unsigned char * Buf, Integer Len)
 
       while (OutLen > 0)
       {
-        if (Configuration->ActualLogProtocol >= 1)
+        if (FConfiguration->ActualLogProtocol >= 1)
         {
           LogEvent(FORMAT(L"Waiting for another %u bytes", (static_cast<int>(OutLen))));
         }
@@ -1168,7 +1168,7 @@ Integer __fastcall TSecureShell::Receive(unsigned char * Buf, Integer Len)
       OutPtr = NULL;
     }
   }
-  if (Configuration->ActualLogProtocol >= 1)
+  if (FConfiguration->ActualLogProtocol >= 1)
   {
     LogEvent(FORMAT(L"Read %u bytes (%d pending)",
       (static_cast<int>(Len), static_cast<int>(PendLen))));
@@ -1236,7 +1236,7 @@ UnicodeString __fastcall TSecureShell::ConvertInput(const RawByteString & AInput
 //---------------------------------------------------------------------------
 void __fastcall TSecureShell::SendSpecial(int Code)
 {
-  if (Configuration->ActualLogProtocol >= 0)
+  if (FConfiguration->ActualLogProtocol >= 0)
   {
     LogEvent(FORMAT(L"Sending special code: %d", (Code)));
   }
@@ -1312,7 +1312,7 @@ void TSecureShell::TimeoutAbort(unsigned int Answer, bool Sending)
   }
   if (!CounterName.IsEmpty())
   {
-    Configuration->Usage->Inc(CounterName);
+    FConfiguration->Usage->Inc(CounterName);
   }
 
   FatalError(MainInstructions(LoadStr(Answer == qaAbort ? USER_TERMINATED : TIMEOUT_ERROR)));
@@ -1324,7 +1324,7 @@ void __fastcall TSecureShell::DispatchSendBuffer(int BufSize)
   do
   {
     CheckConnection();
-    if (Configuration->ActualLogProtocol >= 1)
+    if (FConfiguration->ActualLogProtocol >= 1)
     {
       LogEvent(FORMAT(L"There are %u bytes remaining in the send buffer, "
         "need to send at least another %u bytes",
@@ -1332,7 +1332,7 @@ void __fastcall TSecureShell::DispatchSendBuffer(int BufSize)
     }
     EventSelectLoop(100, false, NULL);
     BufSize = SizeToIntChecked(backend_sendbuffer(FBackendHandle));
-    if (Configuration->ActualLogProtocol >= 1)
+    if (FConfiguration->ActualLogProtocol >= 1)
     {
       LogEvent(FORMAT(L"There are %u bytes remaining in the send buffer", (BufSize)));
     }
@@ -1370,7 +1370,7 @@ void __fastcall TSecureShell::Send(const unsigned char * Buf, Integer Len)
   CheckConnection();
   backend_send(FBackendHandle, const_cast<char *>(reinterpret_cast<const char *>(Buf)), Len);
   int BufSize = SizeToIntChecked(backend_sendbuffer(FBackendHandle));
-  if (Configuration->ActualLogProtocol >= 1)
+  if (FConfiguration->ActualLogProtocol >= 1)
   {
     LogEvent(FORMAT(L"Sent %u bytes", (static_cast<int>(Len))));
     LogEvent(FORMAT(L"There are %u bytes remaining in the send buffer", (BufSize)));
@@ -1607,14 +1607,14 @@ void __fastcall TSecureShell::SocketEventSelect(SOCKET Socket, HANDLE Event, boo
     Events = 0;
   }
 
-  if (Configuration->ActualLogProtocol >= 2)
+  if (FConfiguration->ActualLogProtocol >= 2)
   {
     LogEvent(FORMAT(L"Selecting events %d for socket %d", (int(Events), int(Socket))));
   }
 
   if (WSAEventSelect(Socket, static_cast<WSAEVENT>(Event), Events) == SOCKET_ERROR)
   {
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(FORMAT(L"Error selecting events %d for socket %d", (int(Events), int(Socket))));
     }
@@ -1674,7 +1674,7 @@ void __fastcall TSecureShell::UpdatePortFwdSocket(SOCKET value, bool Enable)
 {
   if (value != INVALID_SOCKET)
   {
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(FORMAT(L"Updating forwarding socket %d (%d)", (int(value), int(Enable))));
     }
@@ -1851,7 +1851,7 @@ void __fastcall TSecureShell::PoolForData(WSANETWORKEVENTS & Events, unsigned in
   {
     try
     {
-      if (Configuration->ActualLogProtocol >= 2)
+      if (FConfiguration->ActualLogProtocol >= 2)
       {
         LogEvent(L"Polling for data in case it finally arrives");
       }
@@ -1904,7 +1904,7 @@ void __fastcall TSecureShell::WaitForData()
 
   do
   {
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(L"Looking for incoming data");
     }
@@ -1956,7 +1956,7 @@ bool __fastcall TSecureShell::SshFallbackCmd() const
 //---------------------------------------------------------------------------
 bool __fastcall TSecureShell::EnumNetworkEvents(SOCKET Socket, WSANETWORKEVENTS & Events)
 {
-  if (Configuration->ActualLogProtocol >= 2)
+  if (FConfiguration->ActualLogProtocol >= 2)
   {
     LogEvent(FORMAT(L"Enumerating network events for socket %d", (int(Socket))));
   }
@@ -1977,7 +1977,7 @@ bool __fastcall TSecureShell::EnumNetworkEvents(SOCKET Socket, WSANETWORKEVENTS 
       }
     }
 
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(FORMAT(L"Enumerated %d network events making %d cumulative events for socket %d",
         (int(AEvents.lNetworkEvents), int(Events.lNetworkEvents), int(Socket))));
@@ -1985,7 +1985,7 @@ bool __fastcall TSecureShell::EnumNetworkEvents(SOCKET Socket, WSANETWORKEVENTS 
   }
   else
   {
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(FORMAT(L"Error enumerating network events for socket %d", (int(Socket))));
     }
@@ -2016,7 +2016,7 @@ void __fastcall TSecureShell::HandleNetworkEvents(SOCKET Socket, WSANETWORKEVENT
     if (FLAGSET(Events.lNetworkEvents, EventTypes[Event].Mask))
     {
       int Err = Events.iErrorCode[EventTypes[Event].Bit];
-      if (Configuration->ActualLogProtocol >= 2)
+      if (FConfiguration->ActualLogProtocol >= 2)
       {
         LogEvent(FORMAT(L"Handling network %s event on socket %d with error %d",
           (EventTypes[Event].Desc, int(Socket), Err)));
@@ -2046,7 +2046,7 @@ bool __fastcall TSecureShell::EventSelectLoop(unsigned int MSec, bool ReadEventR
 
   do
   {
-    if (Configuration->ActualLogProtocol >= 2)
+    if (FConfiguration->ActualLogProtocol >= 2)
     {
       LogEvent(L"Looking for network events");
     }
@@ -2100,7 +2100,7 @@ bool __fastcall TSecureShell::EventSelectLoop(unsigned int MSec, bool ReadEventR
       }
       else if (WaitResult == WAIT_OBJECT_0 + WaitList->nhandles)
       {
-        if (Configuration->ActualLogProtocol >= 1)
+        if (FConfiguration->ActualLogProtocol >= 1)
         {
           LogEvent(L"Detected network event");
         }
@@ -2132,7 +2132,7 @@ bool __fastcall TSecureShell::EventSelectLoop(unsigned int MSec, bool ReadEventR
       }
       else if (WaitResult == WAIT_TIMEOUT)
       {
-        if (Configuration->ActualLogProtocol >= 2)
+        if (FConfiguration->ActualLogProtocol >= 2)
         {
           LogEvent(L"Timeout waiting for network events");
         }
@@ -2141,7 +2141,7 @@ bool __fastcall TSecureShell::EventSelectLoop(unsigned int MSec, bool ReadEventR
       }
       else
       {
-        if (Configuration->ActualLogProtocol >= 2)
+        if (FConfiguration->ActualLogProtocol >= 2)
         {
           LogEvent(FORMAT(L"Unknown waiting result %d", (int(WaitResult))));
         }
@@ -2276,13 +2276,13 @@ bool TSecureShell::HaveAcceptNewHostKeyPolicy()
 //---------------------------------------------------------------------------
 THierarchicalStorage * TSecureShell::GetHostKeyStorage()
 {
-  if (!Configuration->Persistent && HaveAcceptNewHostKeyPolicy())
+  if (!FConfiguration->Persistent && HaveAcceptNewHostKeyPolicy())
   {
-    return Configuration->CreateConfigRegistryStorage();
+    return FConfiguration->CreateConfigRegistryStorage();
   }
   else
   {
-    return Configuration->CreateConfigStorage();
+    return FConfiguration->CreateConfigStorage();
   }
 }
 //---------------------------------------------------------------------------
@@ -2433,7 +2433,7 @@ bool TSecureShell::VerifyCachedHostKey(
     }
     else
     {
-      if (Configuration->ActualLogProtocol >= 1)
+      if (FConfiguration->ActualLogProtocol >= 1)
       {
         UnicodeString FormattedKey = Fingerprint ? StoredKey : FormatKeyStr(StoredKey);
         LogEvent(FORMAT(L"Host key does not match cached key %s", (FormattedKey)));
@@ -2474,7 +2474,7 @@ void __fastcall TSecureShell::VerifyHostKey(
   const UnicodeString & AFingerprintSHA256, const UnicodeString & AFingerprintMD5,
   bool IsCertificate, int CACount, bool AlreadyVerified)
 {
-  if (Configuration->ActualLogProtocol >= 1)
+  if (FConfiguration->ActualLogProtocol >= 1)
   {
     UnicodeString HostKeyAction = AlreadyVerified ? L"Got" : L"Verifying";
     LogEvent(FORMAT(L"%s host key %s %s with fingerprints %s, %s", (HostKeyAction, KeyType, FormatKeyStr(KeyStr), AFingerprintSHA256, AFingerprintMD5)));
@@ -2580,7 +2580,7 @@ void __fastcall TSecureShell::VerifyHostKey(
         {
           throw Exception(UnicodeString());
         }
-        Configuration->Usage->Inc(L"HostKeyNewAccepted");
+        FConfiguration->Usage->Inc(L"HostKeyNewAccepted");
         LogEvent(FORMAT(L"Warning: Stored new host key to %s - This should occur only on the first connection", (StorageSource)));
         Result = true;
       }
@@ -2593,18 +2593,18 @@ void __fastcall TSecureShell::VerifyHostKey(
     if (!Result)
     {
       bool Verified;
-      if (ConfiguredKeyNotMatch || Configuration->DisableAcceptingHostKeys)
+      if (ConfiguredKeyNotMatch || FConfiguration->DisableAcceptingHostKeys)
       {
         Verified = false;
       }
       // no point offering manual verification, if we cannot persist the verified key
-      else if (!Configuration->Persistent && Configuration->Scripting)
+      else if (!FConfiguration->Persistent && FConfiguration->Scripting)
       {
         Verified = false;
       }
       else
       {
-        // We should not offer caching if !Configuration->Persistent,
+        // We should not offer caching if !FConfiguration->Persistent,
         // but as scripting mode is handled earlier and in GUI it hardly happens,
         // it's a small issue.
         TClipboardHandler ClipboardHandler;
@@ -2749,7 +2749,7 @@ void __fastcall TSecureShell::VerifyHostKey(
             FMTLOAD(HOSTKEY_CANCEL_CHANGE, (StripHotkey(CancelButton), StripHotkey(CancelButton)));
         }
 
-        if (Configuration->Scripting)
+        if (FConfiguration->Scripting)
         {
           AddToList(Message, LoadStr(SCRIPTING_USE_HOSTKEY), Para);
         }
@@ -2780,14 +2780,14 @@ void __fastcall TSecureShell::VerifyHostKey(
 
       if (!Verified)
       {
-        Configuration->Usage->Inc(L"HostNotVerified");
+        FConfiguration->Usage->Inc(L"HostNotVerified");
 
         UnicodeString Message;
         if (ConfiguredKeyNotMatch)
         {
           Message = FMTLOAD(CONFIGURED_KEY_NOT_MATCH, (ConfigHostKey));
         }
-        else if (!Configuration->Persistent && Configuration->Scripting)
+        else if (!FConfiguration->Persistent && FConfiguration->Scripting)
         {
           Message = LoadStr(HOSTKEY_NOT_CONFIGURED);
         }
@@ -2809,7 +2809,7 @@ void __fastcall TSecureShell::VerifyHostKey(
     }
   }
 
-  Configuration->RememberLastFingerprint(FSessionData->SiteKey, SshFingerprintType, FingerprintSHA256);
+  FConfiguration->RememberLastFingerprint(FSessionData->SiteKey, SshFingerprintType, FingerprintSHA256);
 }
 //---------------------------------------------------------------------------
 bool __fastcall TSecureShell::HaveHostKey(UnicodeString Host, int Port, const UnicodeString KeyType)
@@ -2913,91 +2913,91 @@ void __fastcall TSecureShell::CollectUsage()
 {
   if (FCollectPrivateKeyUsage)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsPrivateKey2");
+    FConfiguration->Usage->Inc(L"OpenedSessionsPrivateKey2");
   }
 
-  Configuration->Usage->Inc(L"OpenedSessionsSSH2");
+  FConfiguration->Usage->Inc(L"OpenedSessionsSSH2");
 
   if (SshImplementation == sshiOpenSSH)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHOpenSSH");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHOpenSSH");
   }
   else if (SshImplementation == sshiProFTPD)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHProFTPD");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHProFTPD");
   }
   else if (SshImplementation == sshiBitvise)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHBitvise");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHBitvise");
   }
   else if (SshImplementation == sshiTitan)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHTitan");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHTitan");
   }
   else if (SshImplementation == sshiOpenVMS)
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHOpenVMS");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHOpenVMS");
   }
   else if (ContainsText(FSessionInfo.SshImplementation, L"Serv-U"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHServU");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHServU");
   }
   else if (SshImplementation == sshiCerberus)
   {
     // Ntb, Cerberus can also be detected using vendor-id extension
     // Cerberus FTP Server 7.0.5.3 (70005003) by Cerberus, LLC
-    Configuration->Usage->Inc(L"OpenedSessionsSSHCerberus");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHCerberus");
   }
   else if (ContainsText(FSessionInfo.SshImplementation, L"WS_FTP"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHWSFTP");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHWSFTP");
   }
   // SSH-2.0-1.36_sshlib GlobalSCAPE
   else if (ContainsText(FSessionInfo.SshImplementation, L"GlobalSCAPE"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHGlobalScape");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHGlobalScape");
   }
   // SSH-2.0-CompleteFTP-8.1.3
   else if (ContainsText(FSessionInfo.SshImplementation, L"CompleteFTP"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHComplete");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHComplete");
   }
   // SSH-2.0-CoreFTP-0.3.3
   else if (ContainsText(FSessionInfo.SshImplementation, L"CoreFTP"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHCore");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHCore");
   }
   // SSH-2.0-SSHD-CORE-0.11.0 (value is configurable, this is a default)
   // (Apache Mina SSHD, e.g. on brickftp.com)
   else if (ContainsText(FSessionInfo.SshImplementation, L"SSHD-CORE"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHApache");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHApache");
   }
   // SSH-2.0-Syncplify_Me_Server
   else if (ContainsText(FSessionInfo.SshImplementation, L"Syncplify"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHSyncplify");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHSyncplify");
   }
   else if (ContainsText(FSessionInfo.SshImplementation, L"zFTPServer"))
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHzFTP");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHzFTP");
   }
   else
   {
-    Configuration->Usage->Inc(L"OpenedSessionsSSHOther");
+    FConfiguration->Usage->Inc(L"OpenedSessionsSSHOther");
   }
 
   int CipherGroup = GetCipherGroup(get_cscipher(FBackendHandle));
   switch (CipherGroup)
   {
-    case CIPHER_3DES: Configuration->Usage->Inc(L"OpenedSessionsSSHCipher3DES"); break;
-    case CIPHER_BLOWFISH: Configuration->Usage->Inc(L"OpenedSessionsSSHCipherBlowfish"); break;
-    case CIPHER_AES: Configuration->Usage->Inc(L"OpenedSessionsSSHCipherAES"); break;
+    case CIPHER_3DES: FConfiguration->Usage->Inc(L"OpenedSessionsSSHCipher3DES"); break;
+    case CIPHER_BLOWFISH: FConfiguration->Usage->Inc(L"OpenedSessionsSSHCipherBlowfish"); break;
+    case CIPHER_AES: FConfiguration->Usage->Inc(L"OpenedSessionsSSHCipherAES"); break;
     // All following miss "Cipher"
-    case CIPHER_DES: Configuration->Usage->Inc(L"OpenedSessionsSSHDES"); break;
-    case CIPHER_ARCFOUR: Configuration->Usage->Inc(L"OpenedSessionsSSHArcfour"); break;
-    case CIPHER_CHACHA20: Configuration->Usage->Inc(L"OpenedSessionsSSHChaCha20"); break;
-    case CIPHER_AESGCM: Configuration->Usage->Inc(L"OpenedSessionsSSHAESGCM"); break;
+    case CIPHER_DES: FConfiguration->Usage->Inc(L"OpenedSessionsSSHDES"); break;
+    case CIPHER_ARCFOUR: FConfiguration->Usage->Inc(L"OpenedSessionsSSHArcfour"); break;
+    case CIPHER_CHACHA20: FConfiguration->Usage->Inc(L"OpenedSessionsSSHChaCha20"); break;
+    case CIPHER_AESGCM: FConfiguration->Usage->Inc(L"OpenedSessionsSSHAESGCM"); break;
     default: DebugFail(); break;
   }
 }
