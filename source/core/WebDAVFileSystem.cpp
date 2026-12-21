@@ -2088,6 +2088,7 @@ void __fastcall TWebDAVFileSystem::DiscardLock(const RawByteString & Path)
     if (Lock != NULL)
     {
       ne_lockstore_remove(FNeonLockStore, Lock);
+      ne_lock_destroy(Lock);
     }
   }
 }
@@ -2095,56 +2096,60 @@ void __fastcall TWebDAVFileSystem::DiscardLock(const RawByteString & Path)
 void __fastcall TWebDAVFileSystem::UnlockFile(const UnicodeString & FileName, const TRemoteFile * File)
 {
   ClearNeonError();
-  struct ne_lock * Lock = ne_lock_create();
-  try
+  RawByteString Path = PathToNeon(FilePath(File));
+  RawByteString LockToken;
+
+  struct ne_lock * Lock = NULL;
+
   {
-    RawByteString Path = PathToNeon(FilePath(File));
-    RawByteString LockToken;
-
-    struct ne_lock * Lock2 = NULL;
-
+    TGuard Guard(FNeonLockStoreSection);
+    if (FNeonLockStore != NULL)
     {
-      TGuard Guard(FNeonLockStoreSection);
-      if (FNeonLockStore != NULL)
-      {
-        Lock2 = FindLock(Path);
-      }
+      Lock = FindLock(Path);
     }
+  }
 
-    // we are not aware of the file being locked,
-    // though it can be locked from another (previous and already closed)
-    // session, so query the server.
-    if (Lock2 == NULL)
-    {
-      CheckStatus(ne_lock_discover(FSessionContext->NeonSession, Path.c_str(), LockResult, &LockToken));
-    }
+  // we are not aware of the file being locked,
+  // though it can be locked from another (previous and already closed)
+  // session, so query the server.
+  if (Lock == NULL)
+  {
+    CheckStatus(ne_lock_discover(FSessionContext->NeonSession, Path.c_str(), LockResult, &LockToken));
+  }
 
-    if ((Lock2 == NULL) && (LockToken.IsEmpty()))
+  if ((Lock == NULL) && (LockToken.IsEmpty()))
+  {
+    throw Exception(FMTLOAD(NOT_LOCKED, (FileName)));
+  }
+  else
+  {
+    struct ne_lock * Unlock;
+    struct ne_lock * OwnedLock = NULL;
+    try
     {
-      throw Exception(FMTLOAD(NOT_LOCKED, (FileName)));
-    }
-    else
-    {
-      struct ne_lock * Unlock;
-      if (Lock2 == NULL)
+      if (Lock == NULL)
       {
         DebugAssert(!LockToken.IsEmpty());
-        Unlock = ne_lock_create();
-        Unlock->uri.path = ne_strdup(Path.c_str());
-        Unlock->token = ne_strdup(LockToken.c_str());
+        OwnedLock = ne_lock_create();
+        OwnedLock->uri.path = ne_strdup(Path.c_str());
+        OwnedLock->token = ne_strdup(LockToken.c_str());
+        Unlock = OwnedLock;
       }
       else
       {
-        Unlock = Lock2;
+        Unlock = Lock;
       }
       CheckStatus(ne_unlock(FSessionContext->NeonSession, Unlock));
-
-      DiscardLock(Path);
     }
-  }
-  __finally
-  {
-    ne_lock_destroy(Lock);
+    __finally
+    {
+      if (OwnedLock != NULL)
+      {
+        ne_lock_destroy(OwnedLock);
+      }
+    }
+
+    DiscardLock(Path);
   }
 }
 //---------------------------------------------------------------------------
@@ -2162,6 +2167,7 @@ void __fastcall TWebDAVFileSystem::UpdateFromMain(TCustomFileSystem * AMainFileS
       while ((Lock = ne_lockstore_first(FNeonLockStore)) != NULL)
       {
         ne_lockstore_remove(FNeonLockStore, Lock);
+        ne_lock_destroy(Lock);
       }
     }
 
