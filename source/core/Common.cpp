@@ -9,6 +9,7 @@
 #include <tlhelp32.h>
 #include <psapi.h>
 #include <winioctl.h>
+#include <appmodel.h>
 #include <SessionInfo.h>
 #include <Soap.EncdDecd.hpp>
 #pragma clang diagnostic push
@@ -3057,7 +3058,7 @@ static void NeedUWPData()
 
     HINSTANCE Kernel32 = GetModuleHandle(kernel32);
     typedef LONG WINAPI (* GetCurrentPackageFamilyNameProc)(UINT32 * packageFamilyNameLength, PWSTR packageFamilyName);
-    GetCurrentPackageFamilyNameProc GetCurrentPackageFamilyName =
+    auto GetCurrentPackageFamilyName =
       reinterpret_cast<GetCurrentPackageFamilyNameProc>(GetProcAddress(Kernel32, "GetCurrentPackageFamilyName"));
     UINT32 NameLen = 0;
     if ((GetCurrentPackageFamilyName != NULL) &&
@@ -3069,6 +3070,50 @@ static void NeedUWPData()
       if (GetCurrentPackageFamilyName(&NameLen, GPackageName.c_str()) == ERROR_SUCCESS)
       {
         PackStr(GPackageName);
+
+        typedef LONG (WINAPI * GetCurrentPackageFullNameProc)(UINT32 * packageFullNameLength, PWSTR packageFullName);
+        typedef LONG (WINAPI * GetStagedPackageOriginProc)(PCWSTR packageFullName, PackageOrigin * origin);
+
+        auto GetCurrentPackageFullName =
+          reinterpret_cast<GetCurrentPackageFullNameProc>(GetProcAddress(Kernel32, "GetCurrentPackageFullName"));
+        HMODULE KernelBase = GetModuleHandle(L"kernelbase.dll");
+        UnicodeString OriginSuff = L"origerr";
+        if (KernelBase != NULL)
+        {
+          auto GetStagedPackageOrigin =
+            reinterpret_cast<GetStagedPackageOriginProc>(GetProcAddress(KernelBase, "GetStagedPackageOrigin"));
+
+          UINT32 FullNameLen = 0;
+          if ((GetCurrentPackageFullName != NULL) &&
+              (GetStagedPackageOrigin != NULL) &&
+              (GetCurrentPackageFullName(&FullNameLen, NULL) == ERROR_INSUFFICIENT_BUFFER))
+          {
+            UnicodeString FullName;
+            FullName.SetLength(FullNameLen);
+            PackageOrigin Origin = PackageOrigin_Unknown;
+            if ((GetCurrentPackageFullName(&FullNameLen, FullName.c_str()) == ERROR_SUCCESS) &&
+                (GetStagedPackageOrigin(FullName.c_str(), &Origin) == ERROR_SUCCESS))
+            {
+              switch (Origin)
+              {
+                case PackageOrigin_Store: OriginSuff = EmptyStr; break;
+
+                case PackageOrigin_Unknown: OriginSuff = L"unk"; break;
+                case PackageOrigin_Unsigned: OriginSuff = L"unsigned"; break;
+                case PackageOrigin_Inbox: OriginSuff = L"inbox"; break;
+                case PackageOrigin_DeveloperUnsigned: OriginSuff = L"devunsigned"; break;
+                case PackageOrigin_DeveloperSigned: OriginSuff = L"devsigned"; break;
+                case PackageOrigin_LineOfBusiness: OriginSuff = L"lob"; break;
+                default: OriginSuff = L"other"; break;
+              }
+            }
+          }
+        }
+
+        if (!OriginSuff.IsEmpty())
+        {
+          GPackageName += L"@" + OriginSuff;
+        }
       }
       else
       {
