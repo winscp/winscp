@@ -1118,7 +1118,7 @@ begin
   Image.Parent := InterfacePage.Surface;
   LoadEmbededScaledIcon(Image, '{#CommanderFileBase}', 32);
   Image.OnClick := @ImageClick;
-  Image.Tag := Integer(CommanderRadioButton);
+  Image.Tag := NativeInt(CommanderRadioButton);
 #endif
 
   Caption := TLabel.Create(InterfacePage);
@@ -1151,7 +1151,7 @@ begin
   Image.Parent := InterfacePage.Surface;
   LoadEmbededScaledIcon(Image, '{#ExplorerFileBase}', 32);
   Image.OnClick := @ImageClick;
-  Image.Tag := Integer(ExplorerRadioButton);
+  Image.Tag := NativeInt(ExplorerRadioButton);
 #endif
 
   Caption := TLabel.Create(InterfacePage);
@@ -1674,7 +1674,7 @@ end;
 #ifdef Sponsor
 function CryptStringToBinary(
   sz: string; cch: LongWord; flags: LongWord; binary: string; var size: LongWord;
-  skip: LongWord; flagsused: LongWord): Integer;
+  skip: DWORD_PTR; flagsused: DWORD_PTR): Integer;
   external 'CryptStringToBinaryW@crypt32.dll stdcall';
 
 const
