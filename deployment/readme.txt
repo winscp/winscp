@@ -1,5 +1,5 @@
 To create 'WinSCP-x.x.x-Setup.exe' install package, follow these steps:
-- Build 'WinSCP.exe', 'Console.com', 'DragExt.dll' and 'DragExt64.dll' (see ..\readme)
+- Build 'WinSCP.exe', 'Console.com' and 'DragExt64.dll' (see ..\readme)
 - Install 'Inno Setup'
   https://jrsoftware.org/inno-setup
 - Install 'PuTTY' package

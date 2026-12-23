@@ -1813,6 +1813,8 @@ bool __fastcall TWinConfiguration::GetDDExtInstalled()
     else
     #endif
     {
+      // While this code still runs even in 32-bit build on 32-bit systems,
+      // the 32-bit shell extension does not exist anymore
       TComPtr<IUnknown> DragExtRef;
       bool Result = DragExtRef.TryCreate(CLSID_ShellExtension, CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER);
       FDDExtInstalled = (Result ? 1 : 0);

@@ -77,6 +77,12 @@
 #define VersionOnly Str(Major)+"."+Str(Minor)+(Rev > 0 ? "."+Str(Rev) : "")
 #define Version VersionOnly+(Status != "" ? " "+Status : "")
 
+#define ShellExtMajor
+#define ShellExtMinor
+#define ShellExtRev
+#define ShellExtBuild
+#expr GetVersionComponents(ShellExt64FileSource, ShellExtMajor, ShellExtMinor, ShellExtRev, ShellExtBuild)
+
 #ifndef BaseFilename
   #define FTag VersionOnly+(Status != "" ? "."+Status : "")
   #define BaseFilename "WinSCP-" + FTag + "-Setup"
@@ -195,7 +201,7 @@ Name: main; Description: {cm:ApplicationComponent}; \
   Types: full custom compact; Flags: fixed
 ; Because the files for the component have Check parameters, they are ignored for the size calculation
 Name: shellext; Description: {cm:ShellExtComponent}; \
-  ExtraDiskSpaceRequired: {#Max(FileSize(ShellExtFileSource), FileSize(ShellExt64FileSource))}; \
+  ExtraDiskSpaceRequired: {#FileSize(ShellExt64FileSource)}; \
   Types: full compact;
 Name: pageant; Description: {cm:PageantComponent}; \
   Types: full
@@ -270,14 +276,10 @@ Source: "license.txt"; DestDir: "{app}"; \
   Components: main; Flags: ignoreversion
 ; If the Check is ever removed, remove the ExtraDiskSpaceRequired parameter of the component too.
 ; When ShouldInstallShellExt returns false, registration for the existing copy is done in CurStepChanged.
-Source: "{#ShellExtFileSource}"; DestDir: "{app}"; \
-  Components: shellext; \
-  Flags: regserver restartreplace uninsrestartdelete ignoreversion; \
-  Check: not IsWin64 and ShouldInstallShellExt(ExpandConstant('{app}\{#ShellExtFileName}'), '{#GetVersionNumbersString(ShellExtFileSource)}')
 Source: "{#ShellExt64FileSource}"; DestDir: "{app}"; \
   Components: shellext; \
   Flags: regserver restartreplace uninsrestartdelete ignoreversion; \
-  Check: IsWin64 and ShouldInstallShellExt(ExpandConstant('{app}\{#ShellExt64FileName}'), '{#GetVersionNumbersString(ShellExt64FileSource)}')
+  Check: ShouldInstallShellExt
 Source: "{#PuttySourceDir}\LICENCE"; DestDir: "{app}\PuTTY"; \
   Components: pageant puttygen; Flags: ignoreversion
 Source: "{#PuttySourceDir}\putty.chm"; DestDir: "{app}\PuTTY"; \
@@ -411,23 +413,6 @@ begin
   MsgBox(Text, mbInformation, MB_OK);
 end;
 
-procedure CutVersionPart(var VersionString: string; var VersionPart: Word);
-var
-  P: Integer;
-begin
-  P := Pos('.', VersionString);
-  if P > 0 then
-  begin
-    VersionPart := StrToIntDef(Copy(VersionString, 1, P - 1), 0);
-    Delete(VersionString, 1, P);
-  end
-    else
-  begin
-    VersionPart := StrToIntDef(VersionString, 0);
-    VersionString := '';
-  end;
-end;
-
 function CmdLineParamExists(const Value: string): Boolean;
 var
   I: Integer;
@@ -443,12 +428,13 @@ begin
   end;
 end;
 
-function ShouldInstallShellExt(FileName: string; InstalledVersion: string): Boolean;
+function ShouldInstallShellExt: Boolean;
 var
-  ExistingMS, ExistingLS: Cardinal;
-  ExistingMajor, ExistingMinor, ExistingRev, ExistingBuild: Cardinal;
-  InstalledMajor, InstalledMinor, InstalledRev, InstalledBuild: Word;
+  FileName: string;
+  ExistingMajor, ExistingMinor, ExistingRev, ExistingBuild: Word;
 begin
+  FileName := ExpandConstant('{app}\{#ShellExt64FileName}');
+
   if ShellExtNewerCacheFileName = FileName then
   begin
     if ShellExtNewerCacheResult then
@@ -471,7 +457,7 @@ begin
     Result := True;
   end
     else
-  if not GetVersionNumbers(FileName, ExistingMS, ExistingLS) then
+  if not GetVersionComponents(FileName, ExistingMajor, ExistingMinor, ExistingRev, ExistingBuild) then
   begin
     Log(Format('Cannot retrieve version of existing shell extension %s, allowing installation', [FileName]));
     ShellExtNoRestart := False;
@@ -494,23 +480,14 @@ begin
     end
       else
     begin
-      ExistingMajor := ExistingMS shr 16;
-      ExistingMinor := ExistingMS and $FFFF;
-      ExistingRev := ExistingLS shr 16;
-      ExistingBuild := ExistingLS and $FFFF;
       Log(Format('Existing shell extension %s version: %d.%d.%d[.%d]', [FileName, ExistingMajor, ExistingMinor, ExistingRev, ExistingBuild]));
 
-      Log(Format('Installed extension version string: %s', [InstalledVersion]));
-      CutVersionPart(InstalledVersion, InstalledMajor);
-      CutVersionPart(InstalledVersion, InstalledMinor);
-      CutVersionPart(InstalledVersion, InstalledRev);
-      CutVersionPart(InstalledVersion, InstalledBuild);
-      Log(Format('Installed extension version: %d.%d.%d[.%d]', [InstalledMajor, InstalledMinor, InstalledRev, InstalledBuild]));
+      Log(Format('Installed extension version: %d.%d.%d[.%d]', [{#ShellExtMajor}, {#ShellExtMinor}, {#ShellExtRev}, {#ShellExtBuild}]));
 
-      if (InstalledMajor <> ExistingMajor) or
+      if ({#ShellExtMajor} <> ExistingMajor) or
          ((ExistingMajor = 1) and (ExistingMinor <= 1)) then
       begin
-        if InstalledMajor <> ExistingMajor then
+        if {#ShellExtMajor} <> ExistingMajor then
         begin
           Log('Existing shell extension has different major version, allowing installation, and will require restart, if it is locked.')
         end
@@ -524,8 +501,8 @@ begin
         ShellExtNoRestart := False;
       end
         else
-      if (InstalledMinor > ExistingMinor) or
-         ((InstalledMinor = ExistingMinor) and (InstalledRev > ExistingRev)) then
+      if ({#ShellExtMinor} > ExistingMinor) or
+         (({#ShellExtMinor} = ExistingMinor) and ({#ShellExtRev} > ExistingRev)) then
       begin
         Log('Installed shell extension is newer than existing extension, but major version is the same, allowing installation, but we will delay replacing the extension until the next system start, if it is locked.');
         Result := True;
@@ -1541,8 +1518,8 @@ begin
        (not ShellExtNewerCacheResult) then
     begin
       Log('The shell extension was not updated, re-registering the existing version');
-      // IsWin64 = False - Consistently with absence of 64bit flag in [Files]
       try
+        // IsWin64 = False - Consistently with absence of 64bit flag in [Files]
         RegisterServer(False, ShellExtNewerCacheFileName, False);
         Log('Registration successful.');
       except
