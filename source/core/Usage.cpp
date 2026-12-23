@@ -48,21 +48,13 @@ void __fastcall TUsage::Load(THierarchicalStorage * Storage)
 
   if (Storage->OpenSubKey(L"Values", false))
   {
-    TStrings * Names = new TStringList();
-    try
+    std::unique_ptr<TStrings> Names(Storage->GetValueNames());
+    for (int Index = 0; Index < Names->Count; Index++)
     {
-      Storage->GetValueNames(Names);
-      for (int Index = 0; Index < Names->Count; Index++)
-      {
-        UnicodeString Name = Names->Strings[Index];
-        Set(Name, Storage->ReadString(Name, L""));
-      }
-      Storage->CloseSubKey();
+      UnicodeString Name = Names->Strings[Index];
+      Set(Name, Storage->ReadString(Name, L""));
     }
-    __finally
-    {
-      delete Names;
-    }
+    Storage->CloseSubKey();
   }
 
   Load(Storage, L"PeriodCounters", FPeriodCounters);
@@ -74,22 +66,14 @@ void __fastcall TUsage::Load(THierarchicalStorage * Storage,
 {
   if (Storage->OpenSubKey(Name, false))
   {
-    TStrings * Names = new TStringList();
-    try
+    std::unique_ptr<TStrings> Names(Storage->GetValueNames());
+    for (int Index = 0; Index < Names->Count; Index++)
     {
-      Storage->GetValueNames(Names);
-      for (int Index = 0; Index < Names->Count; Index++)
-      {
-        UnicodeString CounterName = Names->Strings[Index];
-        Counters.insert(
-          std::make_pair(CounterName, Storage->ReadInteger(CounterName, 0)));
-      }
-      Storage->CloseSubKey();
+      UnicodeString CounterName = Names->Strings[Index];
+      Counters.insert(
+        std::make_pair(CounterName, Storage->ReadInteger(CounterName, 0)));
     }
-    __finally
-    {
-      delete Names;
-    }
+    Storage->CloseSubKey();
   }
 }
 //---------------------------------------------------------------------------

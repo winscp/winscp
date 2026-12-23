@@ -101,8 +101,7 @@ void TSshHostCAList::Save(THierarchicalStorage * Storage)
 void TSshHostCAList::Load(THierarchicalStorage * Storage)
 {
   FList.clear();
-  std::unique_ptr<TStrings> SubKeys(new TStringList());
-  Storage->GetSubKeyNames(SubKeys.get());
+  std::unique_ptr<TStrings> SubKeys(Storage->GetSubKeyNames());
 
   for (int Index = 0; Index < SubKeys->Count; Index++)
   {
@@ -673,8 +672,7 @@ void __fastcall TConfiguration::CopyAllStringsInSubKey(
 {
   if (CopySubKey(Source, Target, Name))
   {
-    std::unique_ptr<TStrings> Names(new TStringList());
-    Source->GetValueNames(Names.get());
+    std::unique_ptr<TStrings> Names(Source->GetValueNames());
 
     for (int Index = 0; Index < Names->Count; Index++)
     {
@@ -694,8 +692,7 @@ void __fastcall TConfiguration::CopyData(THierarchicalStorage * Source,
   {
     if (CopySubKey(Source, Target, CDCacheKey))
     {
-      std::unique_ptr<TStrings> Names(new TStringList());
-      Source->GetValueNames(Names.get());
+      std::unique_ptr<TStrings> Names(Source->GetValueNames());
 
       for (int Index = 0; Index < Names->Count; Index++)
       {

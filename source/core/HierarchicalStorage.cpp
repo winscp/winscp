@@ -459,8 +459,7 @@ void __fastcall THierarchicalStorage::CloseAll()
 //---------------------------------------------------------------------------
 void __fastcall THierarchicalStorage::ClearSubKeys()
 {
-  std::unique_ptr<TStringList> SubKeys(new TStringList());
-  GetSubKeyNames(SubKeys.get());
+  std::unique_ptr<TStringList> SubKeys(GetSubKeyNames());
   for (int Index = 0; Index < SubKeys->Count; Index++)
   {
     RecursiveDeleteSubKey(SubKeys->Strings[Index]);
@@ -490,14 +489,14 @@ bool THierarchicalStorage::DeleteSubKey(const UnicodeString & Key, bool Recursiv
       }
     }
 
-    std::unique_ptr<TStrings> ValueNames(new TStringList());
+    std::unique_ptr<TStrings> ValueNames;
     if (!Recursive)
     {
-      GetValueNames(ValueNames.get());
+      ValueNames.reset(GetValueNames());
     }
 
     // Only if all subkeys were successfully deleted in ClearSubKeys
-    Result = CanWriteParent && !HasSubKeys() && (ValueNames->Count == 0);
+    Result = CanWriteParent && !HasSubKeys() && ((ValueNames.get() == nullptr) || (ValueNames->Count == 0));
 
     CloseSubKey();
 
@@ -511,8 +510,7 @@ bool THierarchicalStorage::DeleteSubKey(const UnicodeString & Key, bool Recursiv
 //---------------------------------------------------------------------------
 bool __fastcall THierarchicalStorage::HasSubKeys()
 {
-  std::unique_ptr<TStrings> SubKeys(new TStringList());
-  GetSubKeyNames(SubKeys.get());
+  std::unique_ptr<TStrings> SubKeys(GetSubKeyNames());
   bool Result = (SubKeys->Count > 0);
   return Result;
 }
@@ -555,8 +553,7 @@ bool __fastcall THierarchicalStorage::ValueExists(const UnicodeString & Value)
 //---------------------------------------------------------------------------
 void __fastcall THierarchicalStorage::ReadValues(TStrings * Strings, bool MaintainKeys)
 {
-  std::unique_ptr<TStrings> Names(new TStringList());
-  GetValueNames(Names.get());
+  std::unique_ptr<TStrings> Names(GetValueNames());
   for (int Index = 0; Index < Names->Count; Index++)
   {
     if (MaintainKeys)
@@ -572,8 +569,7 @@ void __fastcall THierarchicalStorage::ReadValues(TStrings * Strings, bool Mainta
 //---------------------------------------------------------------------------
 void __fastcall THierarchicalStorage::ClearValues()
 {
-  std::unique_ptr<TStrings> Names(new TStringList());
-  GetValueNames(Names.get());
+  std::unique_ptr<TStrings> Names(GetValueNames());
   for (int Index = 0; Index < Names->Count; Index++)
   {
     DeleteValue(Names->Strings[Index]);
@@ -614,30 +610,29 @@ bool __fastcall THierarchicalStorage::CanRead()
   return HasAccess(hsaRead);
 }
 //---------------------------------------------------------------------------
-void __fastcall THierarchicalStorage::GetSubKeyNames(TStrings * Strings)
+TStringList * THierarchicalStorage::GetSubKeyNames()
 {
+  std::unique_ptr<TStringList> Result(new TStringList());
   if (CanRead())
   {
-    DoGetSubKeyNames(Strings);
+    DoGetSubKeyNames(Result.get());
   }
-  else
-  {
-    Strings->Clear();
-  }
+  return Result.release();
 }
 //---------------------------------------------------------------------------
-void __fastcall THierarchicalStorage::GetValueNames(TStrings * Strings)
+TStringList * THierarchicalStorage::GetValueNames()
 {
+  std::unique_ptr<TStringList> Result(new TStringList());
   if (CanRead())
   {
-    DoGetValueNames(Strings);
+    DoGetValueNames(Result.get());
 
     int Index = 0;
-    while (Index < Strings->Count)
+    while (Index < Result->Count)
     {
-      if (SameText(Strings->Strings[Index], AccessValueName))
+      if (SameText(Result->Strings[Index], AccessValueName))
       {
-        Strings->Delete(Index);
+        Result->Delete(Index);
       }
       else
       {
@@ -645,10 +640,7 @@ void __fastcall THierarchicalStorage::GetValueNames(TStrings * Strings)
       }
     }
   }
-  else
-  {
-    Strings->Clear();
-  }
+  return Result.release();
 }
 //---------------------------------------------------------------------------
 bool __fastcall THierarchicalStorage::ReadBool(const UnicodeString & Name, bool Default)
@@ -1363,10 +1355,10 @@ bool __fastcall TCustomIniFileStorage::DoDeleteSubKey(const UnicodeString & SubK
 //---------------------------------------------------------------------------
 void __fastcall TCustomIniFileStorage::DoGetSubKeyNames(TStrings * Strings)
 {
-  Strings->Clear();
   if (HandleByMasterStorage())
   {
-    FMasterStorage->GetSubKeyNames(Strings);
+    std::unique_ptr<TStrings> MasterStrings(FMasterStorage->GetSubKeyNames());
+    Strings->AddStrings(MasterStrings.get());
   }
   CacheSections();
   for (int i = 0; i < FSections->Count; i++)
@@ -1394,7 +1386,8 @@ void __fastcall TCustomIniFileStorage::DoGetValueNames(TStrings * Strings)
 {
   if (HandleByMasterStorage())
   {
-    FMasterStorage->GetValueNames(Strings);
+    std::unique_ptr<TStrings> MasterStrings(FMasterStorage->GetValueNames());
+    Strings->AddStrings(MasterStrings.get());
   }
   FIniFile->ReadSection(CurrentSection, Strings);
   for (int Index = 0; Index < Strings->Count; Index++)

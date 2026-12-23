@@ -24,8 +24,8 @@ public:
   void __fastcall CloseAll();
   bool __fastcall OpenSubKeyPath(const UnicodeString & KeyPath, bool CanCreate);
   void __fastcall CloseSubKeyPath();
-  void __fastcall GetSubKeyNames(TStrings * Strings);
-  void __fastcall GetValueNames(TStrings * Strings);
+  TStringList * GetSubKeyNames();
+  TStringList * GetValueNames();
   bool __fastcall HasSubKeys();
   bool __fastcall KeyExists(const UnicodeString & SubKey);
   bool __fastcall ValueExists(const UnicodeString & Value);

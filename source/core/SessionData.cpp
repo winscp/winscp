@@ -4858,7 +4858,6 @@ __fastcall TStoredSessionList::~TStoredSessionList()
 void __fastcall TStoredSessionList::Load(THierarchicalStorage * Storage,
   bool AsModified, bool UseDefaults, bool PuttyImport)
 {
-  TStringList *SubKeys = new TStringList();
   TList * Loaded = new TList;
   try
   {
@@ -4866,7 +4865,7 @@ void __fastcall TStoredSessionList::Load(THierarchicalStorage * Storage,
     AutoSort = false;
     bool WasEmpty = (Count == 0);
 
-    Storage->GetSubKeyNames(SubKeys);
+    std::unique_ptr<TStringList> SubKeys(Storage->GetSubKeyNames());
 
     for (int Index = 0; Index < SubKeys->Count; Index++)
     {
@@ -4942,7 +4941,6 @@ void __fastcall TStoredSessionList::Load(THierarchicalStorage * Storage,
   {
     AutoSort = true;
     AlphaSort();
-    delete SubKeys;
     delete Loaded;
   }
 }
@@ -5140,10 +5138,10 @@ void __fastcall TStoredSessionList::ImportFromKnownHosts(TStrings * Lines)
 {
   bool SessionList = false;
   std::unique_ptr<THierarchicalStorage> HostKeyStorage(Configuration->CreateScpStorage(SessionList));
-  std::unique_ptr<TStrings> KeyList(new TStringList());
+  std::unique_ptr<TStrings> KeyList;
   if (OpenHostKeysSubKey(HostKeyStorage.get(), false))
   {
-    HostKeyStorage->GetValueNames(KeyList.get());
+    KeyList.reset(HostKeyStorage->GetValueNames());
   }
   HostKeyStorage.reset(NULL);
 
@@ -5211,7 +5209,7 @@ void __fastcall TStoredSessionList::ImportFromKnownHosts(TStrings * Lines)
           AddToList(HostKeyList, HostKey, L";");
           SessionData->HostKey = HostKeyList;
           // If there's at least one unknown key type for this host, select it
-          if (KeyList->IndexOf(KeyKey) < 0)
+          if ((KeyList.get() == nullptr) || (KeyList->IndexOf(KeyKey) < 0))
           {
             SessionData->Selected = true;
           }
@@ -5575,8 +5573,7 @@ int TStoredSessionList::ImportHostKeys(
   if (OpenHostKeysSubKey(SourceStorage, false) &&
       OpenHostKeysSubKey(TargetStorage, true))
   {
-    std::unique_ptr<TStringList> KeyList(new TStringList());
-    SourceStorage->GetValueNames(KeyList.get());
+    std::unique_ptr<TStringList> KeyList(SourceStorage->GetValueNames());
 
     DebugAssert(Sessions != NULL);
     for (int Index = 0; Index < Sessions->Count; Index++)

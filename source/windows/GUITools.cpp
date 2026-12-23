@@ -273,8 +273,7 @@ void TPuttyCleanupThread::DoExecute(bool HasExpired)
   std::unique_ptr<TStringList> Sessions2(new TStringList());
   if (Storage->OpenRootKey(true))
   {
-    std::unique_ptr<TStrings> SubKeys(new TStringList());
-    Storage->GetSubKeyNames(SubKeys.get());
+    std::unique_ptr<TStrings> SubKeys(Storage->GetSubKeyNames());
     for (int Index = 0; Index < SubKeys->Count; Index++)
     {
       UnicodeString SessionName = SubKeys->Strings[Index];

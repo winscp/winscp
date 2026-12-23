@@ -276,11 +276,9 @@ void __fastcall TCustomWinConfiguration::LoadData(
   DefaultHistory();
   if (Storage->OpenSubKey(L"History", false))
   {
-    TStrings * Names = NULL;
     try
     {
-      Names = new TStringList();
-      Storage->GetSubKeyNames(Names);
+      std::unique_ptr<TStrings> Names(Storage->GetSubKeyNames());
       for (int Index = 0; Index < Names->Count; Index++)
       {
         if (Storage->OpenSubKey(Names->Strings[Index], false))
@@ -313,7 +311,6 @@ void __fastcall TCustomWinConfiguration::LoadData(
     __finally
     {
       Storage->CloseSubKey();
-      delete Names;
     }
   }
 

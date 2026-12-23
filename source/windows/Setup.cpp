@@ -2247,8 +2247,7 @@ UnicodeString GetNetVersionStr()
     std::unique_ptr<TRegistryStorage> Registry(new TRegistryStorage(NDPKey, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY));
     if (Registry->OpenRootKey(false))
     {
-      std::unique_ptr<TStringList> Keys(new TStringList());
-      Registry->GetSubKeyNames(Keys.get());
+      std::unique_ptr<TStringList> Keys(Registry->GetSubKeyNames());
       for (int Index = 0; Index < Keys->Count; Index++)
       {
         UnicodeString Key = Keys->Strings[Index];
@@ -2345,8 +2344,7 @@ UnicodeString GetPowerShellVersionStr()
       new TRegistryStorage(L"SOFTWARE\\Microsoft\\PowerShell", HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY));
     if (Registry->OpenRootKey(false))
     {
-      std::unique_ptr<TStringList> Keys(new TStringList());
-      Registry->GetSubKeyNames(Keys.get());
+      std::unique_ptr<TStringList> Keys(Registry->GetSubKeyNames());
       for (int Index = 0; Index < Keys->Count; Index++)
       {
         UnicodeString Key = Keys->Strings[Index];
@@ -2587,8 +2585,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
     if (Storage->OpenSubKeyPath(TypeLibKey, false))
     {
       Keys->Add(TypeLibKey);
-      std::unique_ptr<TStringList> KeyNames(new TStringList());
-      Storage->GetSubKeyNames(KeyNames.get());
+      std::unique_ptr<TStringList> KeyNames(Storage->GetSubKeyNames());
       if (KeyNames->Count == 0)
       {
         Console->PrintLine(L"Warning: The type library key exists, but no type libraries are present.");
@@ -2604,8 +2601,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
           }
           else
           {
-            std::unique_ptr<TStringList> Platforms(new TStringList());
-            Storage->GetSubKeyNames(Platforms.get());
+            std::unique_ptr<TStringList> Platforms(Storage->GetSubKeyNames());
             if (Platforms->Count == 0)
             {
               Console->PrintLine(FORMAT(L"Warning: Subkey \"0\" for type library \"%s\" exists, but platforms are present.", (Version)));
@@ -2640,8 +2636,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
     }
     Console->PrintLine();
 
-    std::unique_ptr<TStringList> KeyNames(new TStringList());
-    Storage->GetSubKeyNames(KeyNames.get());
+    std::unique_ptr<TStringList> KeyNames(Storage->GetSubKeyNames());
     UnicodeString NamespacePrefix = L"WinSCP.";
     Console->PrintLine(L"Classes:");
     UnicodeString CommonCodeBase;
@@ -2695,8 +2690,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
         ((Storage64.get() == NULL) || Storage64->OpenSubKey(InterfaceKey, false)))
     {
       Console->PrintLine(L"Interfaces:");
-      std::unique_ptr<TStringList> KeyNames2(new TStringList());
-      Storage->GetSubKeyNames(KeyNames2.get());
+      std::unique_ptr<TStringList> KeyNames2(Storage->GetSubKeyNames());
       KeyNames2->Sorted = true;
       for (int Index = 0; Index < KeyNames2->Count; Index++)
       {
@@ -2704,8 +2698,7 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
       }
       if (Storage64.get() != NULL)
       {
-        std::unique_ptr<TStringList> KeyNames64(new TStringList());
-        Storage64->GetSubKeyNames(KeyNames64.get());
+        std::unique_ptr<TStringList> KeyNames64(Storage64->GetSubKeyNames());
         for (int Index = 0; Index < KeyNames64->Count; Index++)
         {
           UnicodeString Key64 = KeyNames64->Strings[Index];
@@ -2757,16 +2750,14 @@ static void DoCollectComRegistration(TConsole * Console, TStrings * Keys)
     if (Storage->OpenSubKey(L"Record", false))
     {
       Console->PrintLine(L"Value types:");
-      std::unique_ptr<TStringList> KeyNames3(new TStringList());
-      Storage->GetSubKeyNames(KeyNames3.get());
+      std::unique_ptr<TStringList> KeyNames3(Storage->GetSubKeyNames());
       int Found3 = 0;
       for (int Index = 0; Index < KeyNames3->Count; Index++)
       {
         UnicodeString KeyName = KeyNames3->Strings[Index];
         if (Storage->OpenSubKey(KeyName, false))
         {
-          std::unique_ptr<TStringList> Versions(new TStringList());
-          Storage->GetSubKeyNames(Versions.get());
+          std::unique_ptr<TStringList> Versions(Storage->GetSubKeyNames());
           UnicodeString VersionsStr;
           std::unique_ptr<TStringList> Classes(CreateSortedStringList());
           for (int Index2 = 0; Index2 < Versions->Count; Index2++)

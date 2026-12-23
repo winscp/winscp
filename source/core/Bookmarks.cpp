@@ -34,8 +34,7 @@ void TBookmarks::Load(THierarchicalStorage * Storage)
   {
     if (Storage->OpenSubKey(Keys[i], false))
     {
-      std::unique_ptr<TStrings> BookmarkKeys(new TStringList());
-      Storage->GetSubKeyNames(BookmarkKeys.get());
+      std::unique_ptr<TStrings> BookmarkKeys(Storage->GetSubKeyNames());
       for (int Index = 0; Index < BookmarkKeys->Count; Index++)
       {
         UnicodeString Key = BookmarkKeys->Strings[Index];
@@ -68,78 +67,70 @@ void TBookmarks::Load(THierarchicalStorage * Storage)
 void __fastcall TBookmarks::LoadLevel(THierarchicalStorage * Storage, const UnicodeString Key,
   int Index, TBookmarkList * BookmarkList)
 {
-  TStrings * Names = new TStringList();
-  try
+  std::unique_ptr<TStrings> Names(Storage->GetValueNames());
+  UnicodeString Name;
+  UnicodeString Directory;
+  TShortCut ShortCut = TShortCut();
+  for (int i = 0; i < Names->Count; i++)
   {
-    Storage->GetValueNames(Names);
-    UnicodeString Name;
-    UnicodeString Directory;
-    TShortCut ShortCut = TShortCut();
-    for (int i = 0; i < Names->Count; i++)
+    Name = Names->Strings[i];
+    bool IsDirectory = (Index == 0) || (Index == 1);
+    if (IsDirectory)
     {
-      Name = Names->Strings[i];
-      bool IsDirectory = (Index == 0) || (Index == 1);
-      if (IsDirectory)
-      {
-        Directory = Storage->ReadString(Name, L"");
-      }
-      else
-      {
-        Directory = L""; // use only in case of malformed config
-        ShortCut = static_cast<TShortCut>(Storage->ReadInteger(Name, 0));
-      }
-      TBookmark * Bookmark;
-      if (IsNumber(Name))
-      {
-        DebugAssert(IsDirectory); // unless malformed
-        Name = Directory;
-      }
-      if (!Name.IsEmpty())
-      {
-        Bookmark = BookmarkList->FindByName(Key, Name);
-        bool New;
-        New = (Bookmark == NULL);
-        if (New)
-        {
-          Bookmark = new TBookmark();
-          Bookmark->Node = Key;
-          Bookmark->Name = Name;
-        }
-        switch (Index)
-        {
-          case 0:
-            Bookmark->Local = Directory;
-            break;
-
-          case 1:
-            Bookmark->Remote = Directory;
-            break;
-
-          case 2:
-            Bookmark->ShortCut = ShortCut;
-            break;
-        }
-        if (New)
-        {
-          BookmarkList->Add(Bookmark);
-        }
-      }
+      Directory = Storage->ReadString(Name, L"");
     }
-
-    Storage->GetSubKeyNames(Names);
-    for (int i = 0; i < Names->Count; i++)
+    else
     {
-      Name = Names->Strings[i];
-      if (Storage->OpenSubKey(Name, false))
+      Directory = L""; // use only in case of malformed config
+      ShortCut = static_cast<TShortCut>(Storage->ReadInteger(Name, 0));
+    }
+    TBookmark * Bookmark;
+    if (IsNumber(Name))
+    {
+      DebugAssert(IsDirectory); // unless malformed
+      Name = Directory;
+    }
+    if (!Name.IsEmpty())
+    {
+      Bookmark = BookmarkList->FindByName(Key, Name);
+      bool New;
+      New = (Bookmark == NULL);
+      if (New)
       {
-        LoadLevel(Storage, Key + (Key.IsEmpty() ? L"" : L"/") + Name, Index, BookmarkList);
-        Storage->CloseSubKey();
+        Bookmark = new TBookmark();
+        Bookmark->Node = Key;
+        Bookmark->Name = Name;
+      }
+      switch (Index)
+      {
+        case 0:
+          Bookmark->Local = Directory;
+          break;
+
+        case 1:
+          Bookmark->Remote = Directory;
+          break;
+
+        case 2:
+          Bookmark->ShortCut = ShortCut;
+          break;
+      }
+      if (New)
+      {
+        BookmarkList->Add(Bookmark);
       }
     }
   }
-  __finally
+
+  Names.reset(Storage->GetSubKeyNames());
+  for (int i = 0; i < Names->Count; i++)
   {
-    delete Names;
+    Name = Names->Strings[i];
+    if (Storage->OpenSubKey(Name, false))
+    {
+      LoadLevel(Storage, Key + (Key.IsEmpty() ? L"" : L"/") + Name, Index, BookmarkList);
+      Storage->CloseSubKey();
+    }
   }
 }
 //---------------------------------------------------------------------------
