@@ -208,36 +208,29 @@ static TForm * __fastcall CreateMessageDialogEx(const UnicodeString Msg,
           NEVER_SHOW_AGAIN : NEVER_ASK_AGAIN);
   }
 
-  TForm * Dialog = CreateMoreMessageDialog(Msg, MoreMessages, DlgType, Answers,
-    Aliases, AliasesCount, TimeoutAnswer, &TimeoutButton, ImageName, NeverAskAgainCaption,
-    MoreMessagesUrl, MoreMessagesSize, CustomCaption);
+  std::unique_ptr<TForm> Dialog(
+    CreateMoreMessageDialog(Msg, MoreMessages, DlgType, Answers,
+      Aliases, AliasesCount, TimeoutAnswer, &TimeoutButton, ImageName, NeverAskAgainCaption,
+      MoreMessagesUrl, MoreMessagesSize, CustomCaption));
 
-  try
+  if (HasNeverAskAgain && DebugAlwaysTrue(Params != NULL))
   {
-    if (HasNeverAskAgain && DebugAlwaysTrue(Params != NULL))
+    TCheckBox * NeverAskAgainCheck = FindNeverAskAgainCheck(Dialog.get());
+    NeverAskAgainCheck->Checked = Params->NeverAskAgainCheckedInitially;
+    if (Params->NeverAskAgainAnswer > 0)
     {
-      TCheckBox * NeverAskAgainCheck = FindNeverAskAgainCheck(Dialog);
-      NeverAskAgainCheck->Checked = Params->NeverAskAgainCheckedInitially;
-      if (Params->NeverAskAgainAnswer > 0)
-      {
-        NeverAskAgainCheck->Tag = Params->NeverAskAgainAnswer;
-      }
-      NeverAskAgainCheck->OnClick = MakeMethod<TNotifyEvent>(NULL, NeverAskAgainCheckClick);
+      NeverAskAgainCheck->Tag = Params->NeverAskAgainAnswer;
     }
+    NeverAskAgainCheck->OnClick = MakeMethod<TNotifyEvent>(NULL, NeverAskAgainCheckClick);
+  }
 
-    Dialog->HelpKeyword = HelpKeyword;
-    if (FLAGSET(Answers, qaHelp))
-    {
-      Dialog->BorderIcons = Dialog->BorderIcons << biHelp;
-    }
-    ResetSystemSettings(Dialog);
-  }
-  catch(...)
+  Dialog->HelpKeyword = HelpKeyword;
+  if (FLAGSET(Answers, qaHelp))
   {
-    delete Dialog;
-    throw;
+    Dialog->BorderIcons = Dialog->BorderIcons << biHelp;
   }
-  return Dialog;
+  ResetSystemSettings(Dialog.get());
+  return Dialog.release();
 }
 //---------------------------------------------------------------------------
 unsigned int __fastcall ExecuteMessageDialog(TForm * Dialog, unsigned int Answers, const TMessageParams * Params)

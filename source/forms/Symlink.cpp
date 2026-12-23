@@ -9,27 +9,19 @@
 bool __fastcall DoSymlinkDialog(UnicodeString & FileName, UnicodeString & PointTo,
   TOperationSide Side, bool & SymbolicLink, bool Edit, bool AllowHardLink)
 {
-  bool Result;
-  TSymlinkDialog * Dialog = new TSymlinkDialog(Application);
-  try
+  std::unique_ptr<TSymlinkDialog> Dialog(new TSymlinkDialog(Application));
+  Dialog->FileName = FileName;
+  Dialog->PointTo = PointTo;
+  Dialog->Side = Side;
+  Dialog->SymbolicLink = SymbolicLink;
+  Dialog->Edit = Edit;
+  Dialog->AllowHardLink = AllowHardLink;
+  bool Result = Dialog->Execute();
+  if (Result)
   {
-    Dialog->FileName = FileName;
-    Dialog->PointTo = PointTo;
-    Dialog->Side = Side;
-    Dialog->SymbolicLink = SymbolicLink;
-    Dialog->Edit = Edit;
-    Dialog->AllowHardLink = AllowHardLink;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      FileName = Dialog->FileName;
-      PointTo = Dialog->PointTo;
-      SymbolicLink = Dialog->SymbolicLink;
-    }
-  }
-  __finally
-  {
-    delete Dialog;
+    FileName = Dialog->FileName;
+    PointTo = Dialog->PointTo;
+    SymbolicLink = Dialog->SymbolicLink;
   }
   return Result;
 }

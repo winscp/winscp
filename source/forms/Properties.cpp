@@ -17,19 +17,11 @@ bool __fastcall DoPropertiesDialog(TStrings * FileList,
   int AllowedChanges, int Options, TCalculateSizeEvent OnCalculateSize,
   TCalculateChecksumEvent OnCalculateChecksum)
 {
-  bool Result;
-  TPropertiesDialog * PropertiesDialog = new TPropertiesDialog(Application,
-    FileList, Directory, GroupList, UserList, ChecksumAlgs, AllowedChanges, Options,
-    OnCalculateSize, OnCalculateChecksum);
-  try
-  {
-    Result = PropertiesDialog->Execute(*Properties);
-  }
-  __finally
-  {
-    delete PropertiesDialog;
-  }
-  return Result;
+  std::unique_ptr<TPropertiesDialog> PropertiesDialog(
+    new TPropertiesDialog(Application,
+      FileList, Directory, GroupList, UserList, ChecksumAlgs, AllowedChanges, Options,
+      OnCalculateSize, OnCalculateChecksum));
+  return PropertiesDialog->Execute(*Properties);
 }
 //---------------------------------------------------------------------
 __fastcall TPropertiesDialog::TPropertiesDialog(TComponent* AOwner,

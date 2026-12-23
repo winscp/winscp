@@ -12,18 +12,9 @@ bool __fastcall DoRemoteCopyDialog(
   TDirectRemoteCopy AllowDirectCopy, bool Multi, void *& Session, UnicodeString & Target, UnicodeString & FileMask,
   bool & DirectCopy, void * CurrentSession, TDirectoryExistsEvent OnDirectoryExists, bool TargetConfirmed)
 {
-  bool Result;
-  TRemoteTransferDialog * Dialog = SafeFormCreate<TRemoteTransferDialog>();
-  try
-  {
-    Dialog->Init(Multi, Sessions, Directories, AllowDirectCopy, CurrentSession, OnDirectoryExists, TargetConfirmed);
-    Result = Dialog->Execute(Session, Target, FileMask, DirectCopy);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TRemoteTransferDialog> Dialog(SafeFormCreate<TRemoteTransferDialog>());
+  Dialog->Init(Multi, Sessions, Directories, AllowDirectCopy, CurrentSession, OnDirectoryExists, TargetConfirmed);
+  return Dialog->Execute(Session, Target, FileMask, DirectCopy);
 }
 //---------------------------------------------------------------------------
 __fastcall TRemoteTransferDialog::TRemoteTransferDialog(TComponent * Owner)

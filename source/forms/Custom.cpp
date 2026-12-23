@@ -567,16 +567,9 @@ TSessionData * __fastcall DoSaveSession(TSessionData * SessionData,
   else
   {
     // This can be a standalone dialog when used with save URL (from GetLoginData)
-    TSaveSessionDialog * Dialog = SafeFormCreate<TSaveSessionDialog>();
-    try
-    {
-      Dialog->Init((PSavePassword != NULL), NotRecommendedSavingPassword, AdditionalFolders);
-      Result = Dialog->Execute(SessionName, SavePassword, CreateShortcut, SessionData->Name);
-    }
-    __finally
-    {
-      delete Dialog;
-    }
+    std::unique_ptr<TSaveSessionDialog> Dialog(SafeFormCreate<TSaveSessionDialog>());
+    Dialog->Init((PSavePassword != NULL), NotRecommendedSavingPassword, AdditionalFolders);
+    Result = Dialog->Execute(SessionName, SavePassword, CreateShortcut, SessionData->Name);
   }
 
   TSessionData * NewSession = NULL;
@@ -774,17 +767,8 @@ bool __fastcall TShortCutDialog::Execute(TShortCut & ShortCut)
 bool __fastcall DoShortCutDialog(TShortCut & ShortCut,
   const TShortCuts & ShortCuts, UnicodeString HelpKeyword)
 {
-  bool Result;
-  TShortCutDialog * Dialog = new TShortCutDialog(ShortCuts, HelpKeyword);
-  try
-  {
-    Result = Dialog->Execute(ShortCut);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TShortCutDialog> Dialog(new TShortCutDialog(ShortCuts, HelpKeyword));
+  return Dialog->Execute(ShortCut);
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------

@@ -10,18 +10,9 @@
 bool __fastcall DoCopyParamCustomDialog(TCopyParamType & CopyParam,
   int CopyParamAttrs)
 {
-  bool Result;
-  TCopyParamCustomDialog * Dialog = new TCopyParamCustomDialog(
-    GetFormOwner(), CopyParamAttrs, 0);
-  try
-  {
-    Result = Dialog->Execute(CopyParam);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TCopyParamCustomDialog> Dialog(
+    new TCopyParamCustomDialog(GetFormOwner(), CopyParamAttrs, 0));
+  return Dialog->Execute(CopyParam);
 }
 //---------------------------------------------------------------------------
 // Dummy parameter distinguishes the constructor from Object Pascals TForm::CreateNew

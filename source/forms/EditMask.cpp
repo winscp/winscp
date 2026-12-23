@@ -9,17 +9,8 @@
 //---------------------------------------------------------------------------
 bool __fastcall DoEditMaskDialog(TFileMasks & Mask)
 {
-  bool Result;
-  TEditMaskDialog * Dialog = new TEditMaskDialog(GetFormOwner());
-  try
-  {
-    Result = Dialog->Execute(Mask);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TEditMaskDialog> Dialog(new TEditMaskDialog(GetFormOwner()));
+  return Dialog->Execute(Mask);
 }
 //---------------------------------------------------------------------------
 __fastcall TEditMaskDialog::TEditMaskDialog(TComponent* Owner)

@@ -16,43 +16,35 @@ bool DoFullSynchronizeDialog(
   const TUsableCopyParamAttrs & CopyParamAttrs, TFullSynchronizeInNewWindow OnFullSynchronizeInNewWindow,
   int AutoSubmit)
 {
-  bool Result;
-  TFullSynchronizeDialog * Dialog = SafeFormCreate<TFullSynchronizeDialog>();
-  try
+  std::unique_ptr<TFullSynchronizeDialog> Dialog(SafeFormCreate<TFullSynchronizeDialog>());
+  Dialog->Init(Options, CopyParamAttrs, OnFullSynchronizeInNewWindow);
+  Dialog->Mode = Mode;
+  Dialog->Params = Params;
+  Dialog->Directory1 = Directory1;
+  Dialog->Directory2 = Directory2;
+  if (CopyParams != NULL)
   {
-    Dialog->Init(Options, CopyParamAttrs, OnFullSynchronizeInNewWindow);
-    Dialog->Mode = Mode;
-    Dialog->Params = Params;
-    Dialog->Directory1 = Directory1;
-    Dialog->Directory2 = Directory2;
+    Dialog->CopyParams = *CopyParams;
+  }
+  Dialog->SaveSettings = SaveSettings;
+  Dialog->SaveMode = SaveMode;
+  if (AutoSubmit > 0)
+  {
+    InitiateDialogTimeout(Dialog.get(), AutoSubmit * MSecsPerSec, Dialog->OkButton);
+  }
+  bool Result = Dialog->Execute();
+  if (Result)
+  {
+    Mode = Dialog->Mode;
+    Params = Dialog->Params;
+    Directory1 = Dialog->Directory1;
+    Directory2 = Dialog->Directory2;
     if (CopyParams != NULL)
     {
-      Dialog->CopyParams = *CopyParams;
+      *CopyParams = Dialog->CopyParams;
     }
-    Dialog->SaveSettings = SaveSettings;
-    Dialog->SaveMode = SaveMode;
-    if (AutoSubmit > 0)
-    {
-      InitiateDialogTimeout(Dialog, AutoSubmit * MSecsPerSec, Dialog->OkButton);
-    }
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      Mode = Dialog->Mode;
-      Params = Dialog->Params;
-      Directory1 = Dialog->Directory1;
-      Directory2 = Dialog->Directory2;
-      if (CopyParams != NULL)
-      {
-        *CopyParams = Dialog->CopyParams;
-      }
-      SaveSettings = Dialog->SaveSettings;
-      SaveMode = Dialog->SaveMode;
-    }
-  }
-  __finally
-  {
-    delete Dialog;
+    SaveSettings = Dialog->SaveSettings;
+    SaveMode = Dialog->SaveMode;
   }
   return Result;
 }

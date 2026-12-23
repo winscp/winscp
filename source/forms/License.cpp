@@ -11,16 +11,8 @@ static UnicodeString LicenseStr[2] =
 //---------------------------------------------------------------------------
 void __fastcall DoLicenseDialog(TLicense License)
 {
-  TLicenseDialog * LicenseDialog = NULL;
-  try
-  {
-    LicenseDialog = new TLicenseDialog(Application, License);
-    LicenseDialog->ShowModal();
-  }
-  __finally
-  {
-    delete LicenseDialog;
-  }
+  std::unique_ptr<TLicenseDialog> LicenseDialog(new TLicenseDialog(Application, License));
+  LicenseDialog->ShowModal();
 }
 //---------------------------------------------------------------------------
 __fastcall TLicenseDialog::TLicenseDialog(TComponent * Owner, TLicense License)

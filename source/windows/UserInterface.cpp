@@ -1408,26 +1408,18 @@ void __fastcall TMasterPasswordDialog::DoValidate()
 static bool __fastcall DoMasterPasswordDialog(bool Current,
   UnicodeString & NewPassword)
 {
-  bool Result;
   // This can be a standalone dialog when opening session from commandline
-  TMasterPasswordDialog * Dialog = SafeFormCreate<TMasterPasswordDialog>();
-  try
+  std::unique_ptr<TMasterPasswordDialog> Dialog(SafeFormCreate<TMasterPasswordDialog>());
+  Dialog->Init(Current);
+  UnicodeString CurrentPassword;
+  bool Result = Dialog->Execute(CurrentPassword, NewPassword);
+  if (Result)
   {
-    Dialog->Init(Current);
-    UnicodeString CurrentPassword;
-    Result = Dialog->Execute(CurrentPassword, NewPassword);
-    if (Result)
+    if ((Current || WinConfiguration->UseMasterPassword) &&
+        DebugAlwaysTrue(!CurrentPassword.IsEmpty()))
     {
-      if ((Current || WinConfiguration->UseMasterPassword) &&
-          DebugAlwaysTrue(!CurrentPassword.IsEmpty()))
-      {
-        WinConfiguration->SetMasterPassword(CurrentPassword);
-      }
+      WinConfiguration->SetMasterPassword(CurrentPassword);
     }
-  }
-  __finally
-  {
-    delete Dialog;
   }
   return Result;
 }

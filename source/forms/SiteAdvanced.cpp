@@ -18,16 +18,8 @@
 //---------------------------------------------------------------------------
 bool __fastcall DoSiteAdvancedDialog(TSessionData * SessionData)
 {
-  TSiteAdvancedDialog * SiteAdvancedDialog = new TSiteAdvancedDialog(Application);
-  bool Result;
-  try
-  {
-    Result = SiteAdvancedDialog->Execute(SessionData);
-  }
-  __finally
-  {
-    delete SiteAdvancedDialog;
-  }
+  std::unique_ptr<TSiteAdvancedDialog> SiteAdvancedDialog(new TSiteAdvancedDialog(Application));
+  bool Result = SiteAdvancedDialog->Execute(SessionData);
   return Result;
 }
 //---------------------------------------------------------------------

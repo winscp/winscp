@@ -13,25 +13,17 @@ bool __fastcall DoOpenDirectoryDialog(TOpenDirectoryMode Mode, TOperationSide Si
   UnicodeString & Directory, TStrings * Directories, TTerminal * Terminal,
   bool AllowSwitch)
 {
-  bool Result;
-  TOpenDirectoryDialog * Dialog = new TOpenDirectoryDialog(Application);
-  try
+  std::unique_ptr<TOpenDirectoryDialog> Dialog(new TOpenDirectoryDialog(Application));
+  Dialog->Mode = Mode;
+  Dialog->OperationSide = Side;
+  Dialog->Directory = Directory;
+  Dialog->Directories = Directories;
+  Dialog->Terminal = Terminal;
+  Dialog->AllowSwitch = AllowSwitch;
+  bool Result = Dialog->Execute();
+  if (Result)
   {
-    Dialog->Mode = Mode;
-    Dialog->OperationSide = Side;
-    Dialog->Directory = Directory;
-    Dialog->Directories = Directories;
-    Dialog->Terminal = Terminal;
-    Dialog->AllowSwitch = AllowSwitch;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      Directory = Dialog->Directory;
-    }
-  }
-  __finally
-  {
-    delete Dialog;
+    Directory = Dialog->Directory;
   }
   return Result;
 }

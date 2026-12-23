@@ -19,17 +19,9 @@
 static void __fastcall DoAboutDialog(TConfiguration * AConfiguration,
   bool AllowLicense, TRegistration * Registration, bool LoadThirdParty)
 {
-  TAboutDialog * AboutDialog = NULL;
-  try
-  {
-    AboutDialog = new TAboutDialog(Application, AConfiguration, AllowLicense,
-      Registration, LoadThirdParty);
-    AboutDialog->ShowModal();
-  }
-  __finally
-  {
-    delete AboutDialog;
-  }
+  std::unique_ptr<TAboutDialog> AboutDialog(
+    new TAboutDialog(Application, AConfiguration, AllowLicense, Registration, LoadThirdParty));
+  AboutDialog->ShowModal();
 }
 //---------------------------------------------------------------------------
 void __fastcall DoAboutDialog(TConfiguration * AConfiguration,

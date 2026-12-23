@@ -27,17 +27,9 @@ const int OpenFolderImageIndex = 6;
 bool DoLoginDialog(TList * DataList, TForm * LinkedForm, bool NeedTerminal)
 {
   DebugAssert(DataList != NULL);
-  TLoginDialog * LoginDialog = SafeFormCreate<TLoginDialog>();
-  bool Result;
-  try
-  {
-    LoginDialog->Init(LinkedForm, NeedTerminal);
-    Result = LoginDialog->Execute(DataList);
-  }
-  __finally
-  {
-    delete LoginDialog;
-  }
+  std::unique_ptr<TLoginDialog> LoginDialog(SafeFormCreate<TLoginDialog>());
+  LoginDialog->Init(LinkedForm, NeedTerminal);
+  bool Result = LoginDialog->Execute(DataList);
   return Result;
 }
 //---------------------------------------------------------------------

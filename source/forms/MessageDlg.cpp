@@ -849,7 +849,8 @@ TForm * __fastcall TMessageForm::Create(const UnicodeString & Msg,
     *TimeoutButton = NULL;
   }
 
-  TMessageForm * Result = SafeFormCreate<TMessageForm>();
+  std::unique_ptr<TMessageForm> ResultOwner(SafeFormCreate<TMessageForm>());
+  TMessageForm * Result = ResultOwner.get();
 
   TColor MainInstructionColor;
   HFONT MainInstructionFont;
@@ -1317,7 +1318,7 @@ TForm * __fastcall TMessageForm::Create(const UnicodeString & Msg,
     DebugCheck(Result->InitAccessibility());
   }
 
-  return Result;
+  return ResultOwner.release();
 }
 //---------------------------------------------------------------------------
 TForm * __fastcall CreateMoreMessageDialog(const UnicodeString & Msg,

@@ -19,6 +19,7 @@ public:
     const UnicodeString & NeverAskAgainCaption, const UnicodeString & MoreMessagesUrl,
     TSize MoreMessagesSize, const UnicodeString & CustomCaption);
 
+  virtual __fastcall ~TMessageForm();
   virtual int __fastcall ShowModal();
   void __fastcall InsertPanel(TPanel * Panel);
   int __fastcall GetContentWidth();
@@ -26,7 +27,6 @@ public:
 
 protected:
   __fastcall TMessageForm(TComponent * AOwner);
-  virtual __fastcall ~TMessageForm();
 
   DYNAMIC void __fastcall KeyDown(Word & Key, TShiftState Shift);
   DYNAMIC void __fastcall KeyUp(Word & Key, TShiftState Shift);

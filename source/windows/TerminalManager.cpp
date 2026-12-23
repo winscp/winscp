@@ -1388,24 +1388,16 @@ void __fastcall TTerminalManager::TerminalPromptUser(
   }
   else
   {
+    std::unique_ptr<TAuthenticateForm> AuthenticateFormOwner;
     TAuthenticateForm * AuthenticateForm = FAuthenticateForm;
     if (AuthenticateForm == NULL)
     {
       AuthenticateForm = MakeAuthenticateForm(Terminal);
+      AuthenticateFormOwner.reset(AuthenticateForm);
     }
 
-    try
-    {
-      Result = AuthenticateForm->PromptUser(Kind, Name, Instructions, Prompts, Results,
-        (FAuthenticateForm != NULL), Terminal->StoredCredentialsTried);
-    }
-    __finally
-    {
-      if (FAuthenticateForm == NULL)
-      {
-        delete AuthenticateForm;
-      }
-    }
+    Result = AuthenticateForm->PromptUser(Kind, Name, Instructions, Prompts, Results,
+      (FAuthenticateForm != NULL), Terminal->StoredCredentialsTried);
   }
 }
 //---------------------------------------------------------------------------
@@ -1414,23 +1406,15 @@ void __fastcall TTerminalManager::TerminalDisplayBanner(
   const UnicodeString & Banner, bool & NeverShowAgain, int Options, unsigned int & Params)
 {
   DebugAssert(FAuthenticateForm != NULL);
+  std::unique_ptr<TAuthenticateForm> AuthenticateFormOwner;
   TAuthenticateForm * AuthenticateForm = FAuthenticateForm;
   if (AuthenticateForm == NULL)
   {
     AuthenticateForm = MakeAuthenticateForm(Terminal);
+    AuthenticateFormOwner.reset(AuthenticateForm);
   }
 
-  try
-  {
-    AuthenticateForm->Banner(Banner, NeverShowAgain, Options, Params);
-  }
-  __finally
-  {
-    if (FAuthenticateForm == NULL)
-    {
-      delete AuthenticateForm;
-    }
-  }
+  AuthenticateForm->Banner(Banner, NeverShowAgain, Options, Params);
 }
 //---------------------------------------------------------------------------
 void __fastcall TTerminalManager::TerminalShowExtendedException(

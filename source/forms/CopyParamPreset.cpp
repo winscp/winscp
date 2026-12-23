@@ -11,17 +11,9 @@ bool __fastcall DoCopyParamPresetDialog(TCopyParamList * CopyParamList,
   int & Index, TCopyParamPresetMode Mode, TCopyParamRuleData * CurrentRuleData,
   const TCopyParamType & DefaultCopyParams)
 {
-  bool Result;
-  TCopyParamPresetDialog * Dialog = new TCopyParamPresetDialog(GetFormOwner(), Mode, CurrentRuleData);
-  try
-  {
-    Result = Dialog->Execute(CopyParamList, Index, DefaultCopyParams);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TCopyParamPresetDialog> Dialog(
+    new TCopyParamPresetDialog(GetFormOwner(), Mode, CurrentRuleData));
+  return Dialog->Execute(CopyParamList, Index, DefaultCopyParams);
 }
 //---------------------------------------------------------------------------
 __fastcall TCopyParamPresetDialog::TCopyParamPresetDialog(TComponent * Owner,

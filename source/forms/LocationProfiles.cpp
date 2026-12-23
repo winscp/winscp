@@ -14,28 +14,20 @@ bool __fastcall LocationProfilesDialog(TOpenDirectoryMode Mode,
   TOperationSide Side, UnicodeString & LocalDirectory, UnicodeString & RemoteDirectory,
   TStrings * LocalDirectories, TStrings * RemoteDirectories, TTerminal * Terminal)
 {
-  bool Result;
-  TLocationProfilesDialog * Dialog = new TLocationProfilesDialog(Application);
-  try
-  {
-    Dialog->LocalDirectory = LocalDirectory;
-    Dialog->RemoteDirectory = RemoteDirectory;
-    Dialog->OperationSide = Side;
-    Dialog->Terminal = Terminal;
-    Dialog->RemoteDirectories = RemoteDirectories;
-    Dialog->LocalDirectories = LocalDirectories;
-    Dialog->Mode = Mode;
+  std::unique_ptr<TLocationProfilesDialog> Dialog(new TLocationProfilesDialog(Application));
+  Dialog->LocalDirectory = LocalDirectory;
+  Dialog->RemoteDirectory = RemoteDirectory;
+  Dialog->OperationSide = Side;
+  Dialog->Terminal = Terminal;
+  Dialog->RemoteDirectories = RemoteDirectories;
+  Dialog->LocalDirectories = LocalDirectories;
+  Dialog->Mode = Mode;
 
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      LocalDirectory = Dialog->LocalDirectory;
-      RemoteDirectory = Dialog->RemoteDirectory;
-    }
-  }
-  __finally
+  bool Result = Dialog->Execute();
+  if (Result)
   {
-    delete Dialog;
+    LocalDirectory = Dialog->LocalDirectory;
+    RemoteDirectory = Dialog->RemoteDirectory;
   }
   return Result;
 }
@@ -513,69 +505,62 @@ bool __fastcall TLocationProfilesDialog::AddAsBookmark(TObject * Sender, bool In
       }
     }
 
-    TBookmarkNameDialog * Dialog = new TBookmarkNameDialog(PeerBookmarks, Initial);
-    try
+    std::unique_ptr<TBookmarkNameDialog> Dialog(new TBookmarkNameDialog(PeerBookmarks, Initial));
+    bool Shared = WinConfiguration->UseSharedBookmarks;
+    Result = Dialog->Execute(BookmarkName, Shared);
+    if (Result)
     {
-      bool Shared = WinConfiguration->UseSharedBookmarks;
-      Result = Dialog->Execute(BookmarkName, Shared);
-      if (Result)
+      if (Initial)
       {
-        if (Initial)
-        {
-          WinConfiguration->UseSharedBookmarks = Shared;
-          PageControl->ActivePage = GetProfilesSheet();
-          BookmarkList = GetBookmarkList(PageControl->ActivePage);
-          ProfilesView = GetProfilesView(PageControl->ActivePage);
-        }
+        WinConfiguration->UseSharedBookmarks = Shared;
+        PageControl->ActivePage = GetProfilesSheet();
+        BookmarkList = GetBookmarkList(PageControl->ActivePage);
+        ProfilesView = GetProfilesView(PageControl->ActivePage);
+      }
 
-        TBookmark * Bookmark = BookmarkList->FindByName(SelectedNode, BookmarkName);
-        if (Bookmark != NULL)
-        {
-          Bookmark->Local = LocalDirectory;
-          Bookmark->Remote = RemoteDirectory;
+      TBookmark * Bookmark = BookmarkList->FindByName(SelectedNode, BookmarkName);
+      if (Bookmark != NULL)
+      {
+        Bookmark->Local = LocalDirectory;
+        Bookmark->Remote = RemoteDirectory;
 
-          for (int Index = 0; Index < ProfilesView->Items->Count; Index++)
+        for (int Index = 0; Index < ProfilesView->Items->Count; Index++)
+        {
+          TTreeNode * Node = ProfilesView->Items->Item[Index];
+          if (Node->Data == Bookmark)
           {
-            TTreeNode * Node = ProfilesView->Items->Item[Index];
-            if (Node->Data == Bookmark)
-            {
-              Selected = Node;
-              break;
-            }
+            Selected = Node;
+            break;
           }
+        }
+      }
+      else
+      {
+        Bookmark = new TBookmark();
+        Bookmark->Name = BookmarkName;
+        Bookmark->Local = LocalDirectory;
+        Bookmark->Remote = RemoteDirectory;
+        if (SelectedBookmark != NULL)
+        {
+          Bookmark->Node = SelectedBookmark->Node;
+          BookmarkList->InsertBefore(SelectedBookmark, Bookmark);
+          Selected = ProfilesView->Items->InsertObject(Selected, BookmarkText(Bookmark), Bookmark);
+        }
+        else if ((Selected != NULL) && (SelectedBookmark == NULL))
+        {
+          // must be a folder
+          DebugAssert(!Selected->Parent); // more than one level of folders is not supported
+          Bookmark->Node = Selected->Text;
+          BookmarkList->Add(Bookmark);
+          Selected = ProfilesView->Items->AddChildObject(Selected, BookmarkText(Bookmark), Bookmark);
         }
         else
         {
-          Bookmark = new TBookmark();
-          Bookmark->Name = BookmarkName;
-          Bookmark->Local = LocalDirectory;
-          Bookmark->Remote = RemoteDirectory;
-          if (SelectedBookmark != NULL)
-          {
-            Bookmark->Node = SelectedBookmark->Node;
-            BookmarkList->InsertBefore(SelectedBookmark, Bookmark);
-            Selected = ProfilesView->Items->InsertObject(Selected, BookmarkText(Bookmark), Bookmark);
-          }
-          else if ((Selected != NULL) && (SelectedBookmark == NULL))
-          {
-            // must be a folder
-            DebugAssert(!Selected->Parent); // more than one level of folders is not supported
-            Bookmark->Node = Selected->Text;
-            BookmarkList->Add(Bookmark);
-            Selected = ProfilesView->Items->AddChildObject(Selected, BookmarkText(Bookmark), Bookmark);
-          }
-          else
-          {
-            BookmarkList->Add(Bookmark);
-            Selected = ProfilesView->Items->AddObject(NULL, BookmarkText(Bookmark), Bookmark);
-          }
+          BookmarkList->Add(Bookmark);
+          Selected = ProfilesView->Items->AddObject(NULL, BookmarkText(Bookmark), Bookmark);
         }
-        ProfilesView->Selected = Selected;
       }
-    }
-    __finally
-    {
-      delete Dialog;
+      ProfilesView->Selected = Selected;
     }
   }
   __finally
@@ -860,54 +845,47 @@ void __fastcall TLocationProfilesDialog::BookmarkMoveToButtonClick(TObject * Sen
   DebugAssert(ProfilesView->Selected->Data);
   TBookmark * Bookmark = static_cast<TBookmark *>(ProfilesView->Selected->Data);
 
-  TBookmarkFolderDialog * Dialog = new TBookmarkFolderDialog(Folders);
-  try
+  std::unique_ptr<TBookmarkFolderDialog> Dialog(new TBookmarkFolderDialog(Folders));
+  UnicodeString NodeName = Bookmark->Node;
+  if (Dialog->Execute(NodeName) &&
+      (NodeName != Bookmark->Node))
   {
-    UnicodeString NodeName = Bookmark->Node;
-    if (Dialog->Execute(NodeName) &&
-        (NodeName != Bookmark->Node))
+    TTreeNode * FolderNode;
+    int I = Folders->IndexOf(NodeName);
+    if (NodeName.IsEmpty())
     {
-      TTreeNode * FolderNode;
-      int I = Folders->IndexOf(NodeName);
-      if (NodeName.IsEmpty())
+      FolderNode = NULL;
+    }
+    else if (I >= 0)
+    {
+      FolderNode = dynamic_cast<TTreeNode *>(Folders->Objects[I]);
+      DebugAssert(FolderNode);
+    }
+    else
+    {
+      I = Folders->Add(NodeName);
+      TTreeNode * NextNode;
+      // duplicated in RenameButtonClick()
+      if (I < Folders->Count-1)
       {
-        FolderNode = NULL;
+        NextNode = dynamic_cast<TTreeNode *>(Folders->Objects[I+1]);
+        DebugAssert(NextNode);
       }
-      else if (I >= 0)
+      else if (Folders->Count > 1)
       {
-        FolderNode = dynamic_cast<TTreeNode *>(Folders->Objects[I]);
-        DebugAssert(FolderNode);
+        NextNode = (dynamic_cast<TTreeNode *>(Folders->Objects[I-1]))->getNextSibling();
       }
       else
       {
-        I = Folders->Add(NodeName);
-        TTreeNode * NextNode;
-        // duplicated in RenameButtonClick()
-        if (I < Folders->Count-1)
-        {
-          NextNode = dynamic_cast<TTreeNode *>(Folders->Objects[I+1]);
-          DebugAssert(NextNode);
-        }
-        else if (Folders->Count > 1)
-        {
-          NextNode = (dynamic_cast<TTreeNode *>(Folders->Objects[I-1]))->getNextSibling();
-        }
-        else
-        {
-          DebugAssert(ProfilesView->Items->Count);
-          NextNode = ProfilesView->Items->Item[0];
-        }
-        FolderNode = ProfilesView->Items->Insert(NextNode, NodeName);
-        DebugAssert(FolderNode);
-        Folders->Objects[I] = FolderNode;
+        DebugAssert(ProfilesView->Items->Count);
+        NextNode = ProfilesView->Items->Item[0];
       }
-
-      BookmarkMove(Sender, ProfilesView->Selected, FolderNode);
+      FolderNode = ProfilesView->Items->Insert(NextNode, NodeName);
+      DebugAssert(FolderNode);
+      Folders->Objects[I] = FolderNode;
     }
-  }
-  __finally
-  {
-    delete Dialog;
+
+    BookmarkMove(Sender, ProfilesView->Selected, FolderNode);
   }
 }
 //---------------------------------------------------------------------------

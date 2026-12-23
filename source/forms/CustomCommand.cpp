@@ -13,17 +13,9 @@ bool __fastcall DoCustomCommandDialog(TCustomCommandType & Command,
   TCustomCommandsMode Mode, int Options, TCustomCommandValidate OnValidate,
   const TShortCuts * ShortCuts)
 {
-  bool Result;
-  TCustomCommandDialog * Dialog = new TCustomCommandDialog(
-    GetFormOwner(), CustomCommandList, Mode, Options, OnValidate, ShortCuts);
-  try
-  {
-    Result = Dialog->Execute(Command);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
+  std::unique_ptr<TCustomCommandDialog> Dialog(
+    new TCustomCommandDialog(GetFormOwner(), CustomCommandList, Mode, Options, OnValidate, ShortCuts));
+  bool Result = Dialog->Execute(Command);
   return Result;
 }
 //---------------------------------------------------------------------------

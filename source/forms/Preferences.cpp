@@ -24,21 +24,13 @@ const int PrivatePortMin = 49152; // https://en.wikipedia.org/wiki/List_of_TCP_a
 bool __fastcall DoPreferencesDialog(TPreferencesMode APreferencesMode,
   TPreferencesDialogData * DialogData)
 {
-  bool Result;
-  TPreferencesDialog * PreferencesDialog =
-    new TPreferencesDialog(GetFormOwner(), APreferencesMode);
-  try
+  std::unique_ptr<TPreferencesDialog> PreferencesDialog(
+    new TPreferencesDialog(GetFormOwner(), APreferencesMode));
+  bool Result = PreferencesDialog->Execute(DialogData);
+  if (Result)
   {
-    Result = PreferencesDialog->Execute(DialogData);
-    if (Result)
-    {
-      CheckConfigurationForceSave();
-      Configuration->SaveExplicit();
-    }
-  }
-  __finally
-  {
-    delete PreferencesDialog;
+    CheckConfigurationForceSave();
+    Configuration->SaveExplicit();
   }
   return Result;
 }

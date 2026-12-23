@@ -11,16 +11,9 @@
 bool __fastcall DoCreateDirectoryDialog(UnicodeString & Directory,
   TRemoteProperties * Properties, int AllowedChanges, bool & SaveSettings)
 {
-  bool Result;
-  TCreateDirectoryDialog * Dialog = new TCreateDirectoryDialog(Application, AllowedChanges, (Properties != NULL));
-  try
-  {
-    Result = Dialog->Execute(Directory, Properties, SaveSettings);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
+  std::unique_ptr<TCreateDirectoryDialog> Dialog(
+    new TCreateDirectoryDialog(Application, AllowedChanges, (Properties != NULL)));
+  bool Result = Dialog->Execute(Directory, Properties, SaveSettings);
   return Result;
 }
 //---------------------------------------------------------------------

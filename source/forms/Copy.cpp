@@ -13,40 +13,33 @@ bool __fastcall DoCopyDialog(
   TGUICopyParamType * Params, int Options, int CopyParamAttrs, TSessionData * SessionData,
   int * OutputOptions, int AutoSubmit)
 {
-  bool Result;
-  TCopyDialog *CopyDialog = new TCopyDialog(Application, ToRemote, Move, FileList, Options, CopyParamAttrs, SessionData);
-  try
+  std::unique_ptr<TCopyDialog> CopyDialog(
+    new TCopyDialog(Application, ToRemote, Move, FileList, Options, CopyParamAttrs, SessionData));
+  if (FLAGSET(CopyParamAttrs, cpaNoTransferMode))
   {
-    if (FLAGSET(CopyParamAttrs, cpaNoTransferMode))
-    {
-      // If local and remote EOL types are the same, there is no need
-      // for ASCII (or Automatic) mode
-      Params->TransferMode = tmBinary;
-    }
+    // If local and remote EOL types are the same, there is no need
+    // for ASCII (or Automatic) mode
+    Params->TransferMode = tmBinary;
+  }
+  if (OutputOptions != NULL)
+  {
+    CopyDialog->OutputOptions = *OutputOptions;
+  }
+  CopyDialog->Directory = TargetDirectory;
+  CopyDialog->Params = *Params;
+  if (AutoSubmit > 0)
+  {
+    InitiateDialogTimeout(CopyDialog.get(), AutoSubmit * MSecsPerSec, CopyDialog->OkButton);
+  }
+  bool Result = CopyDialog->Execute();
+  if (Result)
+  {
+    TargetDirectory = CopyDialog->Directory;
+    *Params = CopyDialog->Params;
     if (OutputOptions != NULL)
     {
-      CopyDialog->OutputOptions = *OutputOptions;
+      *OutputOptions = CopyDialog->OutputOptions;
     }
-    CopyDialog->Directory = TargetDirectory;
-    CopyDialog->Params = *Params;
-    if (AutoSubmit > 0)
-    {
-      InitiateDialogTimeout(CopyDialog, AutoSubmit * MSecsPerSec, CopyDialog->OkButton);
-    }
-    Result = CopyDialog->Execute();
-    if (Result)
-    {
-      TargetDirectory = CopyDialog->Directory;
-      *Params = CopyDialog->Params;
-      if (OutputOptions != NULL)
-      {
-        *OutputOptions = CopyDialog->OutputOptions;
-      }
-    }
-  }
-  __finally
-  {
-    delete CopyDialog;
   }
   return Result;
 }

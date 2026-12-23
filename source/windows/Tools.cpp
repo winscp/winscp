@@ -988,54 +988,47 @@ void __fastcall BrowseForExecutableT(T * Control, UnicodeString Title,
   }
   SplitCommand(Executable, Program, Params, Dir);
 
-  TOpenDialog * FileDialog = new TOpenDialog(Application);
-  try
+  std::unique_ptr<TOpenDialog> FileDialog(new TOpenDialog(Application));
+  if (Escape)
   {
-    if (Escape)
-    {
-      Program = ReplaceStr(Program, L"\\\\", L"\\");
-    }
-    UnicodeString ExpandedProgram = ExpandEnvironmentVariables(Program);
-    FileDialog->FileName = ExpandedProgram;
-    UnicodeString InitialDir = ExtractFilePath(ExpandedProgram);
-    if (!InitialDir.IsEmpty())
-    {
-      FileDialog->InitialDir = InitialDir;
-    }
-    FileDialog->Filter = Filter;
-    FileDialog->Title = Title;
-
-    if (FileDialog->Execute())
-    {
-      TNotifyEvent PrevOnChange = Control->OnChange;
-      Control->OnChange = NULL;
-      try
-      {
-        // preserve unexpanded file, if the destination has not changed actually
-        if (!IsPathToSameFile(ExpandedProgram, FileDialog->FileName))
-        {
-          Program = FileDialog->FileName;
-          if (Escape)
-          {
-            Program = ReplaceStr(Program, L"\\", L"\\\\");
-          }
-        }
-        Control->Text = FormatCommand(Program, Params);
-      }
-      __finally
-      {
-        Control->OnChange = PrevOnChange;
-      }
-
-      if (Control->OnExit != NULL)
-      {
-        Control->OnExit(Control);
-      }
-    }
+    Program = ReplaceStr(Program, L"\\\\", L"\\");
   }
-  __finally
+  UnicodeString ExpandedProgram = ExpandEnvironmentVariables(Program);
+  FileDialog->FileName = ExpandedProgram;
+  UnicodeString InitialDir = ExtractFilePath(ExpandedProgram);
+  if (!InitialDir.IsEmpty())
   {
-    delete FileDialog;
+    FileDialog->InitialDir = InitialDir;
+  }
+  FileDialog->Filter = Filter;
+  FileDialog->Title = Title;
+
+  if (FileDialog->Execute())
+  {
+    TNotifyEvent PrevOnChange = Control->OnChange;
+    Control->OnChange = NULL;
+    try
+    {
+      // preserve unexpanded file, if the destination has not changed actually
+      if (!IsPathToSameFile(ExpandedProgram, FileDialog->FileName))
+      {
+        Program = FileDialog->FileName;
+        if (Escape)
+        {
+          Program = ReplaceStr(Program, L"\\", L"\\\\");
+        }
+      }
+      Control->Text = FormatCommand(Program, Params);
+    }
+    __finally
+    {
+      Control->OnChange = PrevOnChange;
+    }
+
+    if (Control->OnExit != NULL)
+    {
+      Control->OnExit(Control);
+    }
   }
 }
 //---------------------------------------------------------------------------
@@ -1053,22 +1046,14 @@ void __fastcall BrowseForExecutable(TComboBox * Control, UnicodeString Title,
 //---------------------------------------------------------------------------
 bool __fastcall FontDialog(TFont * Font)
 {
-  bool Result;
-  TFontDialog * Dialog = new TFontDialog(Application);
-  try
+  std::unique_ptr<TFontDialog> Dialog(new TFontDialog(Application));
+  Dialog->Device = fdScreen;
+  Dialog->Options = TFontDialogOptions() << fdForceFontExist;
+  Dialog->Font = Font;
+  bool Result = Dialog->Execute();
+  if (Result)
   {
-    Dialog->Device = fdScreen;
-    Dialog->Options = TFontDialogOptions() << fdForceFontExist;
-    Dialog->Font = Font;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      Font->Assign(Dialog->Font);
-    }
-  }
-  __finally
-  {
-    delete Dialog;
+    Font->Assign(Dialog->Font);
   }
   return Result;
 }
@@ -1078,54 +1063,40 @@ bool __fastcall SaveDialog(UnicodeString Title, UnicodeString Filter,
 {
   bool Result;
   #if 0
-  TFileSaveDialog * Dialog = new TFileSaveDialog(Application);
-  try
+  std::unique_ptr<TFileSaveDialog> Dialog(new TFileSaveDialog(Application));
+  Dialog->Title = Title;
+  FilterToFileTypes(Filter, Dialog->FileTypes);
+  Dialog->DefaultExtension = DefaultExt;
+  Dialog->FileName = FileName;
+  UnicodeString DefaultFolder = ExtractFilePath(FileName);
+  if (!DefaultFolder.IsEmpty())
   {
-    Dialog->Title = Title;
-    FilterToFileTypes(Filter, Dialog->FileTypes);
-    Dialog->DefaultExtension = DefaultExt;
-    Dialog->FileName = FileName;
-    UnicodeString DefaultFolder = ExtractFilePath(FileName);
-    if (!DefaultFolder.IsEmpty())
-    {
-      Dialog->DefaultFolder = DefaultFolder;
-    }
-    Dialog->Options = Dialog->Options << fdoOverWritePrompt << fdoForceFileSystem <<
-      fdoPathMustExist << fdoNoReadOnlyReturn;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      FileName = Dialog->FileName;
-    }
+    Dialog->DefaultFolder = DefaultFolder;
   }
-  __finally
+  Dialog->Options = Dialog->Options << fdoOverWritePrompt << fdoForceFileSystem <<
+    fdoPathMustExist << fdoNoReadOnlyReturn;
+  Result = Dialog->Execute();
+  if (Result)
   {
-    delete Dialog;
+    FileName = Dialog->FileName;
   }
   #else
-  TSaveDialog * Dialog = new TSaveDialog(Application);
-  try
+  std::unique_ptr<TSaveDialog> Dialog(new TSaveDialog(Application));
+  Dialog->Title = Title;
+  Dialog->Filter = Filter;
+  Dialog->DefaultExt = DefaultExt;
+  Dialog->FileName = FileName;
+  UnicodeString InitialDir = ExtractFilePath(FileName);
+  if (!InitialDir.IsEmpty())
   {
-    Dialog->Title = Title;
-    Dialog->Filter = Filter;
-    Dialog->DefaultExt = DefaultExt;
-    Dialog->FileName = FileName;
-    UnicodeString InitialDir = ExtractFilePath(FileName);
-    if (!InitialDir.IsEmpty())
-    {
-      Dialog->InitialDir = InitialDir;
-    }
-    Dialog->Options = Dialog->Options << ofOverwritePrompt << ofPathMustExist <<
-      ofNoReadOnlyReturn;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      FileName = Dialog->FileName;
-    }
+    Dialog->InitialDir = InitialDir;
   }
-  __finally
+  Dialog->Options = Dialog->Options << ofOverwritePrompt << ofPathMustExist <<
+    ofNoReadOnlyReturn;
+  Result = Dialog->Execute();
+  if (Result)
   {
-    delete Dialog;
+    FileName = Dialog->FileName;
   }
   #endif
   return Result;

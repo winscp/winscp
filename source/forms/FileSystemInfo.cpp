@@ -12,16 +12,9 @@ void __fastcall DoFileSystemInfoDialog(
   const TSessionInfo & SessionInfo, const TFileSystemInfo & FileSystemInfo,
   UnicodeString SpaceAvailablePath, TGetSpaceAvailable OnGetSpaceAvailable)
 {
-  TFileSystemInfoDialog * Dialog = new TFileSystemInfoDialog(Application,
-    OnGetSpaceAvailable);
-  try
-  {
-    Dialog->Execute(SessionInfo, FileSystemInfo, SpaceAvailablePath);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
+  std::unique_ptr<TFileSystemInfoDialog> Dialog(
+    new TFileSystemInfoDialog(Application, OnGetSpaceAvailable));
+  Dialog->Execute(SessionInfo, FileSystemInfo, SpaceAvailablePath);
 }
 //---------------------------------------------------------------------
 __fastcall TFileSystemInfoDialog::TFileSystemInfoDialog(TComponent * AOwner,

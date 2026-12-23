@@ -12,16 +12,9 @@
 void __fastcall DoConsoleDialog(TTerminal * Terminal, const UnicodeString Command,
   const TStrings * Log)
 {
-  TConsoleDialog * Dialog = new TConsoleDialog(Application);
-  try
-  {
-    Dialog->Terminal = Terminal;
-    Dialog->Execute(Command, Log);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
+  std::unique_ptr<TConsoleDialog> Dialog(new TConsoleDialog(Application));
+  Dialog->Terminal = Terminal;
+  Dialog->Execute(Command, Log);
 }
 //---------------------------------------------------------------------
 __fastcall TConsoleDialog::TConsoleDialog(TComponent* AOwner)

@@ -23,31 +23,22 @@ bool __fastcall DoSynchronizeDialog(TSynchronizeParamType & Params,
   TSynchronizeInNewWindow OnSynchronizeInNewWindow,
   int AutoSubmit)
 {
-  bool Result;
-  TSynchronizeDialog * Dialog = SafeFormCreate<TSynchronizeDialog>(Application);
-
+  DebugAssert(OnSynchronizeAbort == nullptr);
+  TValueRestorer<TNotifyEvent> OnSynchronizeAbortRestorer(OnSynchronizeAbort);
+  std::unique_ptr<TSynchronizeDialog> Dialog(SafeFormCreate<TSynchronizeDialog>(Application));
   Dialog->Init(
     OnStartStop, OnGetOptions, OnSynchronizeSessionLog, OnFeedSynchronizeError, OnSynchronizeAbort,
     OnSynchronizeInNewWindow, AutoSubmit);
-
-  try
+  Dialog->Options = Options;
+  Dialog->CopyParamAttrs = CopyParamAttrs;
+  Dialog->Params = Params;
+  Dialog->CopyParams = *CopyParams;
+  Dialog->SaveSettings = SaveSettings;
+  bool Result = Dialog->Execute();
+  if (Result)
   {
-    Dialog->Options = Options;
-    Dialog->CopyParamAttrs = CopyParamAttrs;
-    Dialog->Params = Params;
-    Dialog->CopyParams = *CopyParams;
-    Dialog->SaveSettings = SaveSettings;
-    Result = Dialog->Execute();
-    if (Result)
-    {
-      SaveSettings = Dialog->SaveSettings;
-      Params = Dialog->Params;
-    }
-  }
-  __finally
-  {
-    delete Dialog;
-    OnSynchronizeAbort = NULL;
+    SaveSettings = Dialog->SaveSettings;
+    Params = Dialog->Params;
   }
 
   return Result;

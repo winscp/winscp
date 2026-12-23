@@ -10,19 +10,9 @@
 bool __fastcall DoEditorPreferencesDialog(TEditorData * Editor,
   bool & Remember, TEditorPreferencesMode Mode, bool MayRemote)
 {
-  bool Result;
-
-  TEditorPreferencesDialog * Dialog = SafeFormCreate<TEditorPreferencesDialog>();
-  try
-  {
-    Dialog->Init(Mode, MayRemote);
-    Result = Dialog->Execute(Editor, Remember);
-  }
-  __finally
-  {
-    delete Dialog;
-  }
-  return Result;
+  std::unique_ptr<TEditorPreferencesDialog> Dialog(SafeFormCreate<TEditorPreferencesDialog>());
+  Dialog->Init(Mode, MayRemote);
+  return Dialog->Execute(Editor, Remember);
 }
 //---------------------------------------------------------------------------
 __fastcall TEditorPreferencesDialog::TEditorPreferencesDialog(
