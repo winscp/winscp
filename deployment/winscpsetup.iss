@@ -276,7 +276,7 @@ Source: "license.txt"; DestDir: "{app}"; \
 ; When ShouldInstallShellExt returns false, registration for the existing copy is done in CurStepChanged.
 Source: "{#ShellExt64FileSource}"; DestDir: "{app}"; \
   Components: shellext; \
-  Flags: regserver restartreplace uninsrestartdelete ignoreversion; \
+  Flags: regserver 64bit restartreplace uninsrestartdelete ignoreversion; \
   Check: ShouldInstallShellExt
 Source: "{#PuttySourceDir}\LICENCE"; DestDir: "{app}\PuTTY"; \
   Components: pageant puttygen; Flags: ignoreversion
@@ -1517,8 +1517,7 @@ begin
     begin
       Log('The shell extension was not updated, re-registering the existing version');
       try
-        // IsWin64 = False - Consistently with absence of 64bit flag in [Files]
-        RegisterServer(False, ShellExtNewerCacheFileName, False);
+        RegisterServer(True, ShellExtNewerCacheFileName, False);
         Log('Registration successful.');
       except
         Log('Registration failed:' + NewLine + GetExceptionMessage);
