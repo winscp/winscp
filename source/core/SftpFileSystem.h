@@ -23,8 +23,8 @@ friend class TSFTPLoadFilesPropertiesQueue;
 friend class TSFTPCalculateFilesChecksumQueue;
 friend class TSFTPBusy;
 public:
-  __fastcall TSFTPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell);
-  virtual __fastcall ~TSFTPFileSystem();
+  TSFTPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell);
+  virtual ~TSFTPFileSystem();
 
   virtual void __fastcall Open();
   virtual void __fastcall Close();

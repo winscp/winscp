@@ -421,7 +421,7 @@ class TStartupThread : public TSimpleThread
 {
 public:
   TStartupThread();
-  virtual __fastcall ~TStartupThread();
+  virtual ~TStartupThread();
 
   int GetStartupSeconds();
 
@@ -441,7 +441,7 @@ TStartupThread::TStartupThread()
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TStartupThread::~TStartupThread()
+TStartupThread::~TStartupThread()
 {
   Close();
 }

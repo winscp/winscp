@@ -67,7 +67,7 @@ private:
   UnicodeString __fastcall GetLastLine();
   UnicodeString __fastcall GetReturnVar();
 public:
-  __fastcall TCommandSet(TSessionData *aSessionData);
+  TCommandSet(TSessionData *aSessionData);
   void __fastcall Default();
   void __fastcall CopyFrom(TCommandSet * Source);
   UnicodeString __fastcall Command(TFSCommand Cmd, const TVarRec * args, int size);
@@ -127,7 +127,7 @@ const TCommandType DefaultCommandSet[ShellCommandCount] = {
 #undef F
 #undef T
 //---------------------------------------------------------------------------
-__fastcall TCommandSet::TCommandSet(TSessionData *aSessionData):
+TCommandSet::TCommandSet(TSessionData *aSessionData):
   FSessionData(aSessionData), FReturnVar(L"")
 {
   DebugAssert(FSessionData);
@@ -274,7 +274,7 @@ TStrings * __fastcall TCommandSet::CreateCommandList()
   return CommandList;
 }
 //===========================================================================
-__fastcall TSCPFileSystem::TSCPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell):
+TSCPFileSystem::TSCPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell):
   TCustomFileSystem(ATerminal)
 {
   FSecureShell = SecureShell;
@@ -288,7 +288,7 @@ __fastcall TSCPFileSystem::TSCPFileSystem(TTerminal * ATerminal, TSecureShell * 
   FFileSystemInfo.ProtocolName = FFileSystemInfo.ProtocolBaseName;
 }
 //---------------------------------------------------------------------------
-__fastcall TSCPFileSystem::~TSCPFileSystem()
+TSCPFileSystem::~TSCPFileSystem()
 {
   delete FCommandSet;
   delete FOutput;

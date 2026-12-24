@@ -609,13 +609,13 @@ UnicodeString __fastcall FormatMultiFilesToOneConfirmation(const UnicodeString &
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TRemoteToken::TRemoteToken() :
+TRemoteToken::TRemoteToken() :
   FID(0),
   FIDValid(false)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TRemoteToken::TRemoteToken(const UnicodeString & Name) :
+TRemoteToken::TRemoteToken(const UnicodeString & Name) :
   FName(Name),
   FID(0),
   FIDValid(false)
@@ -2086,7 +2086,7 @@ const wchar_t TRights::CombinedSymbols[] = L"--s--s--t";
 const wchar_t TRights::ExtendedSymbols[] = L"--S--S--T";
 const wchar_t TRights::ModeGroups[] = L"ugo";
 //---------------------------------------------------------------------------
-__fastcall TRights::TRights()
+TRights::TRights()
 {
   FAllowUndef = false;
   FSet = 0;
@@ -2095,7 +2095,7 @@ __fastcall TRights::TRights()
   FUnknown = true;
 }
 //---------------------------------------------------------------------------
-__fastcall TRights::TRights(unsigned short ANumber)
+TRights::TRights(unsigned short ANumber)
 {
   FAllowUndef = false;
   FSet = 0;
@@ -2103,7 +2103,7 @@ __fastcall TRights::TRights(unsigned short ANumber)
   Number = ANumber;
 }
 //---------------------------------------------------------------------------
-__fastcall TRights::TRights(const TRights & Source)
+TRights::TRights(const TRights & Source)
 {
   Assign(&Source);
 }
@@ -2685,12 +2685,12 @@ TRights TRights::Combine(const TRights & Other) const
   return Result;
 }
 //=== TRemoteProperties -------------------------------------------------------
-__fastcall TRemoteProperties::TRemoteProperties()
+TRemoteProperties::TRemoteProperties()
 {
   Default();
 }
 //---------------------------------------------------------------------------
-__fastcall TRemoteProperties::TRemoteProperties(const TRemoteProperties & rhp) :
+TRemoteProperties::TRemoteProperties(const TRemoteProperties & rhp) :
   Valid(rhp.Valid),
   Recursive(rhp.Recursive),
   Rights(rhp.Rights),

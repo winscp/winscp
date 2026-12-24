@@ -7,7 +7,7 @@
 #include <DiscMon.hpp>
 #include "SynchronizeController.h"
 //---------------------------------------------------------------------------
-__fastcall TSynchronizeController::TSynchronizeController(
+TSynchronizeController::TSynchronizeController(
   TSynchronizeEvent AOnSynchronize, TSynchronizeInvalidEvent AOnSynchronizeInvalid,
   TSynchronizeTooManyDirectories AOnTooManyDirectories)
 {
@@ -20,7 +20,7 @@ __fastcall TSynchronizeController::TSynchronizeController(
   FOptions = NULL;
 }
 //---------------------------------------------------------------------------
-__fastcall TSynchronizeController::~TSynchronizeController()
+TSynchronizeController::~TSynchronizeController()
 {
   DebugAssert(FSynchronizeMonitor == NULL);
 }

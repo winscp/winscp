@@ -22,9 +22,9 @@ class THierarchicalStorage;
 class TRemoteToken
 {
 public:
-  __fastcall TRemoteToken();
+  TRemoteToken();
   TRemoteToken(const TRemoteToken &) = default;
-  explicit __fastcall TRemoteToken(const UnicodeString & Name);
+  explicit TRemoteToken(const UnicodeString & Name);
 
   void __fastcall Clear();
 
@@ -358,9 +358,9 @@ public:
   static TFlag CalculateFlag(TRightGroup Group, TRightLevel Level);
   static unsigned short CalculatePermissions(TRightGroup Group, TRightLevel Level, TRightLevel Level2 = rlNone, TRightLevel Level3 = rlNone);
 
-  __fastcall TRights();
-  __fastcall TRights(const TRights & Source);
-  __fastcall TRights(unsigned short Number);
+  TRights();
+  TRights(const TRights & Source);
+  TRights(unsigned short Number);
   void __fastcall Assign(const TRights * Source);
   void __fastcall AddExecute();
   void __fastcall AllUndef();
@@ -443,8 +443,8 @@ public:
   bool Encrypt;
   UnicodeString Tags;
 
-  __fastcall TRemoteProperties();
-  __fastcall TRemoteProperties(const TRemoteProperties & rhp);
+  TRemoteProperties();
+  TRemoteProperties(const TRemoteProperties & rhp);
   TRemoteProperties & operator =(const TRemoteProperties &) = default;
   bool __fastcall operator ==(const TRemoteProperties & rhp) const;
   bool __fastcall operator !=(const TRemoteProperties & rhp) const;

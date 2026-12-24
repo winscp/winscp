@@ -16,14 +16,14 @@ void __fastcall TFileZillaIntf::Finalize()
   // noop
 }
 //---------------------------------------------------------------------------
-__fastcall TFileZillaIntf::TFileZillaIntf() :
+TFileZillaIntf::TFileZillaIntf() :
   FFileZillaApi(NULL),
   FIntern(new TFileZillaIntern(this)),
   FServer(new t_server)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TFileZillaIntf::~TFileZillaIntf()
+TFileZillaIntf::~TFileZillaIntf()
 {
   DebugAssert(FFileZillaApi == NULL);
 

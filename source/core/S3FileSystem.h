@@ -40,7 +40,7 @@ class TS3FileSystem : public TCustomFileSystem
 {
 public:
   explicit TS3FileSystem(TTerminal * ATerminal);
-  virtual __fastcall ~TS3FileSystem();
+  virtual ~TS3FileSystem();
 
   virtual void __fastcall Open();
   virtual void __fastcall Close();

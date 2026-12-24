@@ -12,8 +12,8 @@ struct TOverwriteFileParams;
 class TSCPFileSystem : public TCustomFileSystem
 {
 public:
-  __fastcall TSCPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell);
-  virtual __fastcall ~TSCPFileSystem();
+  TSCPFileSystem(TTerminal * ATerminal, TSecureShell * SecureShell);
+  virtual ~TSCPFileSystem();
 
   virtual void __fastcall Open();
   virtual void __fastcall Close();

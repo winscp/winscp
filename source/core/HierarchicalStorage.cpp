@@ -176,7 +176,7 @@ static TIntMapping BoolMapping = CreateIntMapping(L"on", true, L"off", false);
 static UnicodeString AccessValueName(L"Access");
 static UnicodeString DefaultAccessString(L"inherit");
 //---------------------------------------------------------------------------
-__fastcall THierarchicalStorage::THierarchicalStorage(const UnicodeString & AStorage)
+THierarchicalStorage::THierarchicalStorage(const UnicodeString & AStorage)
 {
   FStorage = AStorage;
   AccessMode = smRead;
@@ -191,7 +191,7 @@ __fastcall THierarchicalStorage::THierarchicalStorage(const UnicodeString & ASto
   FRootAccess = -1;
 }
 //---------------------------------------------------------------------------
-__fastcall THierarchicalStorage::~THierarchicalStorage()
+THierarchicalStorage::~THierarchicalStorage()
 {
 }
 //---------------------------------------------------------------------------
@@ -912,14 +912,14 @@ bool __fastcall THierarchicalStorage::GetTemporary()
   return false;
 }
 //===========================================================================
-__fastcall TRegistryStorage::TRegistryStorage(const UnicodeString & AStorage) :
+TRegistryStorage::TRegistryStorage(const UnicodeString & AStorage) :
   THierarchicalStorage(IncludeTrailingBackslash(AStorage))
 {
   FWowMode = 0;
   Init();
 };
 //---------------------------------------------------------------------------
-__fastcall TRegistryStorage::TRegistryStorage(const UnicodeString & AStorage, HKEY ARootKey, REGSAM WowMode):
+TRegistryStorage::TRegistryStorage(const UnicodeString & AStorage, HKEY ARootKey, REGSAM WowMode):
   THierarchicalStorage(IncludeTrailingBackslash(AStorage))
 {
   FWowMode = WowMode;
@@ -933,7 +933,7 @@ void __fastcall TRegistryStorage::Init()
   FRegistry->Access = KEY_READ | FWowMode;
 }
 //---------------------------------------------------------------------------
-__fastcall TRegistryStorage::~TRegistryStorage()
+TRegistryStorage::~TRegistryStorage()
 {
   delete FRegistry;
 };
@@ -1183,7 +1183,7 @@ TCustomIniFileStorage::TCustomIniFileStorage(
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomIniFileStorage::~TCustomIniFileStorage()
+TCustomIniFileStorage::~TCustomIniFileStorage()
 {
   delete FIniFile;
 }
@@ -1869,7 +1869,7 @@ bool TIniFileStorage::Flush()
   return Result;
 }
 //---------------------------------------------------------------------------
-__fastcall TIniFileStorage::~TIniFileStorage()
+TIniFileStorage::~TIniFileStorage()
 {
   // Just in case we forgot to add Flush to some code that writes to storage, still try to preserve any such changes.
   // But we want to know (hence the check), and we never want to abort due to an exception here
@@ -2129,7 +2129,7 @@ void __fastcall TOptionsIniFile::ReadSections(const UnicodeString /*Section*/, T
   NotImplemented();
 }
 //===========================================================================
-__fastcall TOptionsStorage::TOptionsStorage(TStrings * Options, bool AllowWrite):
+TOptionsStorage::TOptionsStorage(TStrings * Options, bool AllowWrite):
   TCustomIniFileStorage(
     UnicodeString(L"Command-line options"),
     new TOptionsIniFile(Options, (AllowWrite ? wmAllow : wmFail), UnicodeString()),
@@ -2137,7 +2137,7 @@ __fastcall TOptionsStorage::TOptionsStorage(TStrings * Options, bool AllowWrite)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TOptionsStorage::TOptionsStorage(TStrings * Options, const UnicodeString & RootKey, THierarchicalStorage * MasterStorage) :
+TOptionsStorage::TOptionsStorage(TStrings * Options, const UnicodeString & RootKey, THierarchicalStorage * MasterStorage) :
   TCustomIniFileStorage(
     UnicodeString(L"Command-line options overriding " + MasterStorage->Source),
     new TOptionsIniFile(Options, wmIgnore, RootKey),

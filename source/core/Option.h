@@ -11,8 +11,8 @@ typedef void __fastcall (__closure *TLogOptionEvent)(const UnicodeString & LogSt
 class TOptions
 {
 public:
-  __fastcall TOptions();
-  __fastcall TOptions(const TOptions & Source);
+  TOptions();
+  TOptions(const TOptions & Source);
 
   void __fastcall Add(UnicodeString Option);
   void __fastcall Parse(const UnicodeString & CmdLine);

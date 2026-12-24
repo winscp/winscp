@@ -5,7 +5,7 @@
 #include <Queue.h>
 #include "QueueController.h"
 //---------------------------------------------------------------------------
-__fastcall TQueueController::TQueueController(TCustomListView * ListView)
+TQueueController::TQueueController(TCustomListView * ListView)
 {
   FListView = static_cast<TListView *>(ListView);
   DebugAssert(FListView != NULL);
@@ -22,7 +22,7 @@ __fastcall TQueueController::TQueueController(TCustomListView * ListView)
   RememberConfiguration();
 }
 //---------------------------------------------------------------------------
-__fastcall TQueueController::~TQueueController()
+TQueueController::~TQueueController()
 {
   DebugAssert(FListView->OnDblClick == QueueViewDblClick);
   FListView->OnDblClick = NULL;

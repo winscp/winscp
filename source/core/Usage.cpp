@@ -9,7 +9,7 @@
 const UnicodeString LastInternalExceptionCounter(L"LastInternalException2");
 const UnicodeString LastUpdateExceptionCounter(L"LastUpdateException");
 //---------------------------------------------------------------------------
-__fastcall TUsage::TUsage(TConfiguration * AConfiguration)
+TUsage::TUsage(TConfiguration * AConfiguration)
 {
   FCriticalSection = new TCriticalSection();
   FConfiguration = AConfiguration;
@@ -20,7 +20,7 @@ __fastcall TUsage::TUsage(TConfiguration * AConfiguration)
   Default();
 }
 //---------------------------------------------------------------------------
-__fastcall TUsage::~TUsage()
+TUsage::~TUsage()
 {
   delete FValues;
   delete FCriticalSection;

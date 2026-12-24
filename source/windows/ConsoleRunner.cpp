@@ -54,8 +54,8 @@ protected:
   static TOwnConsole * FInstance;
   friend class TConsoleInputThread;
 
-  __fastcall TOwnConsole();
-  virtual __fastcall ~TOwnConsole();
+  TOwnConsole();
+  virtual ~TOwnConsole();
 
   void __fastcall BreakInput();
   void __fastcall CancelInput();
@@ -79,7 +79,7 @@ private:
 TOwnConsole * TOwnConsole::FInstance = NULL;
 std::unique_ptr<TCriticalSection> TOwnConsole::FSection(TraceInitPtr(new TCriticalSection()));
 //---------------------------------------------------------------------------
-__fastcall TOwnConsole::TOwnConsole()
+TOwnConsole::TOwnConsole()
 {
   DebugAssert(FInstance == NULL);
   FInstance = this;
@@ -109,7 +109,7 @@ __fastcall TOwnConsole::TOwnConsole()
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TOwnConsole::~TOwnConsole()
+TOwnConsole::~TOwnConsole()
 {
   TGuard Guard(FSection.get());
 
@@ -260,14 +260,14 @@ void __fastcall TOwnConsole::Print(UnicodeString Str, bool FromBeginning, bool /
 class TConsoleInputThread : public TSimpleThread
 {
 public:
-  __fastcall TConsoleInputThread(HANDLE AInput, UnicodeString & Str, bool & Result) :
+  TConsoleInputThread(HANDLE AInput, UnicodeString & Str, bool & Result) :
     FInput(AInput),
     FStr(Str),
     FResult(Result)
   {
   }
 
-  virtual __fastcall ~TConsoleInputThread()
+  virtual ~TConsoleInputThread()
   {
     Close();
   }
@@ -514,8 +514,8 @@ typedef TConsoleCommStruct::TInitEvent::STDINOUT TStdInOutMode;
 class TExternalConsole : public TConsole
 {
 public:
-  __fastcall TExternalConsole(const UnicodeString Instance, bool NoInteractiveInput, TStdInOutMode StdOut, TStdInOutMode StdIn);
-  virtual __fastcall ~TExternalConsole();
+  TExternalConsole(const UnicodeString Instance, bool NoInteractiveInput, TStdInOutMode StdOut, TStdInOutMode StdIn);
+  virtual ~TExternalConsole();
 
   virtual void __fastcall Print(UnicodeString Str, bool FromBeginning = false, bool Error = false);
   virtual bool __fastcall Input(UnicodeString & Str, bool Echo, unsigned int Timer);
@@ -555,7 +555,7 @@ private:
   void __fastcall CheckHandle(HANDLE Handle, const UnicodeString & Desc);
 };
 //---------------------------------------------------------------------------
-__fastcall TExternalConsole::TExternalConsole(
+TExternalConsole::TExternalConsole(
   const UnicodeString Instance, bool NoInteractiveInput, TStdInOutMode StdOut, TStdInOutMode StdIn)
 {
   UnicodeString Name;
@@ -608,7 +608,7 @@ __fastcall TExternalConsole::TExternalConsole(
   Init();
 }
 //---------------------------------------------------------------------------
-__fastcall TExternalConsole::~TExternalConsole()
+TExternalConsole::~TExternalConsole()
 {
   CloseHandle(FRequestEvent);
   CloseHandle(FResponseEvent);
@@ -1022,7 +1022,7 @@ size_t __fastcall TExternalConsole::TransferIn(unsigned char * Data, size_t Len)
 class TNullConsole : public TConsole
 {
 public:
-  __fastcall TNullConsole();
+  TNullConsole();
 
   virtual void __fastcall Print(UnicodeString Str, bool FromBeginning = false, bool Error = false);
   virtual bool __fastcall Input(UnicodeString & Str, bool Echo, unsigned int Timer);
@@ -1040,7 +1040,7 @@ public:
   virtual UnicodeString __fastcall FinalLogMessage();
 };
 //---------------------------------------------------------------------------
-__fastcall TNullConsole::TNullConsole()
+TNullConsole::TNullConsole()
 {
 }
 //---------------------------------------------------------------------------

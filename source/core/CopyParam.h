@@ -87,9 +87,9 @@ private:
   void __fastcall SetTransferSkipList(TStrings * value);
 
 public:
-  __fastcall TCopyParamType();
-  __fastcall TCopyParamType(const TCopyParamType & Source);
-  virtual __fastcall ~TCopyParamType();
+  TCopyParamType();
+  TCopyParamType(const TCopyParamType & Source);
+  virtual ~TCopyParamType();
   TCopyParamType & __fastcall operator =(const TCopyParamType & rhp);
   virtual void __fastcall Assign(const TCopyParamType * Source);
   virtual void __fastcall Default();

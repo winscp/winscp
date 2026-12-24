@@ -17,8 +17,8 @@ UnicodeString DenormalizeString(const UnicodeString & S);
 class TGuard
 {
 public:
-  __fastcall TGuard(TCriticalSection * ACriticalSection);
-  __fastcall ~TGuard();
+  TGuard(TCriticalSection * ACriticalSection);
+  ~TGuard();
 
 private:
   TCriticalSection * FCriticalSection;
@@ -27,8 +27,8 @@ private:
 class TUnguard
 {
 public:
-  __fastcall TUnguard(TCriticalSection * ACriticalSection);
-  __fastcall ~TUnguard();
+  TUnguard(TCriticalSection * ACriticalSection);
+  ~TUnguard();
 
 private:
   TCriticalSection * FCriticalSection;

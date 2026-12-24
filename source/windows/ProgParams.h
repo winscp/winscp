@@ -9,8 +9,8 @@ class TProgramParams : public TOptions
 public:
   static TProgramParams * __fastcall Instance();
 
-  __fastcall TProgramParams();
-  __fastcall TProgramParams(const UnicodeString & CmdLine);
+  TProgramParams();
+  TProgramParams(const UnicodeString & CmdLine);
 
   static UnicodeString __fastcall FormatSwitch(const UnicodeString & Switch);
 

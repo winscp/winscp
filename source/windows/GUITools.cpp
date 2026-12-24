@@ -311,7 +311,7 @@ class TPuttyPasswordThread : public TStandaloneThread
 {
 public:
   TPuttyPasswordThread(const UnicodeString & Password, const UnicodeString & PipeName);
-  virtual __fastcall ~TPuttyPasswordThread();
+  virtual ~TPuttyPasswordThread();
 
 protected:
   virtual void __fastcall Execute();
@@ -337,7 +337,7 @@ TPuttyPasswordThread::TPuttyPasswordThread(const UnicodeString & Password, const
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TPuttyPasswordThread::~TPuttyPasswordThread()
+TPuttyPasswordThread::~TPuttyPasswordThread()
 {
   DebugAssert(FFinished);
   AppLog(L"Disconnecting and closing password pipe");
@@ -2011,7 +2011,7 @@ void __fastcall ReleaseImagesModules()
   ImagesModules.clear();
 }
 //---------------------------------------------------------------------------
-__fastcall TFrameAnimation::TFrameAnimation()
+TFrameAnimation::TFrameAnimation()
 {
   FFirstFrame = -1;
 }

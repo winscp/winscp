@@ -15,8 +15,8 @@ class THierarchicalStorage
 friend class TCustomIniFileStorage;
 
 public:
-  __fastcall THierarchicalStorage(const UnicodeString & AStorage);
-  virtual __fastcall ~THierarchicalStorage();
+  THierarchicalStorage(const UnicodeString & AStorage);
+  virtual ~THierarchicalStorage();
   void __fastcall ConfigureForPutty();
   bool __fastcall OpenRootKey(bool CanCreate);
   virtual bool __fastcall OpenSubKey(const UnicodeString & SubKey, bool CanCreate);
@@ -161,9 +161,9 @@ T __fastcall THierarchicalStorage::ReadEnum(const UnicodeString & Name, const T 
 class TRegistryStorage : public THierarchicalStorage
 {
 public:
-  __fastcall TRegistryStorage(const UnicodeString & AStorage, HKEY ARootKey, REGSAM WowMode = 0);
-  __fastcall TRegistryStorage(const UnicodeString & AStorage);
-  virtual __fastcall ~TRegistryStorage();
+  TRegistryStorage(const UnicodeString & AStorage, HKEY ARootKey, REGSAM WowMode = 0);
+  TRegistryStorage(const UnicodeString & AStorage);
+  virtual ~TRegistryStorage();
 
   bool __fastcall Copy(TRegistryStorage * Storage);
 
@@ -206,7 +206,7 @@ private:
 class TCustomIniFileStorage : public THierarchicalStorage
 {
 public:
-  virtual __fastcall ~TCustomIniFileStorage();
+  virtual ~TCustomIniFileStorage();
 
   virtual bool Flush();
   virtual bool __fastcall OpenSubKey(const UnicodeString & SubKey, bool CanCreate);
@@ -272,12 +272,12 @@ class TIniFileStorage : public TCustomIniFileStorage
 public:
   static TIniFileStorage * __fastcall CreateFromPath(const UnicodeString & Path);
   static TIniFileStorage * __fastcall CreateNul();
-  virtual __fastcall ~TIniFileStorage();
+  virtual ~TIniFileStorage();
 
   virtual bool Flush();
 
 private:
-  __fastcall TIniFileStorage(const UnicodeString & FileName, TCustomIniFile * IniFile, const TDateTime & Timestamp);
+  TIniFileStorage(const UnicodeString & FileName, TCustomIniFile * IniFile, const TDateTime & Timestamp);
   TStrings * FOriginal;
   void __fastcall ApplyOverrides();
 };
@@ -285,8 +285,8 @@ private:
 class TOptionsStorage : public TCustomIniFileStorage
 {
 public:
-  __fastcall TOptionsStorage(TStrings * Options, bool AllowWrite);
-  __fastcall TOptionsStorage(TStrings * Options, const UnicodeString & RootKey, THierarchicalStorage * MasterStorage);
+  TOptionsStorage(TStrings * Options, bool AllowWrite);
+  TOptionsStorage(TStrings * Options, const UnicodeString & RootKey, THierarchicalStorage * MasterStorage);
 
 protected:
   virtual bool __fastcall GetTemporary();

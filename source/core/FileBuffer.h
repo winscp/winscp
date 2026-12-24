@@ -15,8 +15,8 @@ typedef size_t __fastcall (__closure *TTransferInEvent)(TObject * Sender, unsign
 class TFileBuffer
 {
 public:
-  __fastcall TFileBuffer();
-  virtual __fastcall ~TFileBuffer();
+  TFileBuffer();
+  virtual ~TFileBuffer();
   void __fastcall Convert(const char * Source, const char * Dest, int Params, bool & Token);
   void __fastcall Convert(TEOLType Source, TEOLType Dest, int Params, bool & Token);
   void __fastcall Convert(const char * Source, TEOLType Dest, int Params, bool & Token);

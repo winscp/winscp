@@ -67,7 +67,7 @@ struct TFileSystemInfo
 class TSessionUI
 {
 public:
-  virtual __fastcall ~TSessionUI() {}
+  virtual ~TSessionUI() {}
   virtual void __fastcall Information(const UnicodeString & Str) = 0;
   virtual unsigned int __fastcall QueryUser(const UnicodeString Query,
     TStrings * MoreMessages, unsigned int Answers, const TQueryParams * Params,
@@ -104,8 +104,8 @@ class TActionLog;
 class TSessionAction
 {
 public:
-  __fastcall TSessionAction(TActionLog * Log, TLogAction Action);
-  __fastcall ~TSessionAction();
+  TSessionAction(TActionLog * Log, TLogAction Action);
+  ~TSessionAction();
 
   void __fastcall Restart();
 
@@ -122,8 +122,8 @@ protected:
 class TFileSessionAction : public TSessionAction
 {
 public:
-  __fastcall TFileSessionAction(TActionLog * Log, TLogAction Action);
-  __fastcall TFileSessionAction(TActionLog * Log, TLogAction Action, const UnicodeString & FileName);
+  TFileSessionAction(TActionLog * Log, TLogAction Action);
+  TFileSessionAction(TActionLog * Log, TLogAction Action, const UnicodeString & FileName);
 
   void __fastcall FileName(const UnicodeString & FileName);
 };
@@ -131,8 +131,8 @@ public:
 class TFileLocationSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TFileLocationSessionAction(TActionLog * Log, TLogAction Action);
-  __fastcall TFileLocationSessionAction(TActionLog * Log, TLogAction Action, const UnicodeString & FileName);
+  TFileLocationSessionAction(TActionLog * Log, TLogAction Action);
+  TFileLocationSessionAction(TActionLog * Log, TLogAction Action, const UnicodeString & FileName);
 
   void __fastcall Destination(const UnicodeString & Destination);
 };
@@ -148,13 +148,13 @@ public:
 class TUploadSessionAction : public TTransferSessionAction
 {
 public:
-  __fastcall TUploadSessionAction(TActionLog * Log);
+  TUploadSessionAction(TActionLog * Log);
 };
 //---------------------------------------------------------------------------
 class TDownloadSessionAction : public TTransferSessionAction
 {
 public:
-  __fastcall TDownloadSessionAction(TActionLog * Log);
+  TDownloadSessionAction(TActionLog * Log);
 };
 //---------------------------------------------------------------------------
 class TRights;
@@ -162,8 +162,8 @@ class TRights;
 class TChmodSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TChmodSessionAction(TActionLog * Log, const UnicodeString & FileName);
-  __fastcall TChmodSessionAction(TActionLog * Log, const UnicodeString & FileName,
+  TChmodSessionAction(TActionLog * Log, const UnicodeString & FileName);
+  TChmodSessionAction(TActionLog * Log, const UnicodeString & FileName,
     const TRights & Rights);
 
   void __fastcall Rights(const TRights & Rights);
@@ -173,20 +173,20 @@ public:
 class TTouchSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TTouchSessionAction(TActionLog * Log, const UnicodeString & FileName,
+  TTouchSessionAction(TActionLog * Log, const UnicodeString & FileName,
     const TDateTime & Modification);
 };
 //---------------------------------------------------------------------------
 class TMkdirSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TMkdirSessionAction(TActionLog * Log, const UnicodeString & FileName);
+  TMkdirSessionAction(TActionLog * Log, const UnicodeString & FileName);
 };
 //---------------------------------------------------------------------------
 class TRmSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TRmSessionAction(TActionLog * Log, const UnicodeString & FileName);
+  TRmSessionAction(TActionLog * Log, const UnicodeString & FileName);
 
   void __fastcall Recursive();
 };
@@ -194,21 +194,21 @@ public:
 class TMvSessionAction : public TFileLocationSessionAction
 {
 public:
-  __fastcall TMvSessionAction(TActionLog * Log, const UnicodeString & FileName,
+  TMvSessionAction(TActionLog * Log, const UnicodeString & FileName,
     const UnicodeString & Destination);
 };
 //---------------------------------------------------------------------------
 class TCpSessionAction : public TFileLocationSessionAction
 {
 public:
-  __fastcall TCpSessionAction(TActionLog * Log, const UnicodeString & FileName,
+  TCpSessionAction(TActionLog * Log, const UnicodeString & FileName,
     const UnicodeString & Destination);
 };
 //---------------------------------------------------------------------------
 class TCallSessionAction : public TSessionAction
 {
 public:
-  __fastcall TCallSessionAction(TActionLog * Log, const UnicodeString & Command,
+  TCallSessionAction(TActionLog * Log, const UnicodeString & Command,
     const UnicodeString & Destination);
 
   void __fastcall AddOutput(const UnicodeString & Output, bool StdError);
@@ -218,7 +218,7 @@ public:
 class TLsSessionAction : public TSessionAction
 {
 public:
-  __fastcall TLsSessionAction(TActionLog * Log, const UnicodeString & Destination);
+  TLsSessionAction(TActionLog * Log, const UnicodeString & Destination);
 
   void __fastcall FileList(TRemoteFileList * FileList);
 };
@@ -226,7 +226,7 @@ public:
 class TStatSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TStatSessionAction(TActionLog * Log, const UnicodeString & FileName);
+  TStatSessionAction(TActionLog * Log, const UnicodeString & FileName);
 
   void __fastcall File(TRemoteFile * File);
 };
@@ -234,7 +234,7 @@ public:
 class TChecksumSessionAction : public TFileSessionAction
 {
 public:
-  __fastcall TChecksumSessionAction(TActionLog * Log);
+  TChecksumSessionAction(TActionLog * Log);
 
   void __fastcall Checksum(const UnicodeString & Alg, const UnicodeString & Checksum);
 };
@@ -242,13 +242,13 @@ public:
 class TCwdSessionAction : public TSessionAction
 {
 public:
-  __fastcall TCwdSessionAction(TActionLog * Log, const UnicodeString & Path);
+  TCwdSessionAction(TActionLog * Log, const UnicodeString & Path);
 };
 //---------------------------------------------------------------------------
 class TDifferenceSessionAction : public TSessionAction
 {
 public:
-  __fastcall TDifferenceSessionAction(TActionLog * Log, const TSynchronizeChecklist::TItem * Item);
+  TDifferenceSessionAction(TActionLog * Log, const TSynchronizeChecklist::TItem * Item);
 };
 //---------------------------------------------------------------------------
 typedef void __fastcall (__closure *TAddLogEntryEvent)(const UnicodeString & S);
@@ -258,9 +258,9 @@ class TSessionLog
 friend class TApplicationLog;
 
 public:
-  __fastcall TSessionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
+  TSessionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
     TConfiguration * Configuration);
-  __fastcall ~TSessionLog();
+  ~TSessionLog();
 
   void __fastcall SetParent(TSessionLog * Parent, const UnicodeString & Name);
 
@@ -316,11 +316,11 @@ class TActionLog
 friend class TSessionAction;
 friend class TSessionActionRecord;
 public:
-  __fastcall TActionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
+  TActionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
     TConfiguration * Configuration);
   // For fatal failures for .NET assembly
-  __fastcall TActionLog(TDateTime Started, TConfiguration * Configuration);
-  __fastcall ~TActionLog();
+  TActionLog(TDateTime Started, TConfiguration * Configuration);
+  ~TActionLog();
 
   void __fastcall ReflectSettings();
   void __fastcall AddFailure(Exception * E);

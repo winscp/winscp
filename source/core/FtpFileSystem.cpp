@@ -28,7 +28,7 @@ const int DummyDisconnectCode = 803;
 class TFileZillaImpl : public TFileZillaIntf
 {
 public:
-  __fastcall TFileZillaImpl(TFTPFileSystem * FileSystem);
+  TFileZillaImpl(TFTPFileSystem * FileSystem);
 
   virtual const wchar_t * __fastcall Option(int OptionID) const;
   virtual int __fastcall OptionVal(int OptionID) const;
@@ -64,7 +64,7 @@ private:
   TFTPFileSystem * FFileSystem;
 };
 //---------------------------------------------------------------------------
-__fastcall TFileZillaImpl::TFileZillaImpl(TFTPFileSystem * FileSystem) :
+TFileZillaImpl::TFileZillaImpl(TFTPFileSystem * FileSystem) :
   TFileZillaIntf(),
   FFileSystem(FileSystem)
 {
@@ -247,7 +247,7 @@ private:
   bool FIgnoreFileList;
 };
 //---------------------------------------------------------------------------
-__fastcall TFTPFileSystem::TFTPFileSystem(TTerminal * ATerminal):
+TFTPFileSystem::TFTPFileSystem(TTerminal * ATerminal):
   TCustomFileSystem(ATerminal),
   FFileZillaIntf(NULL),
   FQueueCriticalSection(new TCriticalSection),
@@ -300,7 +300,7 @@ __fastcall TFTPFileSystem::TFTPFileSystem(TTerminal * ATerminal):
   RegisterChecksumAlgCommand(Crc32ChecksumAlg, L"XCRC"); // e.g. Cerberos FTP
 }
 //---------------------------------------------------------------------------
-__fastcall TFTPFileSystem::~TFTPFileSystem()
+TFTPFileSystem::~TFTPFileSystem()
 {
   DebugAssert(FFileList == NULL);
 

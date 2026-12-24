@@ -266,7 +266,7 @@ public:
   TThumbnailDownloadQueueItem(
     TCustomScpExplorerForm * ScpExplorer, TManagedTerminal * Terminal, const UnicodeString & SourceDir,
     const UnicodeString & TargetDir, const TCopyParamType * CopyParam);
-  __fastcall ~TThumbnailDownloadQueueItem();
+  ~TThumbnailDownloadQueueItem();
 
 protected:
   virtual void __fastcall DoTransferExecute(TTerminal * Terminal, TParallelOperation * ParallelOperation);

@@ -9,7 +9,7 @@
 const wchar_t * ToggleNames[] = { L"off", L"on" };
 const UnicodeString InOutParam(TraceInitStr(L"-"));
 //---------------------------------------------------------------------------
-__fastcall TScriptProcParams::TScriptProcParams(const UnicodeString & FullCommand, const UnicodeString & ParamsStr)
+TScriptProcParams::TScriptProcParams(const UnicodeString & FullCommand, const UnicodeString & ParamsStr)
 {
   int P = FSwitchMarks.Pos(L"/");
   DebugAssert(P > 0);
@@ -283,7 +283,7 @@ void __fastcall TScriptCommands::Execute(const UnicodeString & Command, const Un
 // keep in sync with Session constructor in .NET
 const int BatchSessionReopenTimeout = 2 * MSecsPerSec * SecsPerMin; // 2 mins
 //---------------------------------------------------------------------------
-__fastcall TScript::TScript(bool LimitedOutput)
+TScript::TScript(bool LimitedOutput)
 {
   FLimitedOutput = LimitedOutput;
   FTerminal = NULL;
@@ -300,7 +300,7 @@ __fastcall TScript::TScript(bool LimitedOutput)
   Init();
 }
 //---------------------------------------------------------------------------
-__fastcall TScript::~TScript()
+TScript::~TScript()
 {
   delete FCommands;
   delete FPendingLogLines;
@@ -2147,7 +2147,7 @@ void __fastcall TScript::KeepUpToDateProc(TScriptProcParams * Parameters)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TManagementScript::TManagementScript(TStoredSessionList * AStoredSessions,
+TManagementScript::TManagementScript(TStoredSessionList * AStoredSessions,
   bool LimitedOutput) :
   TScript(LimitedOutput)
 {
@@ -2173,7 +2173,7 @@ __fastcall TManagementScript::TManagementScript(TStoredSessionList * AStoredSess
   FCommands->Register(L"lls", SCRIPT_LLS_DESC, SCRIPT_LLS_HELP2, &LLsProc, 0, 1, false);
 }
 //---------------------------------------------------------------------------
-__fastcall TManagementScript::~TManagementScript()
+TManagementScript::~TManagementScript()
 {
   while (FTerminalList->Count > 0)
   {

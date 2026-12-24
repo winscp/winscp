@@ -8,8 +8,8 @@
 class TSimpleThread
 {
 public:
-  __fastcall TSimpleThread();
-  virtual __fastcall ~TSimpleThread();
+  TSimpleThread();
+  virtual ~TSimpleThread();
 
   virtual void __fastcall Start();
   void __fastcall WaitFor(unsigned int Milliseconds = INFINITE);
@@ -39,8 +39,8 @@ protected:
   HANDLE FEvent;
   bool FTerminated;
 
-  __fastcall TSignalThread(bool LowPriority, HANDLE Event = NULL);
-  virtual __fastcall ~TSignalThread();
+  TSignalThread(bool LowPriority, HANDLE Event = NULL);
+  virtual ~TSignalThread();
 
   virtual bool __fastcall WaitForEvent();
   int __fastcall WaitForEvent(unsigned int Timeout);
@@ -72,8 +72,8 @@ friend class TTransferQueueItem;
 friend class TParallelTransferQueueItem;
 
 public:
-  __fastcall TTerminalQueue(TTerminal * Terminal, TConfiguration * Configuration);
-  virtual __fastcall ~TTerminalQueue();
+  TTerminalQueue(TTerminal * Terminal, TConfiguration * Configuration);
+  virtual ~TTerminalQueue();
 
   void __fastcall AddItem(TQueueItem * Item);
   TTerminalQueueStatus * __fastcall CreateStatus(TTerminalQueueStatus * Current);
@@ -196,8 +196,8 @@ protected:
   long FCPSLimit;
   TDateTime FDoneAt;
 
-  __fastcall TQueueItem();
-  virtual __fastcall ~TQueueItem();
+  TQueueItem();
+  virtual ~TQueueItem();
 
   void __fastcall SetStatus(TStatus Status);
   TStatus __fastcall GetStatus();
@@ -253,8 +253,8 @@ private:
   TQueueItem::TInfo * FInfo;
   bool FProcessingUserAction;
 
-  __fastcall TQueueItemProxy(TTerminalQueue * Queue, TQueueItem * QueueItem);
-  virtual __fastcall ~TQueueItemProxy();
+  TQueueItemProxy(TTerminalQueue * Queue, TQueueItem * QueueItem);
+  virtual ~TQueueItemProxy();
   int __fastcall GetIndex();
   TFileOperationProgressType * __fastcall GetProgressData();
   __int64 __fastcall GetTotalTransferred();
@@ -266,7 +266,7 @@ friend class TTerminalQueue;
 friend class TQueueItemProxy;
 
 public:
-  virtual __fastcall ~TTerminalQueueStatus();
+  virtual ~TTerminalQueueStatus();
 
   TQueueItemProxy * __fastcall FindByQueueItem(TQueueItem * QueueItem);
 
@@ -283,7 +283,7 @@ public:
   bool __fastcall UpdateFileList(TQueueItemProxy * ItemProxy, TQueueFileList * FileList);
 
 protected:
-  __fastcall TTerminalQueueStatus();
+  TTerminalQueueStatus();
 
   void __fastcall Add(TQueueItemProxy * ItemProxy);
   void __fastcall Delete(TQueueItemProxy * ItemProxy);
@@ -309,7 +309,7 @@ private:
 class TBootstrapQueueItem : public TQueueItem
 {
 public:
-  __fastcall TBootstrapQueueItem();
+  TBootstrapQueueItem();
 
 protected:
   virtual void __fastcall DoExecute(TTerminal * Terminal);
@@ -319,8 +319,8 @@ protected:
 class TLocatedQueueItem : public TQueueItem
 {
 protected:
-  __fastcall TLocatedQueueItem(TTerminal * Terminal);
-  __fastcall TLocatedQueueItem(const TLocatedQueueItem & Source);
+  TLocatedQueueItem(TTerminal * Terminal);
+  TLocatedQueueItem(const TLocatedQueueItem & Source);
 
   virtual void __fastcall DoExecute(TTerminal * Terminal);
   virtual UnicodeString __fastcall StartupDirectory() const;
@@ -332,11 +332,11 @@ private:
 class TTransferQueueItem : public TLocatedQueueItem
 {
 public:
-  __fastcall TTransferQueueItem(TTerminal * Terminal,
+  TTransferQueueItem(TTerminal * Terminal,
     TStrings * FilesToCopy, const UnicodeString & TargetDir,
     const TCopyParamType * CopyParam, int Params, TOperationSide Side,
     bool SingleFile, bool Parallel);
-  virtual __fastcall ~TTransferQueueItem();
+  virtual ~TTransferQueueItem();
 
 protected:
   TStrings * FFilesToCopy;
@@ -358,7 +358,7 @@ protected:
 class TUploadQueueItem : public TTransferQueueItem
 {
 public:
-  __fastcall TUploadQueueItem(TTerminal * Terminal,
+  TUploadQueueItem(TTerminal * Terminal,
     TStrings * FilesToCopy, const UnicodeString & TargetDir,
     const TCopyParamType * CopyParam, int Params, bool Parallel);
 
@@ -369,7 +369,7 @@ protected:
 class TDownloadQueueItem : public TTransferQueueItem
 {
 public:
-  __fastcall TDownloadQueueItem(TTerminal * Terminal,
+  TDownloadQueueItem(TTerminal * Terminal,
     TStrings * FilesToCopy, const UnicodeString & TargetDir,
     const TCopyParamType * CopyParam, int Params, bool Parallel);
 
@@ -409,8 +409,8 @@ enum TTerminalReopenResult { trrPending, trrSucceeded, trrFailed, trrNeedsIntera
 class TTerminalThread : public TSignalThread
 {
 public:
-  __fastcall TTerminalThread(TTerminal * Terminal);
-  virtual __fastcall ~TTerminalThread();
+  TTerminalThread(TTerminal * Terminal);
+  virtual ~TTerminalThread();
 
   void __fastcall TerminalOpen();
   void __fastcall TerminalReopen();

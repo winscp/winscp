@@ -10,7 +10,7 @@ class TBackgroundTerminal;
 class TParallelTransferQueueItem : public TLocatedQueueItem
 {
 public:
-  __fastcall TParallelTransferQueueItem(const TLocatedQueueItem * ParentItem, TParallelOperation * ParallelOperation);
+  TParallelTransferQueueItem(const TLocatedQueueItem * ParentItem, TParallelOperation * ParallelOperation);
 
 protected:
   virtual void __fastcall DoExecute(TTerminal * Terminal);
@@ -22,7 +22,7 @@ private:
 class TUserAction
 {
 public:
-  virtual __fastcall ~TUserAction() {}
+  virtual ~TUserAction() {}
   virtual void __fastcall Execute(void * Arg) = 0;
   virtual bool __fastcall Force() { return false; }
 };
@@ -106,12 +106,12 @@ public:
 class TPromptUserAction : public TUserAction
 {
 public:
-  __fastcall TPromptUserAction(TPromptUserEvent AOnPromptUser) :
+  TPromptUserAction(TPromptUserEvent AOnPromptUser) :
     OnPromptUser(AOnPromptUser), Results(new TStringList())
   {
   }
 
-  virtual __fastcall ~TPromptUserAction()
+  virtual ~TPromptUserAction()
   {
     delete Results;
   }
@@ -137,7 +137,7 @@ public:
 class TShowExtendedExceptionAction : public TUserAction
 {
 public:
-  __fastcall TShowExtendedExceptionAction(TExtendedExceptionEvent AOnShowExtendedException) :
+  TShowExtendedExceptionAction(TExtendedExceptionEvent AOnShowExtendedException) :
     OnShowExtendedException(AOnShowExtendedException)
   {
   }
@@ -158,7 +158,7 @@ public:
 class TDisplayBannerAction : public TUserAction
 {
 public:
-  __fastcall TDisplayBannerAction (TDisplayBannerEvent AOnDisplayBanner) :
+  TDisplayBannerAction (TDisplayBannerEvent AOnDisplayBanner) :
     OnDisplayBanner(AOnDisplayBanner)
   {
   }
@@ -230,8 +230,8 @@ friend class TQueueItem;
 friend class TBackgroundTerminal;
 
 public:
-  __fastcall TTerminalItem(TTerminalQueue * Queue, int Index);
-  virtual __fastcall ~TTerminalItem();
+  TTerminalItem(TTerminalQueue * Queue, int Index);
+  virtual ~TTerminalItem();
 
   void __fastcall Process(TQueueItem * Item);
   bool __fastcall ProcessUserAction(void * Arg);
@@ -292,13 +292,13 @@ int __fastcall TSimpleThread::ThreadProc(void * Thread)
   return 0;
 }
 //---------------------------------------------------------------------------
-__fastcall TSimpleThread::TSimpleThread() :
+TSimpleThread::TSimpleThread() :
   FThread(NULL), FFinished(true)
 {
   FThread = reinterpret_cast<HANDLE>(StartThread(NULL, 0, ThreadProc, this, CREATE_SUSPENDED, FThreadId));
 }
 //---------------------------------------------------------------------------
-__fastcall TSimpleThread::~TSimpleThread()
+TSimpleThread::~TSimpleThread()
 {
   // This is turn calls pure virtual Terminate, what does not work as intended, do not rely on it and remove the call eventually
   Close();
@@ -343,7 +343,7 @@ void __fastcall TSimpleThread::WaitFor(unsigned int Milliseconds)
 //---------------------------------------------------------------------------
 // TSignalThread
 //---------------------------------------------------------------------------
-__fastcall TSignalThread::TSignalThread(bool LowPriority, HANDLE Event) :
+TSignalThread::TSignalThread(bool LowPriority, HANDLE Event) :
   TSimpleThread(),
   FEvent(NULL), FTerminated(true)
 {
@@ -363,7 +363,7 @@ __fastcall TSignalThread::TSignalThread(bool LowPriority, HANDLE Event) :
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TSignalThread::~TSignalThread()
+TSignalThread::~TSignalThread()
 {
   // cannot leave closing to TSimpleThread as we need to close it before
   // destroying the event
@@ -426,7 +426,7 @@ void __fastcall TSignalThread::Terminate()
 //---------------------------------------------------------------------------
 // TTerminalQueue
 //---------------------------------------------------------------------------
-__fastcall TTerminalQueue::TTerminalQueue(TTerminal * Terminal,
+TTerminalQueue::TTerminalQueue(TTerminal * Terminal,
   TConfiguration * AConfiguration) :
   TSignalThread(true), FTerminal(Terminal), FConfiguration(AConfiguration), FSessionData(NULL), FItems(NULL), FDoneItems(NULL),
   FItemsInProcess(0), FItemsSection(NULL), FFreeTerminals(0), FTerminals(NULL), FTemporaryTerminals(0),
@@ -455,7 +455,7 @@ __fastcall TTerminalQueue::TTerminalQueue(TTerminal * Terminal,
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TTerminalQueue::~TTerminalQueue()
+TTerminalQueue::~TTerminalQueue()
 {
   Close();
 
@@ -1212,7 +1212,7 @@ bool __fastcall TBackgroundTerminal::DoQueryReopen(Exception *)
 //---------------------------------------------------------------------------
 // TTerminalItem
 //---------------------------------------------------------------------------
-__fastcall TTerminalItem::TTerminalItem(TTerminalQueue * Queue, int Index) :
+TTerminalItem::TTerminalItem(TTerminalQueue * Queue, int Index) :
   TSignalThread(true), FQueue(Queue), FTerminal(NULL), FItem(NULL),
   FCriticalSection(NULL), FUserAction(NULL)
 {
@@ -1239,7 +1239,7 @@ __fastcall TTerminalItem::TTerminalItem(TTerminalQueue * Queue, int Index) :
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TTerminalItem::~TTerminalItem()
+TTerminalItem::~TTerminalItem()
 {
   Close();
 
@@ -1591,7 +1591,7 @@ bool TTerminalItem::IsCancelled()
 //---------------------------------------------------------------------------
 // TQueueItem
 //---------------------------------------------------------------------------
-__fastcall TQueueItem::TQueueItem() :
+TQueueItem::TQueueItem() :
   FStatus(qsPending), FSection(NULL), FTerminalItem(NULL), FProgressData(NULL),
   FInfo(NULL), FQueue(NULL), FCompleteEvent(INVALID_HANDLE_VALUE),
   FCPSLimit(-1)
@@ -1603,7 +1603,7 @@ __fastcall TQueueItem::TQueueItem() :
   FInfo->GroupToken = this;
 }
 //---------------------------------------------------------------------------
-__fastcall TQueueItem::~TQueueItem()
+TQueueItem::~TQueueItem()
 {
   // we need to keep the total transfer size even after transfer completes
   delete FProgressData;
@@ -1767,7 +1767,7 @@ UnicodeString __fastcall TQueueItem::StartupDirectory() const
 //---------------------------------------------------------------------------
 // TQueueItemProxy
 //---------------------------------------------------------------------------
-__fastcall TQueueItemProxy::TQueueItemProxy(TTerminalQueue * Queue,
+TQueueItemProxy::TQueueItemProxy(TTerminalQueue * Queue,
   TQueueItem * QueueItem) :
   UserData(NULL), FProgressData(NULL), FQueue(Queue), FQueueItem(QueueItem),
   FQueueStatus(NULL), FInfo(NULL), FProcessingUserAction(false)
@@ -1778,7 +1778,7 @@ __fastcall TQueueItemProxy::TQueueItemProxy(TTerminalQueue * Queue,
   Update();
 }
 //---------------------------------------------------------------------------
-__fastcall TQueueItemProxy::~TQueueItemProxy()
+TQueueItemProxy::~TQueueItemProxy()
 {
   delete FProgressData;
   delete FInfo;
@@ -1902,14 +1902,14 @@ int __fastcall TQueueItemProxy::GetIndex()
 //---------------------------------------------------------------------------
 // TTerminalQueueStatus
 //---------------------------------------------------------------------------
-__fastcall TTerminalQueueStatus::TTerminalQueueStatus() :
+TTerminalQueueStatus::TTerminalQueueStatus() :
   FList(NULL)
 {
   FList = new TList();
   ResetStats();
 }
 //---------------------------------------------------------------------------
-__fastcall TTerminalQueueStatus::~TTerminalQueueStatus()
+TTerminalQueueStatus::~TTerminalQueueStatus()
 {
   for (int Index = 0; Index < FList->Count; Index++)
   {
@@ -2061,7 +2061,7 @@ bool __fastcall TTerminalQueueStatus::UpdateFileList(TQueueItemProxy * ItemProxy
 //---------------------------------------------------------------------------
 // TBootstrapQueueItem
 //---------------------------------------------------------------------------
-__fastcall TBootstrapQueueItem::TBootstrapQueueItem()
+TBootstrapQueueItem::TBootstrapQueueItem()
 {
   FInfo->SingleFile = true;
 }
@@ -2080,14 +2080,14 @@ bool __fastcall TBootstrapQueueItem::Complete()
 //---------------------------------------------------------------------------
 // TLocatedQueueItem
 //---------------------------------------------------------------------------
-__fastcall TLocatedQueueItem::TLocatedQueueItem(TTerminal * Terminal) :
+TLocatedQueueItem::TLocatedQueueItem(TTerminal * Terminal) :
   TQueueItem()
 {
   DebugAssert(Terminal != NULL);
   FCurrentDir = Terminal->CurrentDirectory;
 }
 //---------------------------------------------------------------------------
-__fastcall TLocatedQueueItem::TLocatedQueueItem(const TLocatedQueueItem & Source) :
+TLocatedQueueItem::TLocatedQueueItem(const TLocatedQueueItem & Source) :
   TQueueItem()
 {
   FCurrentDir = Source.FCurrentDir;
@@ -2106,7 +2106,7 @@ void __fastcall TLocatedQueueItem::DoExecute(TTerminal * Terminal)
 //---------------------------------------------------------------------------
 // TTransferQueueItem
 //---------------------------------------------------------------------------
-__fastcall TTransferQueueItem::TTransferQueueItem(TTerminal * Terminal,
+TTransferQueueItem::TTransferQueueItem(TTerminal * Terminal,
   TStrings * FilesToCopy, const UnicodeString & TargetDir,
   const TCopyParamType * CopyParam, int Params, TOperationSide Side,
   bool SingleFile, bool Parallel) :
@@ -2139,7 +2139,7 @@ __fastcall TTransferQueueItem::TTransferQueueItem(TTerminal * Terminal,
 
 }
 //---------------------------------------------------------------------------
-__fastcall TTransferQueueItem::~TTransferQueueItem()
+TTransferQueueItem::~TTransferQueueItem()
 {
   if (FFilesToCopy != NULL)
   {
@@ -2261,7 +2261,7 @@ static bool IsSingleFileUpload(TStrings * FilesToCopy)
     FileExists(ApiPath(FilesToCopy->Strings[0]));
 }
 //---------------------------------------------------------------------------
-__fastcall TUploadQueueItem::TUploadQueueItem(
+TUploadQueueItem::TUploadQueueItem(
     TTerminal * Terminal, TStrings * FilesToCopy, const UnicodeString & TargetDir,
     const TCopyParamType * CopyParam, int Params, bool Parallel) :
   TTransferQueueItem(
@@ -2309,7 +2309,7 @@ void __fastcall TUploadQueueItem::DoTransferExecute(TTerminal * Terminal, TParal
 //---------------------------------------------------------------------------
 // TParallelTransferQueueItem
 //---------------------------------------------------------------------------
-__fastcall TParallelTransferQueueItem::TParallelTransferQueueItem(
+TParallelTransferQueueItem::TParallelTransferQueueItem(
     const TLocatedQueueItem * ParentItem, TParallelOperation * ParallelOperation) :
   TLocatedQueueItem(*ParentItem),
   FParallelOperation(ParallelOperation)
@@ -2380,7 +2380,7 @@ static bool IsSingleFileDownload(TStrings * FilesToCopy)
     !static_cast<TRemoteFile *>(FilesToCopy->Objects[0])->IsDirectory;
 }
 //---------------------------------------------------------------------------
-__fastcall TDownloadQueueItem::TDownloadQueueItem(TTerminal * Terminal,
+TDownloadQueueItem::TDownloadQueueItem(TTerminal * Terminal,
     TStrings * FilesToCopy, const UnicodeString & TargetDir,
     const TCopyParamType * CopyParam, int Params, bool Parallel) :
   TTransferQueueItem(
@@ -2475,7 +2475,7 @@ void __fastcall TLocalDeleteQueueItem::DoExecute(TTerminal * Terminal)
 //---------------------------------------------------------------------------
 // TTerminalThread
 //---------------------------------------------------------------------------
-__fastcall TTerminalThread::TTerminalThread(TTerminal * Terminal) :
+TTerminalThread::TTerminalThread(TTerminal * Terminal) :
   TSignalThread(false), FTerminal(Terminal)
 {
   FAction = NULL;
@@ -2515,7 +2515,7 @@ __fastcall TTerminalThread::TTerminalThread(TTerminal * Terminal) :
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TTerminalThread::~TTerminalThread()
+TTerminalThread::~TTerminalThread()
 {
   Close();
 

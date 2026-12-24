@@ -165,8 +165,8 @@ typedef void __fastcall (__closure *TFindingFileEvent)
 class TOperationVisualizer
 {
 public:
-  __fastcall TOperationVisualizer(bool UseBusyCursor = true);
-  __fastcall ~TOperationVisualizer();
+  TOperationVisualizer(bool UseBusyCursor = true);
+  ~TOperationVisualizer();
 
 private:
   bool FUseBusyCursor;
@@ -176,8 +176,8 @@ private:
 class TInstantOperationVisualizer : public TOperationVisualizer
 {
 public:
-  __fastcall TInstantOperationVisualizer();
-  __fastcall ~TInstantOperationVisualizer();
+  TInstantOperationVisualizer();
+  ~TInstantOperationVisualizer();
 
 private:
   TDateTime FStart;

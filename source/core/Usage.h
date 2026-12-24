@@ -10,8 +10,8 @@ class TConfiguration;
 class TUsage
 {
 public:
-  __fastcall TUsage(TConfiguration * Configuration);
-  virtual __fastcall ~TUsage();
+  TUsage(TConfiguration * Configuration);
+  virtual ~TUsage();
 
   void __fastcall Set(const UnicodeString & Key, const UnicodeString & Value);
   void __fastcall Set(const UnicodeString & Key, int Value);

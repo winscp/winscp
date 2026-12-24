@@ -46,7 +46,7 @@ void TFileOperationProgressType::TPersistence::Clear(bool Batch, bool Speed)
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TFileOperationProgressType::TFileOperationProgressType()
+TFileOperationProgressType::TFileOperationProgressType()
 {
   FOnProgress = NULL;
   FOnFinished = NULL;
@@ -55,7 +55,7 @@ __fastcall TFileOperationProgressType::TFileOperationProgressType()
   Clear();
 }
 //---------------------------------------------------------------------------
-__fastcall TFileOperationProgressType::TFileOperationProgressType(
+TFileOperationProgressType::TFileOperationProgressType(
   TFileOperationProgressEvent AOnProgress, TFileOperationFinished AOnFinished,
   TFileOperationProgressType * Parent)
 {
@@ -67,7 +67,7 @@ __fastcall TFileOperationProgressType::TFileOperationProgressType(
   Clear();
 }
 //---------------------------------------------------------------------------
-__fastcall TFileOperationProgressType::~TFileOperationProgressType()
+TFileOperationProgressType::~TFileOperationProgressType()
 {
   DebugAssert(!InProgress || FReset);
   DebugAssert(!Suspended || FReset);

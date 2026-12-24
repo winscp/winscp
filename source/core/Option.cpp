@@ -7,7 +7,7 @@
 const wchar_t ArrayValueDelimiter = L'[';
 const wchar_t ArrayValueEnd = L']';
 //---------------------------------------------------------------------------
-__fastcall TOptions::TOptions()
+TOptions::TOptions()
 {
   FSwitchMarks = L"/-";
   FSwitchValueDelimiters = UnicodeString(L"=:") + ArrayValueDelimiter;
@@ -15,7 +15,7 @@ __fastcall TOptions::TOptions()
   FParamCount = 0;
 }
 //---------------------------------------------------------------------------
-__fastcall TOptions::TOptions(const TOptions & Source)
+TOptions::TOptions(const TOptions & Source)
 {
   FSwitchMarks = Source.FSwitchMarks;
   FSwitchValueDelimiters = Source.FSwitchValueDelimiters;

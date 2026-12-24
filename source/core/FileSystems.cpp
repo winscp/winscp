@@ -5,13 +5,13 @@
 #include "FileSystems.h"
 #include "RemoteFiles.h"
 //---------------------------------------------------------------------------
-__fastcall TCustomFileSystem::TCustomFileSystem(TTerminal * ATerminal):
+TCustomFileSystem::TCustomFileSystem(TTerminal * ATerminal):
   FTerminal(ATerminal)
 {
   DebugAssert(FTerminal);
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomFileSystem::~TCustomFileSystem()
+TCustomFileSystem::~TCustomFileSystem()
 {
 }
 //---------------------------------------------------------------------------

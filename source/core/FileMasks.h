@@ -37,11 +37,11 @@ public:
     TStrings * IncludeDirectoryMasksStr, TStrings * ExcludeDirectoryMasksStr);
   static UnicodeString __fastcall ComposeMaskStr(TStrings * MasksStr, bool Directory);
 
-  __fastcall TFileMasks();
-  __fastcall TFileMasks(int ForceDirectoryMasks);
-  __fastcall TFileMasks(const TFileMasks & Source);
-  __fastcall TFileMasks(const UnicodeString & AMasks);
-  __fastcall ~TFileMasks();
+  TFileMasks();
+  TFileMasks(int ForceDirectoryMasks);
+  TFileMasks(const TFileMasks & Source);
+  TFileMasks(const UnicodeString & AMasks);
+  ~TFileMasks();
   TFileMasks & __fastcall operator =(const TFileMasks & rhm);
   TFileMasks & __fastcall operator =(const UnicodeString & rhs);
   bool __fastcall operator ==(const TFileMasks & rhm) const;
@@ -199,10 +199,10 @@ class TTerminal;
 class TSessionData;
 struct TCustomCommandData
 {
-  __fastcall TCustomCommandData();
-  __fastcall TCustomCommandData(TTerminal * Terminal);
-  __fastcall TCustomCommandData(TSessionData * SessionData);
-  __fastcall TCustomCommandData(
+  TCustomCommandData();
+  TCustomCommandData(TTerminal * Terminal);
+  TCustomCommandData(TSessionData * SessionData);
+  TCustomCommandData(
     TSessionData * SessionData, const UnicodeString & AUserName,
     const UnicodeString & Password);
 

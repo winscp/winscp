@@ -1619,7 +1619,7 @@ void CheckConfigurationForceSave()
 class TCallstackThread : public TSignalThread
 {
 public:
-  __fastcall TCallstackThread();
+  TCallstackThread();
 
 protected:
   virtual void __fastcall ProcessEvent();
@@ -1628,7 +1628,7 @@ private:
   static HANDLE DoCreateEvent();
 };
 //---------------------------------------------------------------------------
-__fastcall TCallstackThread::TCallstackThread() :
+TCallstackThread::TCallstackThread() :
   TSignalThread(true, DoCreateEvent())
 {
 }

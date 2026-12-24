@@ -47,10 +47,10 @@ enum TSynchronizeOperation { soUpload, soDelete };
 class TSynchronizeController
 {
 public:
-  __fastcall TSynchronizeController(TSynchronizeEvent AOnSynchronize,
+  TSynchronizeController(TSynchronizeEvent AOnSynchronize,
     TSynchronizeInvalidEvent AOnSynchronizeInvalid,
     TSynchronizeTooManyDirectories AOnTooManyDirectories);
-  __fastcall ~TSynchronizeController();
+  ~TSynchronizeController();
 
   void __fastcall StartStop(TObject * Sender, bool Start,
     const TSynchronizeParamType & Params, const TCopyParamType & CopyParam,

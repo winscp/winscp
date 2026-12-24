@@ -38,7 +38,7 @@ struct callback_set * get_log_callback_set(LogContext * logctx)
   return ALogPolicy->SecureShell->GetCallbackSet();
 }
 //---------------------------------------------------------------------------
-__fastcall TSecureShell::TSecureShell(TSessionUI* UI,
+TSecureShell::TSecureShell(TSessionUI* UI,
   TSessionData * SessionData, TSessionLog * Log, TConfiguration * AConfiguration)
 {
   FUI = UI;
@@ -70,7 +70,7 @@ __fastcall TSecureShell::TSecureShell(TSessionUI* UI,
   Mode = ssmNone;
 }
 //---------------------------------------------------------------------------
-__fastcall TSecureShell::~TSecureShell()
+TSecureShell::~TSecureShell()
 {
   DebugAssert(FWaiting == 0);
   if (Active)
@@ -1881,7 +1881,7 @@ void __fastcall TSecureShell::PoolForData(WSANETWORKEVENTS & Events, unsigned in
 class TPoolForDataEvent
 {
 public:
-  __fastcall TPoolForDataEvent(TSecureShell * SecureShell, WSANETWORKEVENTS & Events) :
+  TPoolForDataEvent(TSecureShell * SecureShell, WSANETWORKEVENTS & Events) :
     FSecureShell(SecureShell),
     FEvents(Events)
   {

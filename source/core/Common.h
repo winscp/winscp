@@ -464,13 +464,13 @@ private:
 class TAutoNestingCounter : public TValueRestorer<int>
 {
 public:
-  __fastcall TAutoNestingCounter(int & Target) :
+  TAutoNestingCounter(int & Target) :
     TValueRestorer<int>(Target, Target + 1)
   {
     DebugAssert(FValue >= 0);
   }
 
-  __fastcall ~TAutoNestingCounter()
+  ~TAutoNestingCounter()
   {
     DebugAssert(!FArmed || (FTarget == (FValue + 1)));
   }
@@ -479,13 +479,13 @@ public:
 class TAutoFlag : public TValueRestorer<bool>
 {
 public:
-  __fastcall TAutoFlag(bool & Target) :
+  TAutoFlag(bool & Target) :
     TValueRestorer<bool>(Target, true)
   {
     DebugAssert(!FValue);
   }
 
-  __fastcall ~TAutoFlag()
+  ~TAutoFlag()
   {
     DebugAssert(!FArmed || FTarget);
   }

@@ -14,8 +14,8 @@ class TTerminalQueueStatus;
 class TQueueController
 {
 public:
-  __fastcall TQueueController(TCustomListView * ListView);
-  virtual __fastcall ~TQueueController();
+  TQueueController(TCustomListView * ListView);
+  virtual ~TQueueController();
 
   TQueueOperation __fastcall DefaultOperation();
   bool __fastcall AllowOperation(TQueueOperation Operation, unsigned long * Param = NULL);

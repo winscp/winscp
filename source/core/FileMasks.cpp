@@ -247,30 +247,30 @@ UnicodeString __fastcall TFileMasks::ComposeMaskStr(
   return Result;
 }
 //---------------------------------------------------------------------------
-__fastcall TFileMasks::TFileMasks()
+TFileMasks::TFileMasks()
 {
   Init();
 }
 //---------------------------------------------------------------------------
-__fastcall TFileMasks::TFileMasks(int ForceDirectoryMasks)
+TFileMasks::TFileMasks(int ForceDirectoryMasks)
 {
   Init();
   FForceDirectoryMasks = ForceDirectoryMasks;
 }
 //---------------------------------------------------------------------------
-__fastcall TFileMasks::TFileMasks(const TFileMasks & Source)
+TFileMasks::TFileMasks(const TFileMasks & Source)
 {
   Init();
   DoCopy(Source);
 }
 //---------------------------------------------------------------------------
-__fastcall TFileMasks::TFileMasks(const UnicodeString & AMasks)
+TFileMasks::TFileMasks(const UnicodeString & AMasks)
 {
   Init();
   SetStr(AMasks, false);
 }
 //---------------------------------------------------------------------------
-__fastcall TFileMasks::~TFileMasks()
+TFileMasks::~TFileMasks()
 {
   Clear();
 }
@@ -1205,24 +1205,24 @@ bool __fastcall TInteractiveCustomCommand::PatternReplacement(int Index, const U
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandData::TCustomCommandData()
+TCustomCommandData::TCustomCommandData()
 {
   Init(NULL);
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandData::TCustomCommandData(TTerminal * Terminal)
+TCustomCommandData::TCustomCommandData(TTerminal * Terminal)
 {
   // Should use FillSessionDataForCode as in TCustomScpExplorerForm::SessionDataForCode
   Init(Terminal->SessionData, Terminal->UserName, Terminal->Password,
     Terminal->GetSessionInfo().HostKeyFingerprintSHA256);
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandData::TCustomCommandData(TSessionData * SessionData)
+TCustomCommandData::TCustomCommandData(TSessionData * SessionData)
 {
   Init(SessionData);
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandData::TCustomCommandData(
+TCustomCommandData::TCustomCommandData(
   TSessionData * SessionData, const UnicodeString & UserName, const UnicodeString & Password)
 {
   Init(SessionData, UserName, Password, UnicodeString());

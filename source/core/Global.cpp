@@ -26,28 +26,28 @@ UnicodeString DenormalizeString(const UnicodeString & S)
 //---------------------------------------------------------------------------
 // TGuard
 //---------------------------------------------------------------------------
-__fastcall TGuard::TGuard(TCriticalSection * ACriticalSection) :
+TGuard::TGuard(TCriticalSection * ACriticalSection) :
   FCriticalSection(ACriticalSection)
 {
   DebugAssert(ACriticalSection != NULL);
   FCriticalSection->Enter();
 }
 //---------------------------------------------------------------------------
-__fastcall TGuard::~TGuard()
+TGuard::~TGuard()
 {
   FCriticalSection->Leave();
 }
 //---------------------------------------------------------------------------
 // TUnguard
 //---------------------------------------------------------------------------
-__fastcall TUnguard::TUnguard(TCriticalSection * ACriticalSection) :
+TUnguard::TUnguard(TCriticalSection * ACriticalSection) :
   FCriticalSection(ACriticalSection)
 {
   DebugAssert(ACriticalSection != NULL);
   FCriticalSection->Leave();
 }
 //---------------------------------------------------------------------------
-__fastcall TUnguard::~TUnguard()
+TUnguard::~TUnguard()
 {
   FCriticalSection->Enter();
 }

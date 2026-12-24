@@ -15,12 +15,12 @@ TProgramParams * __fastcall TProgramParams::Instance()
   return ProgramParamsOwner.get();
 }
 //---------------------------------------------------------------------------
-__fastcall TProgramParams::TProgramParams()
+TProgramParams::TProgramParams()
 {
   Init(CmdLine);
 }
 //---------------------------------------------------------------------------
-__fastcall TProgramParams::TProgramParams(const UnicodeString & ACmdLine)
+TProgramParams::TProgramParams(const UnicodeString & ACmdLine)
 {
   Init(ACmdLine);
 }

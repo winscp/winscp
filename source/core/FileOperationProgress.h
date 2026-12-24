@@ -163,11 +163,11 @@ public:
 
   __property bool Suspended = { read = FSuspended };
 
-  __fastcall TFileOperationProgressType();
-  __fastcall TFileOperationProgressType(
+  TFileOperationProgressType();
+  TFileOperationProgressType(
     TFileOperationProgressEvent AOnProgress, TFileOperationFinished AOnFinished,
     TFileOperationProgressType * Parent = NULL);
-  __fastcall ~TFileOperationProgressType();
+  ~TFileOperationProgressType();
   TFileOperationProgressType & operator =(const TFileOperationProgressType &) = default;
   void __fastcall Assign(const TFileOperationProgressType & Other);
   void __fastcall AssignButKeepSuspendState(const TFileOperationProgressType & Other);
@@ -238,7 +238,7 @@ public:
 class TSuspendFileOperationProgress
 {
 public:
-  __fastcall TSuspendFileOperationProgress(TFileOperationProgressType * OperationProgress)
+  TSuspendFileOperationProgress(TFileOperationProgressType * OperationProgress)
   {
     FOperationProgress = OperationProgress;
     if (FOperationProgress != NULL)
@@ -247,7 +247,7 @@ public:
     }
   }
 
-  __fastcall ~TSuspendFileOperationProgress()
+  ~TSuspendFileOperationProgress()
   {
     if (FOperationProgress != NULL)
     {

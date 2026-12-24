@@ -17,7 +17,7 @@ TEditedFileData::~TEditedFileData()
   delete SessionData;
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorManager::TEditorManager()
+TEditorManager::TEditorManager()
 {
   FSection = new TCriticalSection();
   FOnFileChange = NULL;
@@ -26,7 +26,7 @@ __fastcall TEditorManager::TEditorManager()
   FOnFileUploadComplete = NULL;
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorManager::~TEditorManager()
+TEditorManager::~TEditorManager()
 {
   unsigned int Count = SizeToUIntChecked(FFiles.size());
   for (unsigned int i = Count; i > 0; i--)

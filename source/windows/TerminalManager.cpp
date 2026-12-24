@@ -2375,7 +2375,7 @@ TThumbnailDownloadQueueItem::TThumbnailDownloadQueueItem(
   FInfo->Source = SourceDir;
 }
 //---------------------------------------------------------------------------
-__fastcall TThumbnailDownloadQueueItem::~TThumbnailDownloadQueueItem()
+TThumbnailDownloadQueueItem::~TThumbnailDownloadQueueItem()
 {
   RecursiveDeleteFile(ExcludeTrailingBackslash(FTargetDir));
 }

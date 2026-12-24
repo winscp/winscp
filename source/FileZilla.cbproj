@@ -31,7 +31,7 @@
         <BCC_OptimizeForSpeed>true</BCC_OptimizeForSpeed>
         <BCC_PCHName_Clang>filezilla\FileZillaPCH.h</BCC_PCHName_Clang>
         <BCC_UseClassicCompiler>false</BCC_UseClassicCompiler>
-        <BCC_UserSuppliedOptions>-Wno-ignored-attributes -Wno-language-extension-token -Wno-global-constructors -Wno-sign-conversion -Wno-zero-as-null-pointer-constant -Wno-c++98-compat-pedantic -Wno-padded -Wno-sign-compare -Wno-exit-time-destructors -Wno-c99-extensions</BCC_UserSuppliedOptions>
+        <BCC_UserSuppliedOptions>-Wno-language-extension-token -Wno-global-constructors -Wno-sign-conversion -Wno-zero-as-null-pointer-constant -Wno-c++98-compat-pedantic -Wno-padded -Wno-sign-compare -Wno-exit-time-destructors -Wno-c99-extensions</BCC_UserSuppliedOptions>
         <DCC_CBuilderOutput>JPHNE</DCC_CBuilderOutput>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;Vcl;Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
         <Defines>WINSCP;WIN32;UNICODE;OPENSSL_API_COMPAT=11000;OPENSSL_NO_DEPRECATED;$(Defines)</Defines>

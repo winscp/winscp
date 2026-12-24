@@ -457,7 +457,7 @@ TS3FileSystem::TS3FileSystem(TTerminal * ATerminal) :
   S3_set_request_context_response_data_callback(FRequestContext, LibS3ResponseDataCallback, this);
 }
 //---------------------------------------------------------------------------
-__fastcall TS3FileSystem::~TS3FileSystem()
+TS3FileSystem::~TS3FileSystem()
 {
   S3_destroy_request_context(FRequestContext);
   FRequestContext = NULL;

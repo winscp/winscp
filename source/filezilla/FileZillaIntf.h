@@ -159,8 +159,8 @@ public:
   static void __fastcall Initialize();
   static void __fastcall Finalize();
 
-  __fastcall TFileZillaIntf();
-  virtual __fastcall ~TFileZillaIntf();
+  TFileZillaIntf();
+  virtual ~TFileZillaIntf();
 
   bool __fastcall Init();
   void __fastcall Destroying();

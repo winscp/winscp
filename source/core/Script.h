@@ -35,7 +35,7 @@ typedef void __fastcall (__closure *TScriptProgressEvent)(TScript * Script, TScr
 class TScriptProcParams : public TOptions
 {
 public:
-  __fastcall TScriptProcParams(const UnicodeString & FullCommand, const UnicodeString & ParamsStr);
+  TScriptProcParams(const UnicodeString & FullCommand, const UnicodeString & ParamsStr);
 
   __property UnicodeString ParamsStr = { read = FParamsStr };
   __property UnicodeString FullCommand = { read = FFullCommand };
@@ -50,8 +50,8 @@ class TScript
 public:
   enum TBatchMode { BatchOff, BatchOn, BatchAbort, BatchContinue };
 
-  __fastcall TScript(bool LimitedOutput);
-  virtual __fastcall ~TScript();
+  TScript(bool LimitedOutput);
+  virtual ~TScript();
 
   void __fastcall Command(UnicodeString Cmd);
   void __fastcall Log(TLogLineType Type, const UnicodeString & Str, TTerminal * ATerminal = NULL);
@@ -204,8 +204,8 @@ typedef void __fastcall (__closure *TScriptPrintProgressEvent)(TScript * Script,
 class TManagementScript : public TScript
 {
 public:
-  __fastcall TManagementScript(TStoredSessionList * StoredSessions, bool LimitedOutput);
-  virtual __fastcall ~TManagementScript();
+  TManagementScript(TStoredSessionList * StoredSessions, bool LimitedOutput);
+  virtual ~TManagementScript();
 
   void __fastcall Connect(const UnicodeString Session, TOptions * Options, bool CheckParams);
   void __fastcall ReflectSettings();

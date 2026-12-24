@@ -617,8 +617,8 @@ private:
 class TTrayIcon
 {
 public:
-  __fastcall TTrayIcon(unsigned int Id);
-  __fastcall ~TTrayIcon();
+  TTrayIcon(unsigned int Id);
+  ~TTrayIcon();
 
   void __fastcall PopupBalloon(UnicodeString Title, const UnicodeString & Str,
     TQueryType QueryType, unsigned int Timeout, TNotifyEvent OnBalloonClick,
@@ -663,7 +663,7 @@ enum TConsoleFlag
 class TConsole
 {
 public:
-  virtual __fastcall ~TConsole() {}
+  virtual ~TConsole() {}
   virtual void __fastcall Print(UnicodeString Str, bool FromBeginning = false, bool Error = false) = 0;
   void __fastcall PrintLine(const UnicodeString & Str = UnicodeString(), bool Error = false);
   virtual bool __fastcall Input(UnicodeString & Str, bool Echo, unsigned int Timer) = 0;

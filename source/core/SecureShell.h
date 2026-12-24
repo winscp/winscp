@@ -132,9 +132,9 @@ protected:
   TPromptKind __fastcall IdentifyPromptKind(UnicodeString & Name);
 
 public:
-  __fastcall TSecureShell(TSessionUI * UI, TSessionData * SessionData,
+  TSecureShell(TSessionUI * UI, TSessionData * SessionData,
     TSessionLog * Log, TConfiguration * Configuration);
-  __fastcall ~TSecureShell();
+  ~TSecureShell();
   void __fastcall Open();
   void __fastcall Close();
   void __fastcall KeepAlive();

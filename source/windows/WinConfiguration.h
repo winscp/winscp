@@ -101,7 +101,7 @@ struct TFontConfiguration
   int FontCharset;
   int FontStyle;
 
-  __fastcall TFontConfiguration()
+  TFontConfiguration()
   {
     FontSize = 0;
     FontCharset = DEFAULT_CHARSET;
@@ -257,8 +257,8 @@ struct TUpdatesConfiguration
 //---------------------------------------------------------------------------
 struct TEditorData
 {
-  __fastcall TEditorData();
-  __fastcall TEditorData(const TEditorData & Source);
+  TEditorData();
+  TEditorData(const TEditorData & Source);
   TEditorData & operator =(const TEditorData &) = default;
 
   TFileMasks FileMask;
@@ -291,8 +291,8 @@ struct TFileColorData
 class TEditorPreferences
 {
 public:
-  __fastcall TEditorPreferences();
-  __fastcall TEditorPreferences(const TEditorData & Data);
+  TEditorPreferences();
+  TEditorPreferences(const TEditorData & Data);
   bool __fastcall Matches(const UnicodeString FileName, bool Local,
     const TFileMasks::TParams & Params) const;
   void __fastcall Load(THierarchicalStorage * Storage, bool Legacy);
@@ -320,8 +320,8 @@ private:
 class TEditorList
 {
 public:
-  __fastcall TEditorList();
-  virtual __fastcall ~TEditorList();
+  TEditorList();
+  virtual ~TEditorList();
 
   const TEditorPreferences * __fastcall Find(const UnicodeString FileName,
     bool Local, const TFileMasks::TParams & Params) const;
@@ -846,8 +846,8 @@ public:
 class TCustomCommandType
 {
 public:
-  __fastcall TCustomCommandType();
-  __fastcall TCustomCommandType(const TCustomCommandType & Other);
+  TCustomCommandType();
+  TCustomCommandType(const TCustomCommandType & Other);
 
   enum TOptionKind { okUnknown, okLabel, okLink, okSeparator, okGroup, okTextBox, okFile, okDropDownList, okComboBox, okCheckBox };
   enum TOptionFlag { ofRun = 0x01, ofConfig = 0x02, ofSite = 0x04 };
@@ -855,7 +855,7 @@ public:
   class TOption
   {
   public:
-    __fastcall TOption() {}
+    TOption() {}
 
     UnicodeString Id;
     unsigned int Flags;
@@ -925,8 +925,8 @@ private:
 class TCustomCommandList
 {
 public:
-  __fastcall TCustomCommandList();
-  __fastcall ~TCustomCommandList();
+  TCustomCommandList();
+  ~TCustomCommandList();
 
   void __fastcall Load(THierarchicalStorage * Storage);
   void __fastcall Save(THierarchicalStorage * Storage);

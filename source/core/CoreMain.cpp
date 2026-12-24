@@ -210,7 +210,7 @@ void CoreUpdateFinalStaticUsage()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TOperationVisualizer::TOperationVisualizer(bool UseBusyCursor) :
+TOperationVisualizer::TOperationVisualizer(bool UseBusyCursor) :
   FUseBusyCursor(UseBusyCursor)
 {
   if (FUseBusyCursor)
@@ -219,7 +219,7 @@ __fastcall TOperationVisualizer::TOperationVisualizer(bool UseBusyCursor) :
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TOperationVisualizer::~TOperationVisualizer()
+TOperationVisualizer::~TOperationVisualizer()
 {
   if (FUseBusyCursor)
   {
@@ -228,12 +228,12 @@ __fastcall TOperationVisualizer::~TOperationVisualizer()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TInstantOperationVisualizer::TInstantOperationVisualizer() :
+TInstantOperationVisualizer::TInstantOperationVisualizer() :
   FStart(Now())
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TInstantOperationVisualizer::~TInstantOperationVisualizer()
+TInstantOperationVisualizer::~TInstantOperationVisualizer()
 {
   TDateTime Time = Now();
   __int64 Duration = MilliSecondsBetween(Time, FStart);

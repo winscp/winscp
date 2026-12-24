@@ -1101,7 +1101,7 @@ int TSFTPPacket::FMessageCounter = 0;
 class TSFTPQueue
 {
 public:
-  __fastcall TSFTPQueue(TSFTPFileSystem * AFileSystem)
+  TSFTPQueue(TSFTPFileSystem * AFileSystem)
   {
     FFileSystem = AFileSystem;
     DebugAssert(FFileSystem);
@@ -1109,7 +1109,7 @@ public:
     FResponses = new TList();
   }
 
-  virtual __fastcall ~TSFTPQueue()
+  virtual ~TSFTPQueue()
   {
     TSFTPQueuePacket * Request;
     TSFTPPacket * Response;
@@ -1313,11 +1313,11 @@ protected:
 class TSFTPFixedLenQueue : public TSFTPQueue
 {
 public:
-  __fastcall TSFTPFixedLenQueue(TSFTPFileSystem * AFileSystem) : TSFTPQueue(AFileSystem)
+  TSFTPFixedLenQueue(TSFTPFileSystem * AFileSystem) : TSFTPQueue(AFileSystem)
   {
     FMissedRequests = 0;
   }
-  virtual __fastcall ~TSFTPFixedLenQueue(){}
+  virtual ~TSFTPFixedLenQueue(){}
 
   bool Init(int QueueLen)
   {
@@ -1345,12 +1345,12 @@ protected:
 class TSFTPAsynchronousQueue : public TSFTPQueue
 {
 public:
-  __fastcall TSFTPAsynchronousQueue(TSFTPFileSystem * AFileSystem) : TSFTPQueue(AFileSystem)
+  TSFTPAsynchronousQueue(TSFTPFileSystem * AFileSystem) : TSFTPQueue(AFileSystem)
   {
     RegisterReceiveHandler();
   }
 
-  virtual __fastcall ~TSFTPAsynchronousQueue()
+  virtual ~TSFTPAsynchronousQueue()
   {
     UnregisterReceiveHandler();
   }
@@ -1418,7 +1418,7 @@ public:
     TSFTPFixedLenQueue(AFileSystem)
   {
   }
-  virtual __fastcall ~TSFTPDownloadQueue(){}
+  virtual ~TSFTPDownloadQueue(){}
 
   bool __fastcall Init(
     int QueueLen, const RawByteString & AHandle, __int64 Offset, __int64 PartSize, TFileOperationProgressType * AOperationProgress)
@@ -1507,7 +1507,7 @@ public:
     FQueueMaxLen = QueueMaxLen;
   }
 
-  virtual __fastcall ~TSFTPUploadQueue()
+  virtual ~TSFTPUploadQueue()
   {
     delete FStream;
   }
@@ -1736,7 +1736,7 @@ public:
   {
     FIndex = 0;
   }
-  virtual __fastcall ~TSFTPLoadFilesPropertiesQueue(){}
+  virtual ~TSFTPLoadFilesPropertiesQueue(){}
 
   bool __fastcall Init(int QueueLen, TStrings * FileList)
   {
@@ -1816,7 +1816,7 @@ public:
   {
     FIndex = 0;
   }
-  virtual __fastcall ~TSFTPCalculateFilesChecksumQueue(){}
+  virtual ~TSFTPCalculateFilesChecksumQueue(){}
 
   bool __fastcall Init(int QueueLen, const UnicodeString & Alg, TStrings * FileList)
   {
@@ -1895,14 +1895,14 @@ private:
 class TSFTPBusy
 {
 public:
-  __fastcall TSFTPBusy(TSFTPFileSystem * FileSystem)
+  TSFTPBusy(TSFTPFileSystem * FileSystem)
   {
     FFileSystem = FileSystem;
     DebugAssert(FFileSystem != NULL);
     FFileSystem->BusyStart();
   }
 
-  __fastcall ~TSFTPBusy()
+  ~TSFTPBusy()
   {
     FFileSystem->BusyEnd();
   }
@@ -1931,7 +1931,7 @@ struct TOpenRemoteFileParams
   TRights RecycledRights;
 };
 //===========================================================================
-__fastcall TSFTPFileSystem::TSFTPFileSystem(TTerminal * ATerminal,
+TSFTPFileSystem::TSFTPFileSystem(TTerminal * ATerminal,
   TSecureShell * SecureShell):
   TCustomFileSystem(ATerminal)
 {
@@ -1960,7 +1960,7 @@ __fastcall TSFTPFileSystem::TSFTPFileSystem(TTerminal * ATerminal,
   RegisterChecksumAlg(Crc32ChecksumAlg, L"crc32");
 }
 //---------------------------------------------------------------------------
-__fastcall TSFTPFileSystem::~TSFTPFileSystem()
+TSFTPFileSystem::~TSFTPFileSystem()
 {
   delete FSupport;
   // After closing, we can only possibly have "discard" reservations of the not-read responses to the last requests

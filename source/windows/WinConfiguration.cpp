@@ -74,7 +74,7 @@ UnicodeString TFileColorData::SaveList(const TList & List)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TEditorData::TEditorData() :
+TEditorData::TEditorData() :
   FileMask(AnyMask),
   Editor(edInternal),
   ExternalEditor(L""),
@@ -84,7 +84,7 @@ __fastcall TEditorData::TEditorData() :
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorData::TEditorData(const TEditorData & Source) :
+TEditorData::TEditorData(const TEditorData & Source) :
   FileMask(Source.FileMask),
   Editor(Source.Editor),
   ExternalEditor(Source.ExternalEditor),
@@ -131,11 +131,11 @@ void __fastcall TEditorData::ExternalEditorOptionsAutodetect()
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorPreferences::TEditorPreferences()
+TEditorPreferences::TEditorPreferences()
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorPreferences::TEditorPreferences(const TEditorData & Data) :
+TEditorPreferences::TEditorPreferences(const TEditorData & Data) :
   FData(Data)
 {
 }
@@ -249,7 +249,7 @@ UnicodeString __fastcall TEditorPreferences::GetName() const
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TEditorList::TEditorList()
+TEditorList::TEditorList()
 {
   Init();
 }
@@ -260,7 +260,7 @@ void __fastcall TEditorList::Init()
   FModified = false;
 }
 //---------------------------------------------------------------------------
-__fastcall TEditorList::~TEditorList()
+TEditorList::~TEditorList()
 {
   Clear();
   delete FEditors;
@@ -3149,12 +3149,12 @@ TResolvedDoubleClickAction TWinConfiguration::ResolveDoubleClickAction(bool IsDi
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandType::TCustomCommandType() :
+TCustomCommandType::TCustomCommandType() :
   FParams(0), FShortCut(0), FShortCutOriginal(0)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandType::TCustomCommandType(const TCustomCommandType & Other) :
+TCustomCommandType::TCustomCommandType(const TCustomCommandType & Other) :
   FName(Other.FName),
   FCommand(Other.FCommand),
   FParams(Other.FParams),
@@ -3780,13 +3780,13 @@ bool TCustomCommandType::TOption::operator==(const TCustomCommandType::TOption &
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandList::TCustomCommandList()
+TCustomCommandList::TCustomCommandList()
 {
   FCommands = new TList();
   FModified = false;
 }
 //---------------------------------------------------------------------------
-__fastcall TCustomCommandList::~TCustomCommandList()
+TCustomCommandList::~TCustomCommandList()
 {
   Clear();
   delete FCommands;

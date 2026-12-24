@@ -22,19 +22,19 @@ static const UnicodeString TranslationsSubFolder(L"Translations");
 //---------------------------------------------------------------------------
 TGUIConfiguration * GUIConfiguration = NULL;
 //---------------------------------------------------------------------------
-__fastcall TGUICopyParamType::TGUICopyParamType()
+TGUICopyParamType::TGUICopyParamType()
   : TCopyParamType()
 {
   GUIDefault();
 }
 //---------------------------------------------------------------------------
-__fastcall TGUICopyParamType::TGUICopyParamType(const TCopyParamType & Source)
+TGUICopyParamType::TGUICopyParamType(const TCopyParamType & Source)
   : TCopyParamType(Source)
 {
   GUIDefault();
 }
 //---------------------------------------------------------------------------
-__fastcall TGUICopyParamType::TGUICopyParamType(const TGUICopyParamType & Source)
+TGUICopyParamType::TGUICopyParamType(const TGUICopyParamType & Source)
   : TCopyParamType(Source)
 {
   GUIAssign(&Source);
@@ -114,16 +114,16 @@ void __fastcall TCopyParamRuleData::Default()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TCopyParamRule::TCopyParamRule()
+TCopyParamRule::TCopyParamRule()
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TCopyParamRule::TCopyParamRule(const TCopyParamRuleData & Data)
+TCopyParamRule::TCopyParamRule(const TCopyParamRuleData & Data)
 {
   FData = Data;
 }
 //---------------------------------------------------------------------------
-__fastcall TCopyParamRule::TCopyParamRule(const TCopyParamRule & Source)
+TCopyParamRule::TCopyParamRule(const TCopyParamRule & Source)
 {
   FData.HostName = Source.FData.HostName;
   FData.UserName = Source.FData.UserName;
@@ -218,7 +218,7 @@ UnicodeString __fastcall TCopyParamRule::GetInfoStr(UnicodeString Separator) con
 //---------------------------------------------------------------------------
 UnicodeString TCopyParamList::FInvalidChars(L"/\\[]");
 //---------------------------------------------------------------------------
-__fastcall TCopyParamList::TCopyParamList()
+TCopyParamList::TCopyParamList()
 {
   Init();
 }
@@ -232,7 +232,7 @@ void __fastcall TCopyParamList::Init()
   FModified = false;
 }
 //---------------------------------------------------------------------------
-__fastcall TCopyParamList::~TCopyParamList()
+TCopyParamList::~TCopyParamList()
 {
   Clear();
   delete FCopyParams;

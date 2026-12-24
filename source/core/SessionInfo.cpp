@@ -111,7 +111,7 @@ static UnicodeString __fastcall XmlAttributeEscape(UnicodeString Str)
 class TSessionActionRecord
 {
 public:
-  __fastcall TSessionActionRecord(TActionLog * Log, TLogAction Action) :
+  TSessionActionRecord(TActionLog * Log, TLogAction Action) :
     FLog(Log),
     FAction(Action),
     FState(Opened),
@@ -125,7 +125,7 @@ public:
     FLog->AddPendingAction(this);
   }
 
-  __fastcall ~TSessionActionRecord()
+  ~TSessionActionRecord()
   {
     delete FErrorMessages;
     delete FNames;
@@ -462,7 +462,7 @@ private:
 #pragma warn .inl
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TSessionAction::TSessionAction(TActionLog * Log, TLogAction Action)
+TSessionAction::TSessionAction(TActionLog * Log, TLogAction Action)
 {
   FCancelled = false;
   if (Log->FLogging)
@@ -475,7 +475,7 @@ __fastcall TSessionAction::TSessionAction(TActionLog * Log, TLogAction Action)
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TSessionAction::~TSessionAction()
+TSessionAction::~TSessionAction()
 {
   if (FRecord != NULL)
   {
@@ -520,12 +520,12 @@ bool __fastcall TSessionAction::IsValid()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TFileSessionAction::TFileSessionAction(TActionLog * Log, TLogAction Action) :
+TFileSessionAction::TFileSessionAction(TActionLog * Log, TLogAction Action) :
   TSessionAction(Log, Action)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TFileSessionAction::TFileSessionAction(
+TFileSessionAction::TFileSessionAction(
     TActionLog * Log, TLogAction Action, const UnicodeString & AFileName) :
   TSessionAction(Log, Action)
 {
@@ -541,13 +541,13 @@ void __fastcall TFileSessionAction::FileName(const UnicodeString & FileName)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TFileLocationSessionAction::TFileLocationSessionAction(
+TFileLocationSessionAction::TFileLocationSessionAction(
     TActionLog * Log, TLogAction Action) :
   TFileSessionAction(Log, Action)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TFileLocationSessionAction::TFileLocationSessionAction(
+TFileLocationSessionAction::TFileLocationSessionAction(
     TActionLog * Log, TLogAction Action, const UnicodeString & FileName) :
   TFileSessionAction(Log, Action, FileName)
 {
@@ -576,19 +576,19 @@ void TTransferSessionAction::Size(__int64 Size)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TUploadSessionAction::TUploadSessionAction(TActionLog * Log) :
+TUploadSessionAction::TUploadSessionAction(TActionLog * Log) :
   TTransferSessionAction(Log, laUpload)
 {
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TDownloadSessionAction::TDownloadSessionAction(TActionLog * Log) :
+TDownloadSessionAction::TDownloadSessionAction(TActionLog * Log) :
   TTransferSessionAction(Log, laDownload)
 {
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TChmodSessionAction::TChmodSessionAction(
+TChmodSessionAction::TChmodSessionAction(
     TActionLog * Log, const UnicodeString & FileName) :
   TFileSessionAction(Log, laChmod, FileName)
 {
@@ -602,7 +602,7 @@ void __fastcall TChmodSessionAction::Recursive()
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TChmodSessionAction::TChmodSessionAction(
+TChmodSessionAction::TChmodSessionAction(
     TActionLog * Log, const UnicodeString & FileName, const TRights & ARights) :
   TFileSessionAction(Log, laChmod, FileName)
 {
@@ -617,7 +617,7 @@ void __fastcall TChmodSessionAction::Rights(const TRights & Rights)
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TTouchSessionAction::TTouchSessionAction(
+TTouchSessionAction::TTouchSessionAction(
     TActionLog * Log, const UnicodeString & FileName, const TDateTime & Modification) :
   TFileSessionAction(Log, laTouch, FileName)
 {
@@ -627,13 +627,13 @@ __fastcall TTouchSessionAction::TTouchSessionAction(
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TMkdirSessionAction::TMkdirSessionAction(
+TMkdirSessionAction::TMkdirSessionAction(
     TActionLog * Log, const UnicodeString & FileName) :
   TFileSessionAction(Log, laMkdir, FileName)
 {
 }
 //---------------------------------------------------------------------------
-__fastcall TRmSessionAction::TRmSessionAction(
+TRmSessionAction::TRmSessionAction(
     TActionLog * Log, const UnicodeString & FileName) :
   TFileSessionAction(Log, laRm, FileName)
 {
@@ -647,21 +647,21 @@ void __fastcall TRmSessionAction::Recursive()
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TMvSessionAction::TMvSessionAction(TActionLog * Log,
+TMvSessionAction::TMvSessionAction(TActionLog * Log,
     const UnicodeString & FileName, const UnicodeString & ADestination) :
   TFileLocationSessionAction(Log, laMv, FileName)
 {
   Destination(ADestination);
 }
 //---------------------------------------------------------------------------
-__fastcall TCpSessionAction::TCpSessionAction(TActionLog * Log,
+TCpSessionAction::TCpSessionAction(TActionLog * Log,
     const UnicodeString & FileName, const UnicodeString & ADestination) :
   TFileLocationSessionAction(Log, laCp, FileName)
 {
   Destination(ADestination);
 }
 //---------------------------------------------------------------------------
-__fastcall TCallSessionAction::TCallSessionAction(TActionLog * Log,
+TCallSessionAction::TCallSessionAction(TActionLog * Log,
     const UnicodeString & Command, const UnicodeString & Destination) :
   TSessionAction(Log, laCall)
 {
@@ -688,7 +688,7 @@ void __fastcall TCallSessionAction::ExitCode(int ExitCode)
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TLsSessionAction::TLsSessionAction(TActionLog * Log,
+TLsSessionAction::TLsSessionAction(TActionLog * Log,
     const UnicodeString & Destination) :
   TSessionAction(Log, laLs)
 {
@@ -707,7 +707,7 @@ void __fastcall TLsSessionAction::FileList(TRemoteFileList * FileList)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TStatSessionAction::TStatSessionAction(TActionLog * Log, const UnicodeString & FileName) :
+TStatSessionAction::TStatSessionAction(TActionLog * Log, const UnicodeString & FileName) :
   TFileSessionAction(Log, laStat, FileName)
 {
 }
@@ -721,7 +721,7 @@ void __fastcall TStatSessionAction::File(TRemoteFile * File)
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TChecksumSessionAction::TChecksumSessionAction(TActionLog * Log) :
+TChecksumSessionAction::TChecksumSessionAction(TActionLog * Log) :
   TFileSessionAction(Log, laChecksum)
 {
 }
@@ -735,7 +735,7 @@ void __fastcall TChecksumSessionAction::Checksum(const UnicodeString & Alg, cons
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TCwdSessionAction::TCwdSessionAction(TActionLog * Log, const UnicodeString & Path) :
+TCwdSessionAction::TCwdSessionAction(TActionLog * Log, const UnicodeString & Path) :
   TSessionAction(Log, laCwd)
 {
   if (FRecord != NULL)
@@ -745,7 +745,7 @@ __fastcall TCwdSessionAction::TCwdSessionAction(TActionLog * Log, const UnicodeS
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TDifferenceSessionAction::TDifferenceSessionAction(TActionLog * Log, const TSynchronizeChecklist::TItem * Item) :
+TDifferenceSessionAction::TDifferenceSessionAction(TActionLog * Log, const TSynchronizeChecklist::TItem * Item) :
   TSessionAction(Log, laDifference)
 {
   if (FRecord != NULL)
@@ -786,7 +786,7 @@ static FILE * __fastcall OpenFile(UnicodeString LogFileName, TDateTime Started, 
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 static const wchar_t *LogLineMarks = L"<>!.*";
-__fastcall TSessionLog::TSessionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
+TSessionLog::TSessionLog(TSessionUI* UI, TDateTime Started, TSessionData * SessionData,
   TConfiguration * AConfiguration)
 {
   FCriticalSection = new TCriticalSection;
@@ -802,7 +802,7 @@ __fastcall TSessionLog::TSessionLog(TSessionUI* UI, TDateTime Started, TSessionD
   FClosed = false;
 }
 //---------------------------------------------------------------------------
-__fastcall TSessionLog::~TSessionLog()
+TSessionLog::~TSessionLog()
 {
   FClosed = true;
   ReflectSettings();
@@ -1493,7 +1493,7 @@ void __fastcall TSessionLog::AddSeparator()
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
-__fastcall TActionLog::TActionLog(TSessionUI * UI, TDateTime Started, TSessionData * SessionData,
+TActionLog::TActionLog(TSessionUI * UI, TDateTime Started, TSessionData * SessionData,
   TConfiguration * AConfiguration)
 {
   DebugAssert(UI != NULL);
@@ -1501,7 +1501,7 @@ __fastcall TActionLog::TActionLog(TSessionUI * UI, TDateTime Started, TSessionDa
   Init(UI, Started, SessionData, AConfiguration);
 }
 //---------------------------------------------------------------------------
-__fastcall TActionLog::TActionLog(TDateTime Started, TConfiguration * AConfiguration)
+TActionLog::TActionLog(TDateTime Started, TConfiguration * AConfiguration)
 {
   Init(NULL, Started, NULL, AConfiguration);
   // not associated with session, so no need to waiting for anything
@@ -1528,7 +1528,7 @@ void __fastcall TActionLog::Init(TSessionUI * UI, TDateTime Started, TSessionDat
   FEnabled = true;
 }
 //---------------------------------------------------------------------------
-__fastcall TActionLog::~TActionLog()
+TActionLog::~TActionLog()
 {
   DebugAssert(FPendingActions->Count == 0);
   delete FPendingActions;

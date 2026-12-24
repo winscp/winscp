@@ -8,17 +8,17 @@
 const wchar_t * TransferModeNames[] = { L"binary", L"ascii", L"automatic" };
 const int TransferModeNamesCount = std::size(TransferModeNames);
 //---------------------------------------------------------------------------
-__fastcall TCopyParamType::TCopyParamType()
+TCopyParamType::TCopyParamType()
 {
   Default();
 }
 //---------------------------------------------------------------------------
-__fastcall TCopyParamType::TCopyParamType(const TCopyParamType & Source)
+TCopyParamType::TCopyParamType(const TCopyParamType & Source)
 {
   Assign(&Source);
 }
 //---------------------------------------------------------------------------
-__fastcall TCopyParamType::~TCopyParamType()
+TCopyParamType::~TCopyParamType()
 {
 }
 //---------------------------------------------------------------------------

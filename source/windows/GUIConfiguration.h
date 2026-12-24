@@ -25,9 +25,9 @@ const int soContinueOnError = 0x08;
 class TGUICopyParamType : public TCopyParamType
 {
 public:
-  __fastcall TGUICopyParamType();
-  __fastcall TGUICopyParamType(const TCopyParamType & Source);
-  __fastcall TGUICopyParamType(const TGUICopyParamType & Source);
+  TGUICopyParamType();
+  TGUICopyParamType(const TCopyParamType & Source);
+  TGUICopyParamType(const TGUICopyParamType & Source);
 
   virtual void __fastcall Load(THierarchicalStorage * Storage);
   virtual void __fastcall Save(THierarchicalStorage * Storage, const TCopyParamType * Defaults = NULL) const;
@@ -64,9 +64,9 @@ struct TCopyParamRuleData
 class TCopyParamRule
 {
 public:
-  __fastcall TCopyParamRule();
-  __fastcall TCopyParamRule(const TCopyParamRuleData & Data);
-  __fastcall TCopyParamRule(const TCopyParamRule & Source);
+  TCopyParamRule();
+  TCopyParamRule(const TCopyParamRuleData & Data);
+  TCopyParamRule(const TCopyParamRule & Source);
 
   bool __fastcall Matches(const TCopyParamRuleData & Value) const;
   void __fastcall Load(THierarchicalStorage * Storage);
@@ -99,8 +99,8 @@ class TCopyParamList
 {
 friend class TGUIConfiguration;
 public:
-  __fastcall TCopyParamList();
-  virtual __fastcall ~TCopyParamList();
+  TCopyParamList();
+  virtual ~TCopyParamList();
   int __fastcall Find(const TCopyParamRuleData & Value) const;
 
   void __fastcall Load(THierarchicalStorage * Storage, int Count);

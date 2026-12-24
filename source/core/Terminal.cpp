@@ -34,7 +34,7 @@
 class TLoopDetector
 {
 public:
-  __fastcall TLoopDetector();
+  TLoopDetector();
   void __fastcall RecordVisitedDirectory(const UnicodeString & Directory);
   bool __fastcall IsUnvisitedDirectory(const UnicodeString & Directory);
 
@@ -42,7 +42,7 @@ private:
   std::unique_ptr<TStringList> FVisitedDirectories;
 };
 //---------------------------------------------------------------------------
-__fastcall TLoopDetector::TLoopDetector()
+TLoopDetector::TLoopDetector()
 {
   FVisitedDirectories.reset(CreateSortedStringList());
 }
@@ -137,8 +137,8 @@ TOverwriteFileParams::TOverwriteFileParams()
 class TTunnelThread : public TSimpleThread
 {
 public:
-  __fastcall TTunnelThread(TSecureShell * SecureShell);
-  virtual __fastcall ~TTunnelThread();
+  TTunnelThread(TSecureShell * SecureShell);
+  virtual ~TTunnelThread();
 
   virtual void __fastcall Terminate();
 
@@ -150,14 +150,14 @@ private:
   bool FTerminated;
 };
 //---------------------------------------------------------------------------
-__fastcall TTunnelThread::TTunnelThread(TSecureShell * SecureShell) :
+TTunnelThread::TTunnelThread(TSecureShell * SecureShell) :
   FSecureShell(SecureShell),
   FTerminated(false)
 {
   Start();
 }
 //---------------------------------------------------------------------------
-__fastcall TTunnelThread::~TTunnelThread()
+TTunnelThread::~TTunnelThread()
 {
   // close before the class's virtual functions (Terminate particularly) are lost
   Close();
@@ -191,8 +191,8 @@ void __fastcall TTunnelThread::Execute()
 class TTunnelUI : public TSessionUI
 {
 public:
-  __fastcall TTunnelUI(TTerminal * Terminal);
-  virtual __fastcall ~TTunnelUI();
+  TTunnelUI(TTerminal * Terminal);
+  virtual ~TTunnelUI();
   virtual void __fastcall Information(const UnicodeString & Str);
   virtual unsigned int __fastcall QueryUser(const UnicodeString Query,
     TStrings * MoreMessages, unsigned int Answers, const TQueryParams * Params,
@@ -214,13 +214,13 @@ private:
   unsigned int FTerminalThread;
 };
 //---------------------------------------------------------------------------
-__fastcall TTunnelUI::TTunnelUI(TTerminal * Terminal)
+TTunnelUI::TTunnelUI(TTerminal * Terminal)
 {
   FTerminal = Terminal;
   FTerminalThread = GetCurrentThreadId();
 }
 //---------------------------------------------------------------------------
-__fastcall TTunnelUI::~TTunnelUI()
+TTunnelUI::~TTunnelUI()
 {
 }
 //---------------------------------------------------------------------------
@@ -322,7 +322,7 @@ void __fastcall TTunnelUI::ProcessGUI()
 class TTerminalUI : public TSessionUI
 {
 public:
-  __fastcall TTerminalUI(TTerminal * Terminal);
+  TTerminalUI(TTerminal * Terminal);
 
   virtual void __fastcall Information(const UnicodeString & Str);
   virtual unsigned int __fastcall QueryUser(
@@ -344,7 +344,7 @@ private:
   TTerminal * FTerminal;
 };
 //---------------------------------------------------------------------------
-__fastcall TTerminalUI::TTerminalUI(TTerminal * Terminal) :
+TTerminalUI::TTerminalUI(TTerminal * Terminal) :
   FTerminal(Terminal)
 {
 }
@@ -404,8 +404,8 @@ void __fastcall TTerminalUI::ProcessGUI()
 class TCallbackGuard
 {
 public:
-  inline __fastcall TCallbackGuard(TTerminal * FTerminal);
-  inline __fastcall ~TCallbackGuard();
+  inline TCallbackGuard(TTerminal * FTerminal);
+  inline ~TCallbackGuard();
 
   NORETURN void __fastcall FatalError(Exception * E, const UnicodeString & Msg, const UnicodeString & HelpKeyword);
   inline void __fastcall Verify();
@@ -418,7 +418,7 @@ private:
   bool FGuarding;
 };
 //---------------------------------------------------------------------------
-__fastcall TCallbackGuard::TCallbackGuard(TTerminal * Terminal) :
+TCallbackGuard::TCallbackGuard(TTerminal * Terminal) :
   FFatalError(NULL),
   FTerminal(Terminal),
   FGuarding(FTerminal->FCallbackGuard == NULL)
@@ -429,7 +429,7 @@ __fastcall TCallbackGuard::TCallbackGuard(TTerminal * Terminal) :
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TCallbackGuard::~TCallbackGuard()
+TCallbackGuard::~TCallbackGuard()
 {
   if (FGuarding)
   {
@@ -5460,7 +5460,7 @@ void __fastcall TTerminal::AnyCommand(const UnicodeString Command,
   class TOutputProxy
   {
   public:
-    __fastcall TOutputProxy(TCallSessionAction & Action, TCaptureOutputEvent OutputEvent) :
+    TOutputProxy(TCallSessionAction & Action, TCaptureOutputEvent OutputEvent) :
       FAction(Action),
       FOutputEvent(OutputEvent)
     {

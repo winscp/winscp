@@ -16,13 +16,13 @@ const char * __fastcall EOLToStr(TEOLType EOLType)
   }
 }
 //---------------------------------------------------------------------------
-__fastcall TFileBuffer::TFileBuffer()
+TFileBuffer::TFileBuffer()
 {
   FMemory = new TMemoryStream();
   FSize = 0;
 }
 //---------------------------------------------------------------------------
-__fastcall TFileBuffer::~TFileBuffer()
+TFileBuffer::~TFileBuffer()
 {
   delete FMemory;
 }

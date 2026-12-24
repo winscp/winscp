@@ -25,7 +25,7 @@ class TWebDAVFileSystem : public TCustomFileSystem
 {
 public:
   explicit TWebDAVFileSystem(TTerminal * ATerminal);
-  virtual __fastcall ~TWebDAVFileSystem();
+  virtual ~TWebDAVFileSystem();
 
   virtual void __fastcall Open();
   virtual void __fastcall Close();

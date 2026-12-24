@@ -22,8 +22,8 @@ friend class TFileZillaImpl;
 friend class TFileListHelper;
 
 public:
-  __fastcall TFTPFileSystem(TTerminal * ATerminal);
-  virtual __fastcall ~TFTPFileSystem();
+  TFTPFileSystem(TTerminal * ATerminal);
+  virtual ~TFTPFileSystem();
 
   virtual void __fastcall Open();
   virtual void __fastcall Close();

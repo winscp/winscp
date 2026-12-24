@@ -30,7 +30,7 @@ const int dfForceDelete = 0x04;
 class TCustomFileSystem
 {
 public:
-  virtual __fastcall ~TCustomFileSystem();
+  virtual ~TCustomFileSystem();
 
   virtual void __fastcall Open() = 0;
   virtual void __fastcall Close() = 0;
@@ -114,7 +114,7 @@ public:
 protected:
   TTerminal * FTerminal;
 
-  __fastcall TCustomFileSystem(TTerminal * ATerminal);
+  TCustomFileSystem(TTerminal * ATerminal);
   virtual UnicodeString __fastcall GetCurrentDirectory() = 0;
 };
 //---------------------------------------------------------------------------

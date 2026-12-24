@@ -3894,7 +3894,7 @@ bool TCustomScpExplorerForm::EditorCheckNotModified(const TEditedFileData * Data
 class TEditorUploadQueueItem : public TUploadQueueItem
 {
 public:
-  __fastcall TEditorUploadQueueItem(
+  TEditorUploadQueueItem(
       TTerminal * Terminal, TStrings * FilesToCopy, const UnicodeString & TargetDir,
       const TCopyParamType * CopyParam, int Params) :
     TUploadQueueItem(Terminal, FilesToCopy, TargetDir, CopyParam, Params, false)

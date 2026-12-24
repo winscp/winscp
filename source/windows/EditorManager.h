@@ -38,8 +38,8 @@ typedef void __fastcall (__closure * TEditedFileProcessEvent)
 class TEditorManager
 {
 public:
-  __fastcall TEditorManager();
-  __fastcall ~TEditorManager();
+  TEditorManager();
+  ~TEditorManager();
 
   bool __fastcall Empty(bool IgnoreClosed);
   bool __fastcall CanAddFile(const UnicodeString RemoteDirectory,
