@@ -128,45 +128,38 @@ void __fastcall TSynchronizeController::SynchronizeChange(
       // can contain non-root specific options in future
       TSynchronizeOptions * Options =
         ((LocalDirectory == RootLocalDirectory) ? FOptions : &DefaultOptions);
-      TSynchronizeChecklist * Checklist = NULL;
+      TSynchronizeChecklist * AChecklist = NULL;
       FOnSynchronize(this, LocalDirectory, RemoteDirectory, FCopyParam,
-        FSynchronizeParams, &Checklist, Options, false);
-      if (Checklist != NULL)
+        FSynchronizeParams, &AChecklist, Options, false);
+      std::unique_ptr<TSynchronizeChecklist> Checklist(AChecklist);
+      if (Checklist.get() != NULL)
       {
-        try
+        if (FLAGSET(FSynchronizeParams.Options, soRecurse))
         {
-          if (FLAGSET(FSynchronizeParams.Options, soRecurse))
+          SubdirsChanged = false;
+          for (int Index = 0; Index < Checklist->Count; Index++)
           {
-            SubdirsChanged = false;
-            DebugAssert(Checklist != NULL);
-            for (int Index = 0; Index < Checklist->Count; Index++)
+            const TSynchronizeChecklist::TItem * Item = Checklist->Item[Index];
+            // note that there may be action saDeleteRemote even if nothing has changed
+            // so this is sub-optimal
+            if (Item->IsDirectory)
             {
-              const TSynchronizeChecklist::TItem * Item = Checklist->Item[Index];
-              // note that there may be action saDeleteRemote even if nothing has changed
-              // so this is sub-optimal
-              if (Item->IsDirectory)
+              if ((Item->Action == TSynchronizeChecklist::saUploadNew) ||
+                  (Item->Action == TSynchronizeChecklist::saDeleteRemote))
               {
-                if ((Item->Action == TSynchronizeChecklist::saUploadNew) ||
-                    (Item->Action == TSynchronizeChecklist::saDeleteRemote))
-                {
-                  SubdirsChanged = true;
-                  break;
-                }
-                else
-                {
-                  DebugFail();
-                }
+                SubdirsChanged = true;
+                break;
+              }
+              else
+              {
+                DebugFail();
               }
             }
           }
-          else
-          {
-            SubdirsChanged = false;
-          }
         }
-        __finally
+        else
         {
-          delete Checklist;
+          SubdirsChanged = false;
         }
       }
     }

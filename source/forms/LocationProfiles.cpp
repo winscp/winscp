@@ -493,79 +493,72 @@ bool __fastcall TLocationProfilesDialog::AddAsBookmark(TObject * Sender, bool In
     }
   }
 
-  TStrings * PeerBookmarks = new TStringList();
-  try
+  std::unique_ptr<TStrings> PeerBookmarks(new TStringList());
+  for (int Index = 0; Index < BookmarkList->Count; Index++)
   {
-    for (int Index = 0; Index < BookmarkList->Count; Index++)
+    TBookmark * Bookmark = BookmarkList->Bookmarks[Index];
+    if (Bookmark->Node == SelectedNode)
     {
-      TBookmark * Bookmark = BookmarkList->Bookmarks[Index];
-      if (Bookmark->Node == SelectedNode)
-      {
-        PeerBookmarks->Add(Bookmark->Name);
-      }
+      PeerBookmarks->Add(Bookmark->Name);
+    }
+  }
+
+  std::unique_ptr<TBookmarkNameDialog> Dialog(new TBookmarkNameDialog(PeerBookmarks.get(), Initial));
+  bool Shared = WinConfiguration->UseSharedBookmarks;
+  Result = Dialog->Execute(BookmarkName, Shared);
+  if (Result)
+  {
+    if (Initial)
+    {
+      WinConfiguration->UseSharedBookmarks = Shared;
+      PageControl->ActivePage = GetProfilesSheet();
+      BookmarkList = GetBookmarkList(PageControl->ActivePage);
+      ProfilesView = GetProfilesView(PageControl->ActivePage);
     }
 
-    std::unique_ptr<TBookmarkNameDialog> Dialog(new TBookmarkNameDialog(PeerBookmarks, Initial));
-    bool Shared = WinConfiguration->UseSharedBookmarks;
-    Result = Dialog->Execute(BookmarkName, Shared);
-    if (Result)
+    TBookmark * Bookmark = BookmarkList->FindByName(SelectedNode, BookmarkName);
+    if (Bookmark != NULL)
     {
-      if (Initial)
-      {
-        WinConfiguration->UseSharedBookmarks = Shared;
-        PageControl->ActivePage = GetProfilesSheet();
-        BookmarkList = GetBookmarkList(PageControl->ActivePage);
-        ProfilesView = GetProfilesView(PageControl->ActivePage);
-      }
+      Bookmark->Local = LocalDirectory;
+      Bookmark->Remote = RemoteDirectory;
 
-      TBookmark * Bookmark = BookmarkList->FindByName(SelectedNode, BookmarkName);
-      if (Bookmark != NULL)
+      for (int Index = 0; Index < ProfilesView->Items->Count; Index++)
       {
-        Bookmark->Local = LocalDirectory;
-        Bookmark->Remote = RemoteDirectory;
-
-        for (int Index = 0; Index < ProfilesView->Items->Count; Index++)
+        TTreeNode * Node = ProfilesView->Items->Item[Index];
+        if (Node->Data == Bookmark)
         {
-          TTreeNode * Node = ProfilesView->Items->Item[Index];
-          if (Node->Data == Bookmark)
-          {
-            Selected = Node;
-            break;
-          }
+          Selected = Node;
+          break;
         }
+      }
+    }
+    else
+    {
+      Bookmark = new TBookmark();
+      Bookmark->Name = BookmarkName;
+      Bookmark->Local = LocalDirectory;
+      Bookmark->Remote = RemoteDirectory;
+      if (SelectedBookmark != NULL)
+      {
+        Bookmark->Node = SelectedBookmark->Node;
+        BookmarkList->InsertBefore(SelectedBookmark, Bookmark);
+        Selected = ProfilesView->Items->InsertObject(Selected, BookmarkText(Bookmark), Bookmark);
+      }
+      else if ((Selected != NULL) && (SelectedBookmark == NULL))
+      {
+        // must be a folder
+        DebugAssert(!Selected->Parent); // more than one level of folders is not supported
+        Bookmark->Node = Selected->Text;
+        BookmarkList->Add(Bookmark);
+        Selected = ProfilesView->Items->AddChildObject(Selected, BookmarkText(Bookmark), Bookmark);
       }
       else
       {
-        Bookmark = new TBookmark();
-        Bookmark->Name = BookmarkName;
-        Bookmark->Local = LocalDirectory;
-        Bookmark->Remote = RemoteDirectory;
-        if (SelectedBookmark != NULL)
-        {
-          Bookmark->Node = SelectedBookmark->Node;
-          BookmarkList->InsertBefore(SelectedBookmark, Bookmark);
-          Selected = ProfilesView->Items->InsertObject(Selected, BookmarkText(Bookmark), Bookmark);
-        }
-        else if ((Selected != NULL) && (SelectedBookmark == NULL))
-        {
-          // must be a folder
-          DebugAssert(!Selected->Parent); // more than one level of folders is not supported
-          Bookmark->Node = Selected->Text;
-          BookmarkList->Add(Bookmark);
-          Selected = ProfilesView->Items->AddChildObject(Selected, BookmarkText(Bookmark), Bookmark);
-        }
-        else
-        {
-          BookmarkList->Add(Bookmark);
-          Selected = ProfilesView->Items->AddObject(NULL, BookmarkText(Bookmark), Bookmark);
-        }
+        BookmarkList->Add(Bookmark);
+        Selected = ProfilesView->Items->AddObject(NULL, BookmarkText(Bookmark), Bookmark);
       }
-      ProfilesView->Selected = Selected;
     }
-  }
-  __finally
-  {
-    delete PeerBookmarks;
+    ProfilesView->Selected = Selected;
   }
 
   UpdateControls();

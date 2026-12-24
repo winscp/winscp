@@ -291,78 +291,71 @@ bool __fastcall TAuthenticateForm::PromptUser(TPromptKind Kind, UnicodeString Na
 {
 
   bool Result;
-  TList * Edits = GeneratePrompt(Kind, Instructions, Prompts);
+  std::unique_ptr<TList> Edits(GeneratePrompt(Kind, Instructions, Prompts));
 
-  try
+  bool ShowSessionRememberPasswordPanel = false;
+  bool ShowSavePasswordPanel = false;
+  TSessionData * Data = NULL;
+  if (IsPasswordPrompt(Kind, Prompts) && StoredCredentialsTried)
   {
-    bool ShowSessionRememberPasswordPanel = false;
-    bool ShowSavePasswordPanel = false;
-    TSessionData * Data = NULL;
-    if (IsPasswordPrompt(Kind, Prompts) && StoredCredentialsTried)
-    {
-      Data = StoredSessions->FindSame(FSessionData);
-      ShowSavePasswordPanel = (Data != NULL) && !Data->Password.IsEmpty();
-    }
-    // do not offer to remember password,
-    // if we are offering to save the password to stored site
-    if (!ShowSavePasswordPanel &&
-        (Prompts->Count == 1) &&
-        FLAGSET(int(Prompts->Objects[0]), pupRemember) &&
-        DebugAlwaysTrue(IsPasswordOrPassphrasePrompt(Kind, Prompts)))
-    {
-      ShowSessionRememberPasswordPanel = true;
-    }
+    Data = StoredSessions->FindSame(FSessionData);
+    ShowSavePasswordPanel = (Data != NULL) && !Data->Password.IsEmpty();
+  }
+  // do not offer to remember password,
+  // if we are offering to save the password to stored site
+  if (!ShowSavePasswordPanel &&
+      (Prompts->Count == 1) &&
+      FLAGSET(int(Prompts->Objects[0]), pupRemember) &&
+      DebugAlwaysTrue(IsPasswordOrPassphrasePrompt(Kind, Prompts)))
+  {
+    ShowSessionRememberPasswordPanel = true;
+  }
 
-    SavePasswordCheck->Checked = false;
-    SavePasswordPanel->Visible = ShowSavePasswordPanel;
-    SessionRememberPasswordCheck->Checked = false;
-    SessionRememberPasswordPanel->Visible = ShowSessionRememberPasswordPanel;
+  SavePasswordCheck->Checked = false;
+  SavePasswordPanel->Visible = ShowSavePasswordPanel;
+  SessionRememberPasswordCheck->Checked = false;
+  SessionRememberPasswordPanel->Visible = ShowSessionRememberPasswordPanel;
 
-    if (PasswordPanel->AutoSize)
-    {
-      PasswordPanel->AutoSize = false;
-      PasswordPanel->AutoSize = true;
-    }
-    PasswordPanel->Realign();
+  if (PasswordPanel->AutoSize)
+  {
+    PasswordPanel->AutoSize = false;
+    PasswordPanel->AutoSize = true;
+  }
+  PasswordPanel->Realign();
 
-    DebugAssert(Results->Count == Edits->Count);
+  DebugAssert(Results->Count == Edits->Count);
+  for (int Index = 0; Index < Edits->Count; Index++)
+  {
+    TCustomEdit * Edit = reinterpret_cast<TCustomEdit *>(Edits->Items[Index]);
+    Edit->Text = Results->Strings[Index];
+  }
+
+  Result = Execute(Name, PasswordPanel,
+    ((Edits->Count > 0) ?
+       reinterpret_cast<TWinControl *>(Edits->Items[0]) :
+       static_cast<TWinControl *>(PasswordOKButton)),
+    PasswordOKButton, PasswordCancelButton, true, false, ForceLog);
+  if (Result)
+  {
     for (int Index = 0; Index < Edits->Count; Index++)
     {
       TCustomEdit * Edit = reinterpret_cast<TCustomEdit *>(Edits->Items[Index]);
-      Edit->Text = Results->Strings[Index];
+      Results->Strings[Index] = Edit->Text;
+
+      Prompts->Objects[Index] = reinterpret_cast<TObject *>
+        ((int(Prompts->Objects[Index]) & ~pupRemember) |
+         FLAGMASK(((Index == 0) && SessionRememberPasswordCheck->Checked), pupRemember));
     }
 
-    Result = Execute(Name, PasswordPanel,
-      ((Edits->Count > 0) ?
-         reinterpret_cast<TWinControl *>(Edits->Items[0]) :
-         static_cast<TWinControl *>(PasswordOKButton)),
-      PasswordOKButton, PasswordCancelButton, true, false, ForceLog);
-    if (Result)
+    if (SavePasswordCheck->Checked)
     {
-      for (int Index = 0; Index < Edits->Count; Index++)
-      {
-        TCustomEdit * Edit = reinterpret_cast<TCustomEdit *>(Edits->Items[Index]);
-        Results->Strings[Index] = Edit->Text;
-
-        Prompts->Objects[Index] = reinterpret_cast<TObject *>
-          ((int(Prompts->Objects[Index]) & ~pupRemember) |
-           FLAGMASK(((Index == 0) && SessionRememberPasswordCheck->Checked), pupRemember));
-      }
-
-      if (SavePasswordCheck->Checked)
-      {
-        DebugAssert(Data != NULL);
-        DebugAssert(Results->Count >= 1);
-        FSessionData->Password = Results->Strings[0];
-        Data->Password = Results->Strings[0];
-        // modified only, explicit
-        StoredSessions->Save(false, true);
-      }
+      DebugAssert(Data != NULL);
+      DebugAssert(Results->Count >= 1);
+      FSessionData->Password = Results->Strings[0];
+      Data->Password = Results->Strings[0];
+      // modified only, explicit
+      StoredSessions->Save(false, true);
     }
-  }
-  __finally
-  {
-    delete Edits;
   }
 
   return Result;

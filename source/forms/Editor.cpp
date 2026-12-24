@@ -1367,108 +1367,101 @@ bool __fastcall TEditorForm::ContainsPreamble(TStream * Stream, const TBytes & S
 //---------------------------------------------------------------------------
 void __fastcall TEditorForm::LoadFromFile(bool PrimaryEncoding)
 {
-  TStream * Stream = new TFileStream(ApiPath(FFileName), fmOpenRead | fmShareDenyWrite);
-  try
+  std::unique_ptr<TStream> Stream(new TFileStream(ApiPath(FFileName), fmOpenRead | fmShareDenyWrite));
+  bool CanTrySecondary;
+  if (FEncoding == NULL)
   {
-    bool CanTrySecondary;
-    if (FEncoding == NULL)
+    int AEncoding;
+    if (ContainsPreamble(Stream.get(), TEncoding::UTF8->GetPreamble()))
     {
-      int AEncoding;
-      if (ContainsPreamble(Stream, TEncoding::UTF8->GetPreamble()))
-      {
-        AEncoding = CP_UTF8;
-        CanTrySecondary = false;
-      }
-      else
-      {
-        if (InternalEditorEncodingOverride >= 0)
-        {
-          AEncoding = InternalEditorEncodingOverride;
-        }
-        else
-        {
-          AEncoding = WinConfiguration->Editor.Encoding;
-        }
-        CanTrySecondary = true;
-      }
-
-      switch (AEncoding)
-      {
-        case CP_UTF8:
-          FEncoding = PrimaryEncoding ? TEncoding::UTF8 : FAnsiEncoding;
-          break;
-
-        default:
-          CanTrySecondary = false;
-          DebugFail();
-          // fallthru
-
-        case CP_ACP: // = 0
-          FEncoding = PrimaryEncoding ? FAnsiEncoding : TEncoding::UTF8;
-          break;
-      }
+      AEncoding = CP_UTF8;
+      CanTrySecondary = false;
     }
     else
     {
-      CanTrySecondary = false;
+      if (InternalEditorEncodingOverride >= 0)
+      {
+        AEncoding = InternalEditorEncodingOverride;
+      }
+      else
+      {
+        AEncoding = WinConfiguration->Editor.Encoding;
+      }
+      CanTrySecondary = true;
     }
 
-    FEncodingName = GetCodePageName(FEncoding);
-
-    bool EncodingError;
-    if (!EditorMemo->LoadFromStream(Stream, FEncoding, EncodingError))
+    switch (AEncoding)
     {
-      if (EncodingError)
+      case CP_UTF8:
+        FEncoding = PrimaryEncoding ? TEncoding::UTF8 : FAnsiEncoding;
+        break;
+
+      default:
+        CanTrySecondary = false;
+        DebugFail();
+        // fallthru
+
+      case CP_ACP: // = 0
+        FEncoding = PrimaryEncoding ? FAnsiEncoding : TEncoding::UTF8;
+        break;
+    }
+  }
+  else
+  {
+    CanTrySecondary = false;
+  }
+
+  FEncodingName = GetCodePageName(FEncoding);
+
+  bool EncodingError;
+  if (!EditorMemo->LoadFromStream(Stream.get(), FEncoding, EncodingError))
+  {
+    if (EncodingError)
+    {
+      UnicodeString Message = FMTLOAD(EDITOR_ENCODING_ERROR, (FFileName, FEncodingName));
+
+      if (PrimaryEncoding && CanTrySecondary)
       {
-        UnicodeString Message = FMTLOAD(EDITOR_ENCODING_ERROR, (FFileName, FEncodingName));
+        TEncoding * EncodingBackup = FEncoding;
+        UnicodeString EncodingNameBackup = FEncodingName;
 
-        if (PrimaryEncoding && CanTrySecondary)
+        try
         {
-          TEncoding * EncodingBackup = FEncoding;
-          UnicodeString EncodingNameBackup = FEncodingName;
-
-          try
+          FEncoding = NULL;
+          LoadFromFile(false);
+          TEditorConfiguration EditorConfiguration = WinConfiguration->Editor;
+          if (EditorConfiguration.WarnOnEncodingFallback)
           {
-            FEncoding = NULL;
-            LoadFromFile(false);
-            TEditorConfiguration EditorConfiguration = WinConfiguration->Editor;
-            if (EditorConfiguration.WarnOnEncodingFallback)
+            // by now the FEncodingName is the secondary encoding
+            Message = Message + L" " + FMTLOAD(EDITOR_ENCODING_REVERTED, (FEncodingName));
+            TMessageParams Params(mpNeverAskAgainCheck);
+            unsigned int Answer =
+              MessageDialog(MainInstructions(Message), qtInformation, qaOK, HELP_NONE, &Params);
+            if (Answer == qaNeverAskAgain)
             {
-              // by now the FEncodingName is the secondary encoding
-              Message = Message + L" " + FMTLOAD(EDITOR_ENCODING_REVERTED, (FEncodingName));
-              TMessageParams Params(mpNeverAskAgainCheck);
-              unsigned int Answer =
-                MessageDialog(MainInstructions(Message), qtInformation, qaOK, HELP_NONE, &Params);
-              if (Answer == qaNeverAskAgain)
-              {
-                EditorConfiguration.WarnOnEncodingFallback = false;
-                WinConfiguration->Editor = EditorConfiguration;
-              }
+              EditorConfiguration.WarnOnEncodingFallback = false;
+              WinConfiguration->Editor = EditorConfiguration;
             }
           }
-          catch(...)
-          {
-            // restored values are never used anyway, as this can get here only
-            // when opening editor and this is fatal error preventing the editor from opening
-            FEncoding = EncodingBackup;
-            FEncodingName = EncodingNameBackup;
-            throw Exception(Message);
-          }
         }
-        else
+        catch(...)
         {
+          // restored values are never used anyway, as this can get here only
+          // when opening editor and this is fatal error preventing the editor from opening
+          FEncoding = EncodingBackup;
+          FEncodingName = EncodingNameBackup;
           throw Exception(Message);
         }
       }
       else
       {
-        throw Exception(MainInstructions(FMTLOAD(EDITOR_LOAD_ERROR, (FFileName))));
+        throw Exception(Message);
       }
     }
-  }
-  __finally
-  {
-    delete Stream;
+    else
+    {
+      throw Exception(MainInstructions(FMTLOAD(EDITOR_LOAD_ERROR, (FFileName))));
+    }
   }
 
   SendMessage(EditorMemo->Handle, EM_EXLIMITTEXT, 0, 0x7FFFFFF0);

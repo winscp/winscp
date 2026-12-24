@@ -207,24 +207,15 @@ int __fastcall TScriptCommands::FindCommand(TStrings * Commands,
 int __fastcall TScriptCommands::FindCommand(const wchar_t ** Commands, size_t Count,
   const UnicodeString Command, UnicodeString * Matches)
 {
-  int Result;
-  TStringList * Strings = new TStringList;
-  try
-  {
-    Strings->CaseSensitive = false;
+  std::unique_ptr<TStringList> Strings(new TStringList());
+  Strings->CaseSensitive = false;
 
-    for (unsigned int i = 0; i < Count; i++)
-    {
-      Strings->Add(Commands[i]);
-    }
-
-    Result = FindCommand(Strings, Command, Matches);
-  }
-  __finally
+  for (unsigned int i = 0; i < Count; i++)
   {
-    delete Strings;
+    Strings->Add(Commands[i]);
   }
-  return Result;
+
+  return FindCommand(Strings.get(), Command, Matches);
 }
 //---------------------------------------------------------------------------
 void __fastcall TScriptCommands::CheckParams(TOptions * Parameters,
@@ -571,110 +562,104 @@ TStrings * __fastcall TScript::CreateFileList(TScriptProcParams * Parameters, in
   TStrings * Result = new TStringList();
   try
   {
-    TStringList * FileLists = NULL;
-    try
+    std::unique_ptr<TStringList> FileLists;
+    for (int i = Start; i <= End; i++)
     {
-      for (int i = Start; i <= End; i++)
+      UnicodeString FileName = Parameters->Param[i];
+
+      if (SimpleUnixExcludeTrailingBackslash(FileName) != FileName)
       {
-        UnicodeString FileName = Parameters->Param[i];
+        PrintLine(LoadStr(SCRIPT_AMBIGUOUS_SLASH_IN_PATH));
+      }
 
-        if (SimpleUnixExcludeTrailingBackslash(FileName) != FileName)
+      if (FLAGSET(ListType, fltDirectories))
+      {
+        TRemoteFile * File = new TRemoteFile();
+        File->FileName = FileName;
+        // There is no listing to resolve the path from
+        File->FullFileName = FTerminal->AbsolutePath(FileName, true);
+        File->Type = FILETYPE_DIRECTORY;
+        Result->AddObject(FileName, File);
+      }
+      else if (FLAGSET(ListType, fltMask) && TFileMasks::IsMask(FileName))
+      {
+        UnicodeString FileDirectory = UnixExtractFilePath(FileName);
+        UnicodeString Directory = FileDirectory;
+        if (Directory.IsEmpty())
         {
-          PrintLine(LoadStr(SCRIPT_AMBIGUOUS_SLASH_IN_PATH));
+          Directory = UnixIncludeTrailingBackslash(FTerminal->CurrentDirectory);
         }
-
-        if (FLAGSET(ListType, fltDirectories))
+        TRemoteFileList * FileList = NULL;
+        if (FileLists.get() != NULL)
         {
-          TRemoteFile * File = new TRemoteFile();
-          File->FileName = FileName;
-          // There is no listing to resolve the path from
-          File->FullFileName = FTerminal->AbsolutePath(FileName, true);
-          File->Type = FILETYPE_DIRECTORY;
-          Result->AddObject(FileName, File);
-        }
-        else if (FLAGSET(ListType, fltMask) && TFileMasks::IsMask(FileName))
-        {
-          UnicodeString FileDirectory = UnixExtractFilePath(FileName);
-          UnicodeString Directory = FileDirectory;
-          if (Directory.IsEmpty())
+          int Index = FileLists->IndexOf(Directory);
+          if (Index > 0)
           {
-            Directory = UnixIncludeTrailingBackslash(FTerminal->CurrentDirectory);
-          }
-          TRemoteFileList * FileList = NULL;
-          if (FileLists != NULL)
-          {
-            int Index = FileLists->IndexOf(Directory);
-            if (Index > 0)
-            {
-              FileList = dynamic_cast<TRemoteFileList *>(FileLists->Objects[Index]);
-            }
-          }
-          if (FileList == NULL)
-          {
-            FileList = FTerminal->CustomReadDirectoryListing(Directory, false);
-            if (FileLists == NULL)
-            {
-              FileLists = new TStringList();
-              FileLists->OwnsObjects = true;
-            }
-            FileLists->AddObject(Directory, FileList);
-          }
-
-          TFileMasks Mask;
-          Mask.SetMask(UnixExtractFileName(FileName));
-          bool AnyFound = false;
-
-          // Can happen in "batch continue" mode
-          if (FileList != NULL)
-          {
-            for (int i2 = 0; i2 < FileList->Count; i2++)
-            {
-              TRemoteFile * File = FileList->Files[i2];
-              TFileMasks::TParams Params;
-              Params.Size = File->Size;
-              Params.Modification = File->Modification;
-              if (IsRealFile(File->FileName) &&
-                  Mask.MatchesFileName(File->FileName, false, &Params))
-              {
-                Result->AddObject(FileDirectory + File->FileName,
-                  FLAGSET(ListType, fltQueryServer) ? File->Duplicate() : NULL);
-                AnyFound = true;
-              }
-            }
-          }
-
-          if (!AnyFound)
-          {
-            NoMatch(Mask.Masks, UnicodeString());
+            FileList = dynamic_cast<TRemoteFileList *>(FileLists->Objects[Index]);
           }
         }
-        else
+        if (FileList == NULL)
         {
-          TRemoteFile * File = NULL;
-          if (FLAGSET(ListType, fltQueryServer))
+          FileList = FTerminal->CustomReadDirectoryListing(Directory, false);
+          if (FileLists.get() == NULL)
           {
-            FTerminal->ExceptionOnFail = true;
-            try
+            FileLists.reset(new TStringList());
+            FileLists->OwnsObjects = true;
+          }
+          FileLists->AddObject(Directory, FileList);
+        }
+
+        TFileMasks Mask;
+        Mask.SetMask(UnixExtractFileName(FileName));
+        bool AnyFound = false;
+
+        // Can happen in "batch continue" mode
+        if (FileList != NULL)
+        {
+          for (int i2 = 0; i2 < FileList->Count; i2++)
+          {
+            TRemoteFile * File = FileList->Files[i2];
+            TFileMasks::TParams Params;
+            Params.Size = File->Size;
+            Params.Modification = File->Modification;
+            if (IsRealFile(File->FileName) &&
+                Mask.MatchesFileName(File->FileName, false, &Params))
             {
-              File = FTerminal->ReadFile(UnixExcludeTrailingBackslash(FileName));
-              if (!File->HaveFullFileName)
-              {
-                File->FullFileName = FileName;
-              }
-            }
-            __finally
-            {
-              FTerminal->ExceptionOnFail = false;
+              Result->AddObject(FileDirectory + File->FileName,
+                FLAGSET(ListType, fltQueryServer) ? File->Duplicate() : NULL);
+              AnyFound = true;
             }
           }
-          Result->AddObject(FileName, File);
+        }
+
+        if (!AnyFound)
+        {
+          NoMatch(Mask.Masks, UnicodeString());
         }
       }
+      else
+      {
+        TRemoteFile * File = NULL;
+        if (FLAGSET(ListType, fltQueryServer))
+        {
+          FTerminal->ExceptionOnFail = true;
+          try
+          {
+            File = FTerminal->ReadFile(UnixExcludeTrailingBackslash(FileName));
+            if (!File->HaveFullFileName)
+            {
+              File->FullFileName = FileName;
+            }
+          }
+          __finally
+          {
+            FTerminal->ExceptionOnFail = false;
+          }
+        }
+        Result->AddObject(FileName, File);
+      }
     }
-    __finally
-    {
-      delete FileLists;
-    }
+    FileLists.reset();
 
     if (FLAGSET(ListType, fltLatest) && (Result->Count > 1))
     {
@@ -1179,16 +1164,14 @@ void __fastcall TScript::StatProc(TScriptProcParams * Parameters)
 
   UnicodeString Path = UnixExcludeTrailingBackslash(Parameters->Param[1]);
   FTerminal->ExceptionOnFail = true;
-  TRemoteFile * File = NULL;
   try
   {
-    File = FTerminal->ReadFileListing(Path);
+    std::unique_ptr<TRemoteFile> File(FTerminal->ReadFileListing(Path));
     PrintLine(File->ListingStr);
   }
   __finally
   {
     FTerminal->ExceptionOnFail = false;
-    delete File;
   }
 }
 //---------------------------------------------------------------------------
@@ -1301,30 +1284,23 @@ void __fastcall TScript::LsProc(TScriptProcParams * Parameters)
     Directory = FTerminal->CurrentDirectory;
   }
 
-  TRemoteFileList * FileList = FTerminal->ReadDirectoryListing(Directory, Mask);
+  std::unique_ptr<TRemoteFileList> FileList(FTerminal->ReadDirectoryListing(Directory, Mask));
   // on error user may select "skip", then we get NULL
-  if (FileList != NULL)
+  if (FileList.get() != NULL)
   {
-    try
+    if (FileList->Count > 0)
     {
-      if (FileList->Count > 0)
+      for (int i = 0; i < FileList->Count; i++)
       {
-        for (int i = 0; i < FileList->Count; i++)
-        {
-          PrintLine(FileList->Files[i]->ListingStr);
-        }
-      }
-      else
-      {
-        if (HaveMask)
-        {
-          NoMatch(Mask.Masks, UnicodeString());
-        }
+        PrintLine(FileList->Files[i]->ListingStr);
       }
     }
-    __finally
+    else
     {
-      delete FileList;
+      if (HaveMask)
+      {
+        NoMatch(Mask.Masks, UnicodeString());
+      }
     }
   }
 }
@@ -1529,7 +1505,7 @@ void __fastcall TScript::PutProc(TScriptProcParams * Parameters)
   RequireParams(Parameters, 1);
   int LastFileParam = (Parameters->ParamCount == 1 ? 1 : Parameters->ParamCount - 1);
   DebugAssert(CopyParam.OnTransferIn == NULL);
-  TStrings * FileList;
+  std::unique_ptr<TStrings> FileList;
   // We use stdin only if - is the very first parameter
   if ((OnTransferIn != NULL) && SameText(Parameters->Param[1], InOutParam))
   {
@@ -1539,51 +1515,45 @@ void __fastcall TScript::PutProc(TScriptProcParams * Parameters)
     }
 
     CopyParam.OnTransferIn = OnTransferIn;
-    FileList = new TStringList();
+    FileList.reset(new TStringList());
   }
   else
   {
-    FileList = CreateLocalFileList(Parameters, 1, LastFileParam, static_cast<TFileListType>(fltMask | FLAGMASK(Latest, fltLatest)));
+    FileList.reset(CreateLocalFileList(Parameters, 1, LastFileParam, static_cast<TFileListType>(fltMask | FLAGMASK(Latest, fltLatest))));
   }
-  try
+
+  UnicodeString TargetDirectory;
+  if (Parameters->ParamCount == 1)
   {
-    UnicodeString TargetDirectory;
-    if (Parameters->ParamCount == 1)
+    TargetDirectory = FTerminal->CurrentDirectory;
+    CopyParam.FileMask = L"";
+  }
+  else
+  {
+    UnicodeString Target = Parameters->Param[Parameters->ParamCount];
+    TargetDirectory = UnixExtractFilePath(Target);
+    if (TargetDirectory.IsEmpty())
     {
       TargetDirectory = FTerminal->CurrentDirectory;
-      CopyParam.FileMask = L"";
     }
-    else
-    {
-      UnicodeString Target = Parameters->Param[Parameters->ParamCount];
-      TargetDirectory = UnixExtractFilePath(Target);
-      if (TargetDirectory.IsEmpty())
-      {
-        TargetDirectory = FTerminal->CurrentDirectory;
-      }
-      CopyParam.FileMask = UnixExtractFileName(Target);
-      Target = UnixIncludeTrailingBackslash(TargetDirectory) + CopyParam.FileMask;
-      CheckMultiFilesToOne(FileList, Target, true);
-    }
-
-    if (CopyParam.OnTransferIn != NULL)
-    {
-      if (IsFileNameMask(CopyParam.FileMask))
-      {
-        throw Exception(LoadStr(STREAM_IN_SCRIPT_ERROR));
-      }
-      FileList->Add(CopyParam.FileMask);
-    }
-
-    CheckParams(Parameters);
-    CopyParam.IncludeFileMask.SetRoots(FileList, TargetDirectory);
-
-    FTerminal->CopyToRemote(FileList, TargetDirectory, &CopyParam, Params, NULL);
+    CopyParam.FileMask = UnixExtractFileName(Target);
+    Target = UnixIncludeTrailingBackslash(TargetDirectory) + CopyParam.FileMask;
+    CheckMultiFilesToOne(FileList.get(), Target, true);
   }
-  __finally
+
+  if (CopyParam.OnTransferIn != NULL)
   {
-    delete FileList;
+    if (IsFileNameMask(CopyParam.FileMask))
+    {
+      throw Exception(LoadStr(STREAM_IN_SCRIPT_ERROR));
+    }
+    FileList->Add(CopyParam.FileMask);
   }
+
+  CheckParams(Parameters);
+  CopyParam.IncludeFileMask.SetRoots(FileList.get(), TargetDirectory);
+
+  FTerminal->CopyToRemote(FileList.get(), TargetDirectory, &CopyParam, Params, NULL);
 }
 //---------------------------------------------------------------------------
 TTransferMode __fastcall TScript::ParseTransferModeName(UnicodeString Name)
@@ -2063,36 +2033,29 @@ void __fastcall TScript::SynchronizeProc(TScriptProcParams * Parameters)
     {
       PrintLine(LoadStr(SCRIPT_SYNCHRONIZE_COLLECTING));
 
-      TSynchronizeChecklist * Checklist =
+      std::unique_ptr<TSynchronizeChecklist> Checklist(
         FTerminal->SynchronizeCollect(LocalDirectory, RemoteDirectory,
           static_cast<TTerminal::TSynchronizeMode>(FSynchronizeMode),
-          &CopyParam, SynchronizeParams, OnTerminalSynchronizeDirectory, NULL);
-      try
+          &CopyParam, SynchronizeParams, OnTerminalSynchronizeDirectory, NULL));
+      int Index = 0;
+      const TSynchronizeChecklist::TItem * DummyItem;
+      if (Checklist->GetNextChecked(Index, DummyItem))
       {
-        int Index = 0;
-        const TSynchronizeChecklist::TItem * DummyItem;
-        if (Checklist->GetNextChecked(Index, DummyItem))
+        if (Preview)
         {
-          if (Preview)
-          {
-            PrintLine(LoadStr(SCRIPT_SYNCHRONIZE_CHECKLIST));
-            SynchronizePreview(LocalDirectory, RemoteDirectory, Checklist);
-          }
-          else
-          {
-            PrintLine(LoadStr(SCRIPT_SYNCHRONIZE_SYNCHRONIZING));
-            FTerminal->SynchronizeApply(
-              Checklist, &CopyParam, SynchronizeParams, OnTerminalSynchronizeDirectory, NULL, NULL, NULL, NULL);
-          }
+          PrintLine(LoadStr(SCRIPT_SYNCHRONIZE_CHECKLIST));
+          SynchronizePreview(LocalDirectory, RemoteDirectory, Checklist.get());
         }
         else
         {
-          NoMatch(LoadStr(SCRIPT_SYNCHRONIZE_NODIFFERENCE));
+          PrintLine(LoadStr(SCRIPT_SYNCHRONIZE_SYNCHRONIZING));
+          FTerminal->SynchronizeApply(
+            Checklist.get(), &CopyParam, SynchronizeParams, OnTerminalSynchronizeDirectory, NULL, NULL, NULL, NULL);
         }
       }
-      __finally
+      else
       {
-        delete Checklist;
+        NoMatch(LoadStr(SCRIPT_SYNCHRONIZE_NODIFFERENCE));
       }
     }
   }
@@ -2696,7 +2659,7 @@ void __fastcall TManagementScript::Connect(const UnicodeString Session,
   {
     bool DefaultsOnly;
 
-    TSessionData * Data;
+    std::unique_ptr<TSessionData> Data;
     if (Options->FindSwitch(L"filezilla"))
     {
       UnicodeString Error;
@@ -2707,14 +2670,14 @@ void __fastcall TManagementScript::Connect(const UnicodeString Session,
         throw Exception(Error);
       }
 
-      Data = dynamic_cast<TSessionData *>(FilezillaSessionList->FindByName(Session));
-      if (Data == NULL)
+      TSessionData * AData = dynamic_cast<TSessionData *>(FilezillaSessionList->FindByName(Session));
+      if (AData == NULL)
       {
         throw Exception(FMTLOAD(FILEZILLA_SITE_NOT_EXIST, (Session)));
       }
       else
       {
-        Data = Data->Clone();
+        Data.reset(AData->Clone());
       }
       DefaultsOnly = false;
     }
@@ -2727,117 +2690,110 @@ void __fastcall TManagementScript::Connect(const UnicodeString Session,
       }
 
       int ParsedInfo;
-      Data = FStoredSessions->ParseUrl(Session, Options, ParsedInfo);
+      Data.reset(FStoredSessions->ParseUrl(Session, Options, ParsedInfo));
       DefaultsOnly = FLAGSET(ParsedInfo, piDefaultsOnly);
     }
 
+    if (CheckParams)
+    {
+      if (Options->ParamCount > 1)
+      {
+        throw Exception(FMTLOAD(SCRIPT_TOO_MANY_PARAMS, (L"open")));
+      }
+
+      TScriptCommands::CheckParams(Options, false);
+    }
+
+    if (!Session.IsEmpty() && (Data->Source != ::ssNone) && (Batch != TScript::BatchOff) && UsageWarnings)
+    {
+      std::unique_ptr<TSessionData> DataWithFingerprint(Data->Clone());
+      DataWithFingerprint->LookupLastFingerprint();
+      DataWithFingerprint->MaskPasswords();
+
+      PrintLine(LoadStr(SCRIPT_SITE_WARNING));
+      PrintLine(L"open " + DataWithFingerprint->GenerateOpenCommandArgs(false));
+    }
+
+    DebugAssert(Data.get() != NULL);
+
+    if (!Data->CanLogin || DefaultsOnly)
+    {
+      if (Data->HostName.IsEmpty())
+      {
+        UnicodeString Value;
+        Input(LoadStr(SCRIPT_HOST_PROMPT), Value, false);
+        Data->HostName = Value;
+      }
+
+      DebugAssert(Data->CanLogin);
+    }
+
+    bool WasLogActions = Configuration->LogActions;
+    TTerminal * ATerminal = FTerminalList->NewTerminal(Data.get());
+    DebugAssert(FLoggingTerminal == NULL);
+    FLoggingTerminal = ATerminal;
     try
     {
-      if (CheckParams)
-      {
-        if (Options->ParamCount > 1)
-        {
-          throw Exception(FMTLOAD(SCRIPT_TOO_MANY_PARAMS, (L"open")));
-        }
-
-        TScriptCommands::CheckParams(Options, false);
-      }
-
-      if (!Session.IsEmpty() && (Data->Source != ::ssNone) && (Batch != TScript::BatchOff) && UsageWarnings)
-      {
-        std::unique_ptr<TSessionData> DataWithFingerprint(Data->Clone());
-        DataWithFingerprint->LookupLastFingerprint();
-        DataWithFingerprint->MaskPasswords();
-
-        PrintLine(LoadStr(SCRIPT_SITE_WARNING));
-        PrintLine(L"open " + DataWithFingerprint->GenerateOpenCommandArgs(false));
-      }
-
-      DebugAssert(Data != NULL);
-
-      if (!Data->CanLogin || DefaultsOnly)
-      {
-        if (Data->HostName.IsEmpty())
-        {
-          UnicodeString Value;
-          Input(LoadStr(SCRIPT_HOST_PROMPT), Value, false);
-          Data->HostName = Value;
-        }
-
-        DebugAssert(Data->CanLogin);
-      }
-
-      bool WasLogActions = Configuration->LogActions;
-      TTerminal * ATerminal = FTerminalList->NewTerminal(Data);
-      DebugAssert(FLoggingTerminal == NULL);
-      FLoggingTerminal = ATerminal;
       try
+      {
+        ATerminal->AutoReadDirectory = false;
+
+        ATerminal->OnInformation = TerminalInformation;
+        ATerminal->OnPromptUser = TerminalPromptUser;
+        ATerminal->OnShowExtendedException = OnShowExtendedException;
+        ATerminal->OnQueryUser = OnTerminalQueryUser;
+        ATerminal->OnProgress = TerminalOperationProgress;
+        ATerminal->OnFinished = TerminalOperationFinished;
+        ATerminal->OnInitializeLog = TerminalInitializeLog;
+
+        ConnectTerminal(ATerminal);
+      }
+      catch(Exception & E)
+      {
+        // fatal error, most probably caused by XML logging failure (as it has been turned off),
+        // and XML log is required => abort
+        if ((dynamic_cast<EFatal *>(&E) != NULL) &&
+            WasLogActions && !Configuration->LogActions &&
+            Configuration->LogActionsRequired)
+        {
+          FContinue = false;
+        }
+        // make sure errors (mainly fatal ones) are associated
+        // with this terminal, not the last active one
+        bool Handled = HandleExtendedException(&E, ATerminal);
+        FTerminalList->FreeTerminal(ATerminal);
+        ATerminal = NULL;
+        if (!Handled)
+        {
+          throw;
+        }
+      }
+    }
+    __finally
+    {
+      FLoggingTerminal = NULL;
+    }
+
+    if (ATerminal != NULL)
+    {
+      FTerminal = ATerminal;
+
+      if (!Data->LocalDirectory.IsEmpty())
       {
         try
         {
-          ATerminal->AutoReadDirectory = false;
-
-          ATerminal->OnInformation = TerminalInformation;
-          ATerminal->OnPromptUser = TerminalPromptUser;
-          ATerminal->OnShowExtendedException = OnShowExtendedException;
-          ATerminal->OnQueryUser = OnTerminalQueryUser;
-          ATerminal->OnProgress = TerminalOperationProgress;
-          ATerminal->OnFinished = TerminalOperationFinished;
-          ATerminal->OnInitializeLog = TerminalInitializeLog;
-
-          ConnectTerminal(ATerminal);
+          DoChangeLocalDirectory(Data->LocalDirectoryExpanded);
         }
         catch(Exception & E)
         {
-          // fatal error, most probably caused by XML logging failure (as it has been turned off),
-          // and XML log is required => abort
-          if ((dynamic_cast<EFatal *>(&E) != NULL) &&
-              WasLogActions && !Configuration->LogActions &&
-              Configuration->LogActionsRequired)
-          {
-            FContinue = false;
-          }
-          // make sure errors (mainly fatal ones) are associated
-          // with this terminal, not the last active one
-          bool Handled = HandleExtendedException(&E, ATerminal);
-          FTerminalList->FreeTerminal(ATerminal);
-          ATerminal = NULL;
-          if (!Handled)
+          if (!HandleExtendedException(&E))
           {
             throw;
           }
         }
       }
-      __finally
-      {
-        FLoggingTerminal = NULL;
-      }
 
-      if (ATerminal != NULL)
-      {
-        FTerminal = ATerminal;
-
-        if (!Data->LocalDirectory.IsEmpty())
-        {
-          try
-          {
-            DoChangeLocalDirectory(Data->LocalDirectoryExpanded);
-          }
-          catch(Exception & E)
-          {
-            if (!HandleExtendedException(&E))
-            {
-              throw;
-            }
-          }
-        }
-
-        PrintActiveSession();
-      }
-    }
-    __finally
-    {
-      delete Data;
+      PrintActiveSession();
     }
   }
   catch(Exception & E)

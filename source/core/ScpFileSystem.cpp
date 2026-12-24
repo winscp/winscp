@@ -882,17 +882,10 @@ void __fastcall TSCPFileSystem::ClearAliases()
   {
     FTerminal->LogEvent(L"Clearing all aliases.");
     ClearAlias(TCommandSet::ExtractCommand(FTerminal->SessionData->ListingCommand));
-    TStrings * CommandList = FCommandSet->CreateCommandList();
-    try
+    std::unique_ptr<TStrings> CommandList(FCommandSet->CreateCommandList());
+    for (int Index = 0; Index < CommandList->Count; Index++)
     {
-      for (int Index = 0; Index < CommandList->Count; Index++)
-      {
-        ClearAlias(CommandList->Strings[Index]);
-      }
-    }
-    __finally
-    {
-      delete CommandList;
+      ClearAlias(CommandList->Strings[Index]);
     }
   }
   catch (Exception &E)
@@ -1024,35 +1017,28 @@ void __fastcall TSCPFileSystem::ReadDirectory(TRemoteFileList * FileList)
       {
         // Copy LS command output, because eventual symlink analysis would
         // modify FTerminal->Output
-        TStringList * OutputCopy = new TStringList();
-        try
+        std::unique_ptr<TStringList> OutputCopy(new TStringList());
+        OutputCopy->Assign(FOutput);
+
+        // delete leading "total xxx" line
+        // On some hosts there is not "total" but "totalt". What's the reason??
+        // see mail from "Jan Wiklund (SysOp)" <jan@park.se>
+        if (IsTotalListingLine(OutputCopy->Strings[0]))
         {
-          OutputCopy->Assign(FOutput);
+          OutputCopy->Delete(0);
+        }
 
-          // delete leading "total xxx" line
-          // On some hosts there is not "total" but "totalt". What's the reason??
-          // see mail from "Jan Wiklund (SysOp)" <jan@park.se>
-          if (IsTotalListingLine(OutputCopy->Strings[0]))
+        for (int Index = 0; Index < OutputCopy->Count; Index++)
+        {
+          UnicodeString OutputLine = OutputCopy->Strings[Index];
+          if (!OutputLine.IsEmpty())
           {
-            OutputCopy->Delete(0);
-          }
-
-          for (int Index = 0; Index < OutputCopy->Count; Index++)
-          {
-            UnicodeString OutputLine = OutputCopy->Strings[Index];
-            if (!OutputLine.IsEmpty())
+            std::unique_ptr<TRemoteFile> File(CreateRemoteFile(OutputCopy->Strings[Index]));
+            if (FTerminal->IsValidFile(File.get()))
             {
-              std::unique_ptr<TRemoteFile> File(CreateRemoteFile(OutputCopy->Strings[Index]));
-              if (FTerminal->IsValidFile(File.get()))
-              {
-                FileList->AddFile(File.release());
-              }
+              FileList->AddFile(File.release());
             }
           }
-        }
-        __finally
-        {
-          delete OutputCopy;
         }
       }
       else

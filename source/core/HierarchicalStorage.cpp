@@ -1898,21 +1898,14 @@ void __fastcall TIniFileStorage::ApplyOverrides()
         Section.Length() - OverridesKey.Length());
 
       // this all uses raw names (munged)
-      TStrings * Names = new TStringList;
-      try
-      {
-        FIniFile->ReadSection(Section, Names);
+      std::unique_ptr<TStrings> Names(new TStringList());
+      FIniFile->ReadSection(Section, Names.get());
 
-        for (int ii = 0; ii < Names->Count; ii++)
-        {
-          UnicodeString Name = Names->Strings[ii];
-          UnicodeString Value = FIniFile->ReadString(Section, Name, L"");
-          FIniFile->WriteString(SubKey, Name, Value);
-        }
-      }
-      __finally
+      for (int ii = 0; ii < Names->Count; ii++)
       {
-        delete Names;
+        UnicodeString Name = Names->Strings[ii];
+        UnicodeString Value = FIniFile->ReadString(Section, Name, L"");
+        FIniFile->WriteString(SubKey, Name, Value);
       }
 
       FIniFile->EraseSection(Section);

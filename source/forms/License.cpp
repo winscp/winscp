@@ -20,17 +20,10 @@ __fastcall TLicenseDialog::TLicenseDialog(TComponent * Owner, TLicense License)
 {
   UseSystemSettings(this);
 
-  TStrings * LicenseList = new TStringList();
-  try
-  {
-    LicenseList->Text = ReadResource(LicenseStr[License]);
-    DebugAssert(LicenseList->Count > 0);
-    Caption = FMTLOAD(LICENSE_CAPTION, (LicenseList->Strings[0]));
-    LicenseList->Delete(0);
-    LicenseMemo->Lines->Text = LicenseList->Text;
-  }
-  __finally
-  {
-    delete LicenseList;
-  }
+  std::unique_ptr<TStrings> LicenseList(new TStringList());
+  LicenseList->Text = ReadResource(LicenseStr[License]);
+  DebugAssert(LicenseList->Count > 0);
+  Caption = FMTLOAD(LICENSE_CAPTION, (LicenseList->Strings[0]));
+  LicenseList->Delete(0);
+  LicenseMemo->Lines->Text = LicenseList->Text;
 }

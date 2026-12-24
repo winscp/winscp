@@ -1372,13 +1372,13 @@ void __fastcall TScpCommanderForm::SynchronizeBrowsingLocal(
 {
   DebugAssert(!IsLocalBrowserMode());
   Terminal->ExceptionOnFail = true;
-  TStrings * Paths = new TStringList();
+  std::unique_ptr<TStrings> Paths(new TStringList());
   try
   {
     Paths->Add(IncludeTrailingBackslash(PrevPath));
     Paths->Add(IncludeTrailingBackslash(LocalDirView->Path));
     UnicodeString CommonPath;
-    if (ExtractCommonPath(Paths, CommonPath))
+    if (ExtractCommonPath(Paths.get(), CommonPath))
     {
       PrevPath = IncludeTrailingBackslash(PrevPath);
       CommonPath = IncludeTrailingBackslash(CommonPath);
@@ -1412,7 +1412,6 @@ void __fastcall TScpCommanderForm::SynchronizeBrowsingLocal(
   __finally
   {
     Terminal->ExceptionOnFail = false;
-    delete Paths;
   }
 }
 //---------------------------------------------------------------------------
@@ -1430,46 +1429,40 @@ void __fastcall TScpCommanderForm::CreateLocalDirectory(const UnicodeString & Pa
 void __fastcall TScpCommanderForm::SynchronizeBrowsingRemote(
   UnicodeString PrevPath, UnicodeString & NewPath, bool Create)
 {
-  TStrings * Paths = new TStringList();
-  try
+  std::unique_ptr<TStrings> Paths(new TStringList());
+  Paths->Add(UnixIncludeTrailingBackslash(PrevPath));
+  Paths->Add(UnixIncludeTrailingBackslash(RemoteDirView->Path));
+  UnicodeString CommonPath;
+
+  if (UnixExtractCommonPath(Paths.get(), CommonPath))
   {
-    Paths->Add(UnixIncludeTrailingBackslash(PrevPath));
-    Paths->Add(UnixIncludeTrailingBackslash(RemoteDirView->Path));
-    UnicodeString CommonPath;
+    PrevPath = UnixIncludeTrailingBackslash(PrevPath);
+    CommonPath = UnixIncludeTrailingBackslash(CommonPath);
 
-    if (UnixExtractCommonPath(Paths, CommonPath))
+    UnicodeString NewLocalPath;
+    NewPath = ExcludeTrailingBackslash(LocalDirView->Path);
+    while (!UnixSamePath(PrevPath, CommonPath))
     {
-      PrevPath = UnixIncludeTrailingBackslash(PrevPath);
-      CommonPath = UnixIncludeTrailingBackslash(CommonPath);
-
-      UnicodeString NewLocalPath;
-      NewPath = ExcludeTrailingBackslash(LocalDirView->Path);
-      while (!UnixSamePath(PrevPath, CommonPath))
+      NewLocalPath = ExcludeTrailingBackslash(ExtractFileDir(NewPath));
+      if (NewLocalPath == NewPath)
       {
-        NewLocalPath = ExcludeTrailingBackslash(ExtractFileDir(NewPath));
-        if (NewLocalPath == NewPath)
-        {
-          Abort();
-        }
-        NewPath = NewLocalPath;
-        PrevPath = UnixExtractFilePath(UnixExcludeTrailingBackslash(PrevPath));
+        Abort();
       }
+      NewPath = NewLocalPath;
+      PrevPath = UnixExtractFilePath(UnixExcludeTrailingBackslash(PrevPath));
+    }
 
-      NewPath = IncludeTrailingBackslash(NewPath) +
-        ChangeFilePath(
-          RemoteDirView->Path.SubString(PrevPath.Length() + 1,
-            RemoteDirView->Path.Length() - PrevPath.Length()),
-          osRemote);
-    }
-    else
-    {
-      Abort();
-    }
+    NewPath = IncludeTrailingBackslash(NewPath) +
+      ChangeFilePath(
+        RemoteDirView->Path.SubString(PrevPath.Length() + 1,
+          RemoteDirView->Path.Length() - PrevPath.Length()),
+        osRemote);
   }
-  __finally
+  else
   {
-    delete Paths;
+    Abort();
   }
+  Paths.reset();
 
   if (Create)
   {
@@ -1685,26 +1678,16 @@ void __fastcall TScpCommanderForm::DoOpenDirectoryDialog(TOpenDirectoryMode Mode
     // Location profiles dialog is not ready to be run without terminal
     if (UseLocationProfiles && IsAvailableTerminal(Terminal))
     {
-      TStrings * LocalDirectories = NULL;
-      TStrings * RemoteDirectories = NULL;
-      try
-      {
-        LocalDirectories = CreateVisitedDirectories(osLocal);
-        RemoteDirectories = CreateVisitedDirectories(osRemote);
+      std::unique_ptr<TStrings> LocalDirectories(CreateVisitedDirectories(osLocal));
+      std::unique_ptr<TStrings> RemoteDirectories(CreateVisitedDirectories(osRemote));
 
-        UnicodeString Local = LocalDirView->PathName;
-        UnicodeString Remote = RemoteDirView->PathName;
+      UnicodeString Local = LocalDirView->PathName;
+      UnicodeString Remote = RemoteDirView->PathName;
 
-        if (LocationProfilesDialog(Mode, Side, Local, Remote, LocalDirectories,
-              RemoteDirectories, Terminal))
-        {
-          DoOpenBookmark(Local, Remote);
-        }
-      }
-      __finally
+      if (LocationProfilesDialog(Mode, Side, Local, Remote, LocalDirectories.get(),
+            RemoteDirectories.get(), Terminal))
       {
-        delete LocalDirectories;
-        delete RemoteDirectories;
+        DoOpenBookmark(Local, Remote);
       }
     }
     else

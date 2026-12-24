@@ -283,7 +283,6 @@ void __fastcall TCustomWinConfiguration::LoadData(
       {
         if (Storage->OpenSubKey(Names->Strings[Index], false))
         {
-          THistoryStrings * HistoryStrings = NULL;
           try
           {
             // remove defaults, if any
@@ -295,15 +294,13 @@ void __fastcall TCustomWinConfiguration::LoadData(
               FHistory->Delete(HIndex);
             }
 
-            HistoryStrings = new THistoryStrings();
-            Storage->ReadValues(HistoryStrings);
-            FHistory->AddObject(Names->Strings[Index], HistoryStrings);
-            HistoryStrings = NULL;
+            std::unique_ptr<THistoryStrings> HistoryStrings(new THistoryStrings());
+            Storage->ReadValues(HistoryStrings.get());
+            FHistory->AddObject(Names->Strings[Index], HistoryStrings.release());
           }
           __finally
           {
             Storage->CloseSubKey();
-            delete HistoryStrings;
           }
         }
       }

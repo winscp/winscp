@@ -1605,53 +1605,46 @@ void __fastcall TNonVisualDataModule::CreateEditorListMenu(TTBCustomItem * Menu,
 
   AddMenuSeparator(Menu);
 
-  TStringList * UsedEditors = CreateSortedStringList();
-  try
+  std::unique_ptr<TStringList> UsedEditors(CreateSortedStringList());
+  const TEditorList * EditorList = WinConfiguration->EditorList;
+  for (int Index = 0; Index < EditorList->Count; Index++)
   {
-    const TEditorList * EditorList = WinConfiguration->EditorList;
-    for (int Index = 0; Index < EditorList->Count; Index++)
-    {
-      const TEditorPreferences * Editor = EditorList->Editors[Index];
+    const TEditorPreferences * Editor = EditorList->Editors[Index];
 
-      if ((Editor->Data->Editor == edExternal) &&
-          (UsedEditors->IndexOf(Editor->Data->ExternalEditor) < 0))
+    if ((Editor->Data->Editor == edExternal) &&
+        (UsedEditors->IndexOf(Editor->Data->ExternalEditor) < 0))
+    {
+      UsedEditors->Add(Editor->Data->ExternalEditor);
+
+      TTBCustomItem * Item2 = new TTBXItem(Menu);
+      Item2->Caption = Editor->Name;
+      Item2->Tag = Index;
+      Item2->Hint = FMTLOAD(EXTERNAL_EDITOR_HINT, (Editor->Name));
+      if (OnFocused)
       {
-        UsedEditors->Add(Editor->Data->ExternalEditor);
-
-        TTBCustomItem * Item2 = new TTBXItem(Menu);
-        Item2->Caption = Editor->Name;
-        Item2->Tag = Index;
-        Item2->Hint = FMTLOAD(EXTERNAL_EDITOR_HINT, (Editor->Name));
-        if (OnFocused)
-        {
-          Item2->OnClick = EditorItemClickFocused;
-        }
-        else
-        {
-          Item2->OnClick = EditorItemClick;
-        }
-        Menu->Add(Item2);
+        Item2->OnClick = EditorItemClickFocused;
       }
-    }
-
-    Item = new TTBXItem(Menu);
-    Item->Action = OnFocused ? CurrentEditWithFocusedAction : CurrentEditWithAction;
-    Menu->Add(Item);
-
-    AddMenuSeparator(Menu);
-
-    Item = new TTBXItem(Menu);
-    Item->Action = EditorListCustomizeAction;
-    Menu->Add(Item);
-
-    for (int Index = 0; Index < PrevCount; Index++)
-    {
-      Menu->Delete(0);
+      else
+      {
+        Item2->OnClick = EditorItemClick;
+      }
+      Menu->Add(Item2);
     }
   }
-  __finally
+
+  Item = new TTBXItem(Menu);
+  Item->Action = OnFocused ? CurrentEditWithFocusedAction : CurrentEditWithAction;
+  Menu->Add(Item);
+
+  AddMenuSeparator(Menu);
+
+  Item = new TTBXItem(Menu);
+  Item->Action = EditorListCustomizeAction;
+  Menu->Add(Item);
+
+  for (int Index = 0; Index < PrevCount; Index++)
   {
-    delete UsedEditors;
+    Menu->Delete(0);
   }
 }
 //---------------------------------------------------------------------------

@@ -1748,34 +1748,27 @@ void __fastcall TTerminalManager::OpenInPutty()
 {
   Configuration->Usage->Inc(L"OpenInPutty");
 
-  TSessionData * Data = NULL;
-  try
+  std::unique_ptr<TSessionData> Data;
+  // Is NULL on the first session when called from ConnectActiveTerminal()
+  // due to WinConfiguration->AutoOpenInPutty
+  if (ScpExplorer != NULL)
   {
-    // Is NULL on the first session when called from ConnectActiveTerminal()
-    // due to WinConfiguration->AutoOpenInPutty
-    if (ScpExplorer != NULL)
-    {
-      Data = ScpExplorer->CloneCurrentSessionData();
-    }
-    else
-    {
-      Data = new TSessionData(L"");
-      DebugAssert(ActiveTerminal != NULL);
-      Data->Assign(ActiveTerminal->SessionData);
-      ActiveTerminal->UpdateSessionCredentials(Data);
-    }
-
-    if (ActiveTerminal->TunnelLocalPortNumber != 0)
-    {
-      Data->ConfigureTunnel(ActiveTerminal->TunnelLocalPortNumber);
-    }
-
-    OpenSessionInPutty(Data);
+    Data.reset(ScpExplorer->CloneCurrentSessionData());
   }
-  __finally
+  else
   {
-    delete Data;
+    Data.reset(new TSessionData(L""));
+    DebugAssert(ActiveTerminal != NULL);
+    Data->Assign(ActiveTerminal->SessionData);
+    ActiveTerminal->UpdateSessionCredentials(Data.get());
   }
+
+  if (ActiveTerminal->TunnelLocalPortNumber != 0)
+  {
+    Data->ConfigureTunnel(ActiveTerminal->TunnelLocalPortNumber);
+  }
+
+  OpenSessionInPutty(Data.get());
 }
 //---------------------------------------------------------------------------
 void __fastcall TTerminalManager::NewSession(

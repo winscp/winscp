@@ -194,20 +194,14 @@ void __fastcall TConfiguration::Default()
   FForceBanners = false;
   FDisableAcceptingHostKeys = false;
 
-  TRegistryStorage * AdminStorage;
-  AdminStorage = new TRegistryStorage(RegistryStorageKey, HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY);
-  try
+  std::unique_ptr<TRegistryStorage> AdminStorage(
+    new TRegistryStorage(RegistryStorageKey, HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY));
+  if (AdminStorage->OpenRootKey(false))
   {
-    if (AdminStorage->OpenRootKey(false))
-    {
-      LoadAdmin(AdminStorage);
-      AdminStorage->CloseSubKey();
-    }
+    LoadAdmin(AdminStorage.get());
+    AdminStorage->CloseSubKey();
   }
-  __finally
-  {
-    delete AdminStorage;
-  }
+  AdminStorage.reset();
 
   RandomSeedFile = FDefaultRandomSeedFile;
   PuttyRegistryStorageKey = OriginalPuttyRegistryStorageKey;
@@ -444,22 +438,16 @@ void __fastcall TConfiguration::DoSave(bool All, bool Explicit)
 {
   if (FDontSave) return;
 
-  THierarchicalStorage * AStorage = CreateConfigStorage();
-  try
-  {
-    AStorage->AccessMode = smReadWrite;
-    AStorage->Explicit = Explicit;
-    AStorage->ForceSave = FForceSave;
-    // if saving to TOptionsStorage, make sure we save everything so that
-    // all configuration is properly transferred to the master storage
-    bool ConfigAll = All || AStorage->Temporary;
-    DoSave(AStorage, ConfigAll);
-    AStorage->Flush();
-  }
-  __finally
-  {
-    delete AStorage;
-  }
+  std::unique_ptr<THierarchicalStorage> AStorage(CreateConfigStorage());
+  AStorage->AccessMode = smReadWrite;
+  AStorage->Explicit = Explicit;
+  AStorage->ForceSave = FForceSave;
+  // if saving to TOptionsStorage, make sure we save everything so that
+  // all configuration is properly transferred to the master storage
+  bool ConfigAll = All || AStorage->Temporary;
+  DoSave(AStorage.get(), ConfigAll);
+  AStorage->Flush();
+  AStorage.reset();
 
   Saved();
 
@@ -504,64 +492,48 @@ void __fastcall TConfiguration::Export(const UnicodeString & FileName)
     DeleteFileChecked(FileName);
   }
 
-  THierarchicalStorage * Storage = NULL;
-  THierarchicalStorage * ExportStorage = NULL;
-  try
-  {
-    ExportStorage = TIniFileStorage::CreateFromPath(FileName);
-    ExportStorage->AccessMode = smReadWrite;
-    ExportStorage->Explicit = true;
+  std::unique_ptr<THierarchicalStorage> ExportStorage(TIniFileStorage::CreateFromPath(FileName));
+  ExportStorage->AccessMode = smReadWrite;
+  ExportStorage->Explicit = true;
 
-    Storage = CreateConfigStorage();
-    Storage->AccessMode = smRead;
+  std::unique_ptr<THierarchicalStorage> Storage(CreateConfigStorage());
+  Storage->AccessMode = smRead;
 
-    CopyData(Storage, ExportStorage);
+  CopyData(Storage.get(), ExportStorage.get());
 
-    DoSave(ExportStorage, true);
-    ExportStorage->Flush();
-  }
-  __finally
-  {
-    delete ExportStorage;
-    delete Storage;
-  }
+  DoSave(ExportStorage.get(), true);
+  ExportStorage->Flush();
+  ExportStorage.reset();
+  Storage.reset();
 
   StoredSessions->Export(FileName);
 }
 //---------------------------------------------------------------------------
 void __fastcall TConfiguration::Import(const UnicodeString & FileName)
 {
-  THierarchicalStorage * Storage = NULL;
-  THierarchicalStorage * ImportStorage = NULL;
-  try
+  std::unique_ptr<THierarchicalStorage> ImportStorage(TIniFileStorage::CreateFromPath(FileName));
+  ImportStorage->AccessMode = smRead;
+
+  std::unique_ptr<THierarchicalStorage> Storage(CreateConfigStorage());
+  Storage->AccessMode = smReadWrite;
+  Storage->Explicit = true;
+
+  CopyData(ImportStorage.get(), Storage.get());
+
+  Default();
+  LoadFrom(ImportStorage.get());
+
+  Storage->RecursiveDeleteSubKey(Configuration->StoredSessionsSubKey);
+  Storage->Flush();
+
+  if (ImportStorage->OpenSubKey(Configuration->StoredSessionsSubKey, false))
   {
-    ImportStorage = TIniFileStorage::CreateFromPath(FileName);
-    ImportStorage->AccessMode = smRead;
-
-    Storage = CreateConfigStorage();
-    Storage->AccessMode = smReadWrite;
-    Storage->Explicit = true;
-
-    CopyData(ImportStorage, Storage);
-
-    Default();
-    LoadFrom(ImportStorage);
-
-    Storage->RecursiveDeleteSubKey(Configuration->StoredSessionsSubKey);
-    Storage->Flush();
-
-    if (ImportStorage->OpenSubKey(Configuration->StoredSessionsSubKey, false))
-    {
-      StoredSessions->Clear();
-      StoredSessions->DefaultSettings->Default();
-      StoredSessions->Load(ImportStorage);
-    }
+    StoredSessions->Clear();
+    StoredSessions->DefaultSettings->Default();
+    StoredSessions->Load(ImportStorage.get());
   }
-  __finally
-  {
-    delete ImportStorage;
-    delete Storage;
-  }
+  ImportStorage.reset();
+  Storage.reset();
 
   // save all and explicit
   DoSave(true, true);
@@ -719,43 +691,29 @@ void __fastcall TConfiguration::CopyData(THierarchicalStorage * Source,
 void __fastcall TConfiguration::LoadDirectoryChangesCache(const UnicodeString SessionKey,
   TRemoteDirectoryChangesCache * DirectoryChangesCache)
 {
-  THierarchicalStorage * Storage = CreateConfigStorage();
-  try
+  std::unique_ptr<THierarchicalStorage> Storage(CreateConfigStorage());
+  Storage->AccessMode = smRead;
+  if (Storage->OpenSubKey(ConfigurationSubKey, false) &&
+      Storage->OpenSubKey(CDCacheKey, false) &&
+      Storage->ValueExists(SessionKey))
   {
-    Storage->AccessMode = smRead;
-    if (Storage->OpenSubKey(ConfigurationSubKey, false) &&
-        Storage->OpenSubKey(CDCacheKey, false) &&
-        Storage->ValueExists(SessionKey))
-    {
-      DirectoryChangesCache->Deserialize(Storage->ReadBinaryData(SessionKey));
-    }
-  }
-  __finally
-  {
-    delete Storage;
+    DirectoryChangesCache->Deserialize(Storage->ReadBinaryData(SessionKey));
   }
 }
 //---------------------------------------------------------------------------
 void __fastcall TConfiguration::SaveDirectoryChangesCache(const UnicodeString SessionKey,
   TRemoteDirectoryChangesCache * DirectoryChangesCache)
 {
-  THierarchicalStorage * Storage = CreateConfigStorage();
-  try
+  std::unique_ptr<THierarchicalStorage> Storage(CreateConfigStorage());
+  Storage->AccessMode = smReadWrite;
+  if (Storage->OpenSubKey(ConfigurationSubKey, true) &&
+      Storage->OpenSubKey(CDCacheKey, true))
   {
-    Storage->AccessMode = smReadWrite;
-    if (Storage->OpenSubKey(ConfigurationSubKey, true) &&
-        Storage->OpenSubKey(CDCacheKey, true))
-    {
-      UnicodeString Data;
-      DirectoryChangesCache->Serialize(Data);
-      Storage->WriteBinaryData(SessionKey, Data);
-    }
-    Storage->Flush();
+    UnicodeString Data;
+    DirectoryChangesCache->Serialize(Data);
+    Storage->WriteBinaryData(SessionKey, Data);
   }
-  __finally
-  {
-    delete Storage;
-  }
+  Storage->Flush();
 }
 //---------------------------------------------------------------------------
 UnicodeString __fastcall TConfiguration::BannerHash(const UnicodeString & Banner)
@@ -1599,32 +1557,23 @@ void __fastcall TConfiguration::MoveStorage(TStorage AStorage, const UnicodeStri
     UnicodeString IniFileStorageNameBak = FIniFileStorageName;
     try
     {
-      THierarchicalStorage * SourceStorage = NULL;
-      THierarchicalStorage * TargetStorage = NULL;
+      std::unique_ptr<THierarchicalStorage> SourceStorage(CreateConfigStorage());
+      SourceStorage->AccessMode = smRead;
 
-      try
-      {
-        SourceStorage = CreateConfigStorage();
-        SourceStorage->AccessMode = smRead;
+      FStorage = AStorage;
+      FCustomIniFileStorageName = ACustomIniFileStorageName;
+      FIniFileStorageName = UnicodeString();
 
-        FStorage = AStorage;
-        FCustomIniFileStorageName = ACustomIniFileStorageName;
-        FIniFileStorageName = UnicodeString();
+      std::unique_ptr<THierarchicalStorage> TargetStorage(CreateConfigStorage());
+      TargetStorage->AccessMode = smReadWrite;
+      TargetStorage->Explicit = true;
 
-        TargetStorage = CreateConfigStorage();
-        TargetStorage->AccessMode = smReadWrite;
-        TargetStorage->Explicit = true;
-
-        // copy before save as it removes the ini file,
-        // when switching from ini to registry
-        CopyData(SourceStorage, TargetStorage);
-        TargetStorage->Flush();
-      }
-      __finally
-      {
-        delete SourceStorage;
-        delete TargetStorage;
-      }
+      // copy before save as it removes the ini file,
+      // when switching from ini to registry
+      CopyData(SourceStorage.get(), TargetStorage.get());
+      TargetStorage->Flush();
+      SourceStorage.reset();
+      TargetStorage.reset();
 
       // save all and explicit,
       // this also removes an INI file, when switching to registry storage

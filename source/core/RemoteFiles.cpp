@@ -2030,21 +2030,14 @@ void __fastcall TRemoteDirectoryChangesCache::Serialize(UnicodeString & Data)
   int ACount = Count;
   if (ACount > FMaxSize)
   {
-    TStrings * Limited = new TStringList();
-    try
+    std::unique_ptr<TStrings> Limited(new TStringList());
+    int Index = ACount - FMaxSize;
+    while (Index < ACount)
     {
-      int Index = ACount - FMaxSize;
-      while (Index < ACount)
-      {
-        Limited->Add(Strings[Index]);
-        Index++;
-      }
-      Data += Limited->Text;
+      Limited->Add(Strings[Index]);
+      Index++;
     }
-    __finally
-    {
-      delete Limited;
-    }
+    Data += Limited->Text;
   }
   else
   {

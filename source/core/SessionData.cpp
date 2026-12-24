@@ -2044,20 +2044,13 @@ void __fastcall TSessionData::Remove(THierarchicalStorage * Storage, const Unico
 void __fastcall TSessionData::Remove()
 {
   bool SessionList = true;
-  THierarchicalStorage * Storage = Configuration->CreateScpStorage(SessionList);
-  try
+  std::unique_ptr<THierarchicalStorage> Storage(Configuration->CreateScpStorage(SessionList));
+  Storage->Explicit = true;
+  if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, false))
   {
-    Storage->Explicit = true;
-    if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, false))
-    {
-      Remove(Storage, InternalStorageKey);
-    }
-    Storage->Flush();
+    Remove(Storage.get(), InternalStorageKey);
   }
-  __finally
-  {
-    delete Storage;
-  }
+  Storage->Flush();
 }
 //---------------------------------------------------------------------
 void __fastcall TSessionData::CacheHostKeyIfNotCached()
@@ -4858,7 +4851,7 @@ __fastcall TStoredSessionList::~TStoredSessionList()
 void __fastcall TStoredSessionList::Load(THierarchicalStorage * Storage,
   bool AsModified, bool UseDefaults, bool PuttyImport)
 {
-  TList * Loaded = new TList;
+  std::unique_ptr<TList> Loaded(new TList());
   try
   {
     DebugAssert(AutoSort);
@@ -4941,7 +4934,6 @@ void __fastcall TStoredSessionList::Load(THierarchicalStorage * Storage,
   {
     AutoSort = true;
     AlphaSort();
-    delete Loaded;
   }
 }
 //---------------------------------------------------------------------
@@ -4978,41 +4970,34 @@ void __fastcall TStoredSessionList::DoSave(THierarchicalStorage * Storage,
 void __fastcall TStoredSessionList::DoSave(THierarchicalStorage * Storage,
   bool All, bool RecryptPasswordOnly, TStrings * RecryptPasswordErrors)
 {
-  TSessionData * FactoryDefaults = new TSessionData(L"");
-  try
+  std::unique_ptr<TSessionData> FactoryDefaults(new TSessionData(L""));
+  while (FPendingRemovals->Count > 0)
   {
-    while (FPendingRemovals->Count > 0)
-    {
-      TSessionData::Remove(Storage, FPendingRemovals->Strings[0]);
-      FPendingRemovals->Delete(0);
-    }
-
-    DoSave(Storage, FDefaultSettings, All, RecryptPasswordOnly, FactoryDefaults);
-    for (int Index = 0; Index < CountIncludingHidden; Index++)
-    {
-      TSessionData * SessionData = static_cast<TSessionData *>(Items[Index]);
-      try
-      {
-        DoSave(Storage, SessionData, All, RecryptPasswordOnly, FactoryDefaults);
-      }
-      catch (Exception & E)
-      {
-        UnicodeString Message;
-        if (RecryptPasswordOnly && DebugAlwaysTrue(RecryptPasswordErrors != NULL) &&
-            ExceptionMessage(&E, Message))
-        {
-          RecryptPasswordErrors->Add(FORMAT("%s: %s", (SessionData->SessionName, Message)));
-        }
-        else
-        {
-          throw;
-        }
-      }
-    }
+    TSessionData::Remove(Storage, FPendingRemovals->Strings[0]);
+    FPendingRemovals->Delete(0);
   }
-  __finally
+
+  DoSave(Storage, FDefaultSettings, All, RecryptPasswordOnly, FactoryDefaults.get());
+  for (int Index = 0; Index < CountIncludingHidden; Index++)
   {
-    delete FactoryDefaults;
+    TSessionData * SessionData = static_cast<TSessionData *>(Items[Index]);
+    try
+    {
+      DoSave(Storage, SessionData, All, RecryptPasswordOnly, FactoryDefaults.get());
+    }
+    catch (Exception & E)
+    {
+      UnicodeString Message;
+      if (RecryptPasswordOnly && DebugAlwaysTrue(RecryptPasswordErrors != NULL) &&
+          ExceptionMessage(&E, Message))
+      {
+        RecryptPasswordErrors->Add(FORMAT("%s: %s", (SessionData->SessionName, Message)));
+      }
+      else
+      {
+        throw;
+      }
+    }
   }
 }
 //---------------------------------------------------------------------
@@ -5025,21 +5010,14 @@ void __fastcall TStoredSessionList::DoSave(bool All, bool Explicit,
   bool RecryptPasswordOnly, TStrings * RecryptPasswordErrors)
 {
   bool SessionList = true;
-  THierarchicalStorage * Storage = Configuration->CreateScpStorage(SessionList);
-  try
+  std::unique_ptr<THierarchicalStorage> Storage(Configuration->CreateScpStorage(SessionList));
+  Storage->AccessMode = smReadWrite;
+  Storage->Explicit = Explicit;
+  if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, true))
   {
-    Storage->AccessMode = smReadWrite;
-    Storage->Explicit = Explicit;
-    if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, true))
-    {
-      DoSave(Storage, All, RecryptPasswordOnly, RecryptPasswordErrors);
-    }
-    Storage->Flush();
+    DoSave(Storage.get(), All, RecryptPasswordOnly, RecryptPasswordErrors);
   }
-  __finally
-  {
-    delete Storage;
-  }
+  Storage->Flush();
 
   Saved();
 }
@@ -5274,20 +5252,13 @@ void TStoredSessionList::ImportFromOpenssh(TStrings * Lines)
 //---------------------------------------------------------------------
 void __fastcall TStoredSessionList::Export(const UnicodeString FileName)
 {
-  THierarchicalStorage * Storage = TIniFileStorage::CreateFromPath(FileName);
-  try
+  std::unique_ptr<THierarchicalStorage> Storage(TIniFileStorage::CreateFromPath(FileName));
+  Storage->AccessMode = smReadWrite;
+  if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, true))
   {
-    Storage->AccessMode = smReadWrite;
-    if (Storage->OpenSubKey(Configuration->StoredSessionsSubKey, true))
-    {
-      Save(Storage, true);
-    }
-    Storage->Flush();
+    Save(Storage.get(), true);
   }
-  __finally
-  {
-    delete Storage;
-  }
+  Storage->Flush();
 }
 //---------------------------------------------------------------------
 void __fastcall TStoredSessionList::SelectAll(bool Select)
@@ -5337,18 +5308,13 @@ void __fastcall TStoredSessionList::Cleanup()
   try
   {
     if (Configuration->Storage == stRegistry) Clear();
-    TRegistryStorage * Storage = new TRegistryStorage(Configuration->RegistryStorageKey);
-    try
+    std::unique_ptr<TRegistryStorage> Storage(new TRegistryStorage(Configuration->RegistryStorageKey));
+    Storage->AccessMode = smReadWrite;
+    if (Storage->OpenRootKey(False))
     {
-      Storage->AccessMode = smReadWrite;
-      if (Storage->OpenRootKey(False))
-        Storage->RecursiveDeleteSubKey(Configuration->StoredSessionsSubKey);
-      Storage->Flush();
+      Storage->RecursiveDeleteSubKey(Configuration->StoredSessionsSubKey);
     }
-    __finally
-    {
-      delete Storage;
-    }
+    Storage->Flush();
   }
   catch (Exception &E)
   {

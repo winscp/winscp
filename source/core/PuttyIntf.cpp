@@ -188,60 +188,52 @@ static SeatPromptResult get_userpass_input(Seat * seat, prompts_t * p)
   DebugAssert(SecureShell != NULL);
 
   SeatPromptResult Result;
-  TStrings * Prompts = new TStringList();
-  TStrings * Results = new TStringList();
-  try
+  std::unique_ptr<TStrings> Prompts(new TStringList());
+  std::unique_ptr<TStrings> Results(new TStringList());
+  UnicodeString Name = UTF8ToString(p->name);
+
+  for (int Index = 0; Index < int(p->n_prompts); Index++)
   {
-    UnicodeString Name = UTF8ToString(p->name);
-
-    for (int Index = 0; Index < int(p->n_prompts); Index++)
+    prompt_t * Prompt = p->prompts[Index];
+    UnicodeString S;
+    if (p->utf8)
     {
-      prompt_t * Prompt = p->prompts[Index];
-      UnicodeString S;
-      if (p->utf8)
-      {
-        S = UTF8ToString(Prompt->prompt);
-      }
-      else
-      {
-        S = UnicodeString(AnsiString(Prompt->prompt));
-      }
-      Prompts->AddObject(S, reinterpret_cast<TObject *>(FLAGMASK(Prompt->echo, pupEcho)));
-      // this fails, when new passwords do not match on change password prompt,
-      // and putty retries the prompt
-      DebugAssert(strlen(prompt_get_result_ref(Prompt)) == 0);
-      Results->Add(L"");
-    }
-
-    UnicodeString Instructions = UTF8ToString(p->instruction);
-    if (SecureShell->PromptUser(p->to_server, Name, p->name_reqd,
-          Instructions, p->instr_reqd, Prompts, Results))
-    {
-      for (int Index = 0; Index < int(p->n_prompts); Index++)
-      {
-        prompt_t * Prompt = p->prompts[Index];
-        RawByteString S;
-        if (p->utf8)
-        {
-          S = RawByteString(UTF8String(Results->Strings[Index]));
-        }
-        else
-        {
-          S = RawByteString(AnsiString(Results->Strings[Index]));
-        }
-        prompt_set_result(Prompt, S.c_str());
-      }
-      Result = SPR_OK;
+      S = UTF8ToString(Prompt->prompt);
     }
     else
     {
-      Result = SPR_USER_ABORT;
+      S = UnicodeString(AnsiString(Prompt->prompt));
     }
+    Prompts->AddObject(S, reinterpret_cast<TObject *>(FLAGMASK(Prompt->echo, pupEcho)));
+    // this fails, when new passwords do not match on change password prompt,
+    // and putty retries the prompt
+    DebugAssert(strlen(prompt_get_result_ref(Prompt)) == 0);
+    Results->Add(L"");
   }
-  __finally
+
+  UnicodeString Instructions = UTF8ToString(p->instruction);
+  if (SecureShell->PromptUser(p->to_server, Name, p->name_reqd,
+        Instructions, p->instr_reqd, Prompts.get(), Results.get()))
   {
-    delete Prompts;
-    delete Results;
+    for (int Index = 0; Index < int(p->n_prompts); Index++)
+    {
+      prompt_t * Prompt = p->prompts[Index];
+      RawByteString S;
+      if (p->utf8)
+      {
+        S = RawByteString(UTF8String(Results->Strings[Index]));
+      }
+      else
+      {
+        S = RawByteString(AnsiString(Results->Strings[Index]));
+      }
+      prompt_set_result(Prompt, S.c_str());
+    }
+    Result = SPR_OK;
+  }
+  else
+  {
+    Result = SPR_USER_ABORT;
   }
 
   return Result;

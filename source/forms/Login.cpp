@@ -1535,30 +1535,23 @@ void __fastcall TLoginDialog::LoadState()
 
   FSiteSearch = CustomWinConfiguration->LoginDialog.SiteSearch;
 
-  TStringList * OpenedStoredSessionFolders = CreateSortedStringList();
-  try
+  std::unique_ptr<TStringList> OpenedStoredSessionFolders(CreateSortedStringList());
+  OpenedStoredSessionFolders->CommaText = WinConfiguration->OpenedStoredSessionFolders;
+
+  for (int Index = 0; Index < SessionTree->Items->Count; Index++)
   {
-    OpenedStoredSessionFolders->CommaText = WinConfiguration->OpenedStoredSessionFolders;
-
-    for (int Index = 0; Index < SessionTree->Items->Count; Index++)
-    {
-      LoadOpenedStoredSessionFolders(
-        SessionTree->Items->Item[Index], OpenedStoredSessionFolders);
-    }
-
-    // tree view tries to make expanded node children all visible, what
-    // may scroll the selected node (what should be the first one here),
-    // out of the view
-    if (SessionTree->Selected != NULL)
-    {
-      // see comment for LastStoredSession branch below
-      DebugAssert(Visible);
-      SessionTree->Selected->MakeVisible();
-    }
+    LoadOpenedStoredSessionFolders(
+      SessionTree->Items->Item[Index], OpenedStoredSessionFolders.get());
   }
-  __finally
+
+  // tree view tries to make expanded node children all visible, what
+  // may scroll the selected node (what should be the first one here),
+  // out of the view
+  if (SessionTree->Selected != NULL)
   {
-    delete OpenedStoredSessionFolders;
+    // see comment for LastStoredSession branch below
+    DebugAssert(Visible);
+    SessionTree->Selected->MakeVisible();
   }
 
   // calling TTreeNode::MakeVisible() when tree view is not visible yet,

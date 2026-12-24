@@ -1057,57 +1057,51 @@ void __fastcall TFTPFileSystem::ChangeFileProperties(const UnicodeString AFileNa
 
   if (Properties->Valid.Contains(vpRights))
   {
-    TRemoteFile * OwnedFile = NULL;
+    std::unique_ptr<TRemoteFile> OwnedFile;
+    UnicodeString FileName = AbsolutePath(AFileName, false);
 
-    try
+    if (File == NULL)
     {
-      UnicodeString FileName = AbsolutePath(AFileName, false);
-
-      if (File == NULL)
-      {
-        ReadFile(FileName, OwnedFile);
-        File = OwnedFile;
-      }
-
-      if ((File != NULL) && File->IsDirectory && FTerminal->CanRecurseToDirectory(File) && Properties->Recursive)
-      {
-        try
-        {
-          FTerminal->ProcessDirectory(
-            AFileName, FTerminal->ChangeFileProperties, const_cast<void *>(static_cast<const void *>(Properties)));
-        }
-        catch(...)
-        {
-          Action.Cancel();
-          throw;
-        }
-      }
-
-      TRights Rights;
-      if (File != NULL)
-      {
-        Rights = *File->Rights;
-      }
-      Rights |= Properties->Rights.NumberSet;
-      Rights &= static_cast<unsigned short>(~Properties->Rights.NumberUnset);
-      if ((File != NULL) && File->IsDirectory && Properties->AddXToDirectories)
-      {
-        Rights.AddExecute();
-      }
-
-      Action.Rights(Rights);
-
-      UnicodeString FileNameOnly = UnixExtractFileName(FileName);
-      UnicodeString FilePath = RemoteExtractFilePath(FileName);
-      // FZAPI wants octal number represented as decadic
-      FFileZillaIntf->Chmod(Rights.NumberDecadic, FileNameOnly.c_str(), FilePath.c_str());
-
-      GotReply(WaitForCommandReply(), REPLY_2XX_CODE);
+      TRemoteFile * AFile = NULL;
+      ReadFile(FileName, AFile);
+      OwnedFile.reset(AFile);
+      File = AFile;
     }
-    __finally
+
+    if ((File != NULL) && File->IsDirectory && FTerminal->CanRecurseToDirectory(File) && Properties->Recursive)
     {
-      delete OwnedFile;
+      try
+      {
+        FTerminal->ProcessDirectory(
+          AFileName, FTerminal->ChangeFileProperties, const_cast<void *>(static_cast<const void *>(Properties)));
+      }
+      catch(...)
+      {
+        Action.Cancel();
+        throw;
+      }
     }
+
+    TRights Rights;
+    if (File != NULL)
+    {
+      Rights = *File->Rights;
+    }
+    Rights |= Properties->Rights.NumberSet;
+    Rights &= static_cast<unsigned short>(~Properties->Rights.NumberUnset);
+    if ((File != NULL) && File->IsDirectory && Properties->AddXToDirectories)
+    {
+      Rights.AddExecute();
+    }
+
+    Action.Rights(Rights);
+
+    UnicodeString FileNameOnly = UnixExtractFileName(FileName);
+    UnicodeString FilePath = RemoteExtractFilePath(FileName);
+    // FZAPI wants octal number represented as decadic
+    FFileZillaIntf->Chmod(Rights.NumberDecadic, FileNameOnly.c_str(), FilePath.c_str());
+
+    GotReply(WaitForCommandReply(), REPLY_2XX_CODE);
   }
   else
   {
@@ -1834,24 +1828,16 @@ void __fastcall TFTPFileSystem::CustomCommandOnFile(const UnicodeString /*FileNa
 //---------------------------------------------------------------------------
 void __fastcall TFTPFileSystem::DoStartup()
 {
-  TStrings * PostLoginCommands = new TStringList();
-  try
+  std::unique_ptr<TStrings> PostLoginCommands(TextToStringList(FTerminal->SessionData->PostLoginCommands));
+  for (int Index = 0; Index < PostLoginCommands->Count; Index++)
   {
-    PostLoginCommands->Text = FTerminal->SessionData->PostLoginCommands;
-    for (int Index = 0; Index < PostLoginCommands->Count; Index++)
+    UnicodeString Command = PostLoginCommands->Strings[Index];
+    if (!Command.IsEmpty())
     {
-      UnicodeString Command = PostLoginCommands->Strings[Index];
-      if (!Command.IsEmpty())
-      {
-        SendCommand(Command);
+      SendCommand(Command);
 
-        GotReply(WaitForCommandReply(), REPLY_2XX_CODE | REPLY_3XX_CODE);
-      }
+      GotReply(WaitForCommandReply(), REPLY_2XX_CODE | REPLY_3XX_CODE);
     }
-  }
-  __finally
-  {
-    delete PostLoginCommands;
   }
 
   if (SupportsCommand(CsidCommand))
@@ -2007,63 +1993,57 @@ void __fastcall TFTPFileSystem::ReadCurrentDirectory()
     unsigned int Code;
     TStrings * Response = NULL;
     GotReply(WaitForCommandReply(), REPLY_2XX_CODE, L"", &Code, &Response);
+    std::unique_ptr<TStrings> ResponseOwner(Response);
 
-    try
+    DebugAssert(Response != NULL);
+    bool Result = false;
+
+    // The 257 is the only allowed 2XX code to "PWD"
+    if (((Code == 257) || FTerminal->SessionData->FtpAnyCodeForPwd) &&
+        (Response->Count == 1))
     {
-      DebugAssert(Response != NULL);
-      bool Result = false;
+      UnicodeString Path = Response->Text;
 
-      // The 257 is the only allowed 2XX code to "PWD"
-      if (((Code == 257) || FTerminal->SessionData->FtpAnyCodeForPwd) &&
-          (Response->Count == 1))
+      int P = Path.Pos(L"\"");
+      if (P == 0)
       {
-        UnicodeString Path = Response->Text;
+        // some systems use single quotes, be tolerant
+        P = Path.Pos(L"'");
+      }
+      if (P != 0)
+      {
+        Path.Delete(1, P - 1);
 
-        int P = Path.Pos(L"\"");
-        if (P == 0)
+        if (Unquote(Path))
         {
-          // some systems use single quotes, be tolerant
-          P = Path.Pos(L"'");
-        }
-        if (P != 0)
-        {
-          Path.Delete(1, P - 1);
-
-          if (Unquote(Path))
-          {
-            Result = true;
-          }
-        }
-        else
-        {
-          P = Path.Pos(L" ");
-          Path.Delete(P, Path.Length() - P + 1);
           Result = true;
         }
-
-        if (Result)
-        {
-          if (Path.IsEmpty() || !UnixIsAbsolutePath(Path))
-          {
-            Path = L"/" + Path;
-          }
-          FCurrentDirectory = UnixExcludeTrailingBackslash(Path);
-          FReadCurrentDirectory = false;
-        }
+      }
+      else
+      {
+        P = Path.Pos(L" ");
+        Path.Delete(P, Path.Length() - P + 1);
+        Result = true;
       }
 
       if (Result)
       {
-        FFileZillaIntf->SetCurrentPath(FCurrentDirectory.c_str());
-      }
-      else
-      {
-        throw Exception(FMTLOAD(FTP_RESPONSE_ERROR, (Command, Response->Text)));
+        if (Path.IsEmpty() || !UnixIsAbsolutePath(Path))
+        {
+          Path = L"/" + Path;
+        }
+        FCurrentDirectory = UnixExcludeTrailingBackslash(Path);
+        FReadCurrentDirectory = false;
       }
     }
-    __finally
+
+    if (Result)
     {
-      delete Response;
+      FFileZillaIntf->SetCurrentPath(FCurrentDirectory.c_str());
+    }
+    else
+    {
+      throw Exception(FMTLOAD(FTP_RESPONSE_ERROR, (Command, Response->Text)));
     }
   }
 }
@@ -2398,27 +2378,20 @@ void __fastcall TFTPFileSystem::DoReadFile(const UnicodeString & AFileName,
     FilePath = RemoteExtractFilePath(FileName);
   }
 
-  TRemoteFileList * FileList = new TRemoteFileList();
-  try
-  {
-    // Duplicate() call below would use this to compose FullFileName
-    FileList->Directory = FilePath;
-    TFileListHelper Helper(this, FileList, false);
-    FFileZillaIntf->ListFile(FileNameOnly.c_str(), FilePath.c_str());
+  std::unique_ptr<TRemoteFileList> FileList(new TRemoteFileList());
+  // Duplicate() call below would use this to compose FullFileName
+  FileList->Directory = FilePath;
+  TFileListHelper Helper(this, FileList.get(), false);
+  FFileZillaIntf->ListFile(FileNameOnly.c_str(), FilePath.c_str());
 
-    GotReply(WaitForCommandReply(), REPLY_2XX_CODE | REPLY_ALLOW_CANCEL);
-    TRemoteFile * File = FileList->FindFile(FileNameOnly);
-    if (File != NULL)
-    {
-      AFile = File->Duplicate();
-    }
-
-    FLastDataSent = Now();
-  }
-  __finally
+  GotReply(WaitForCommandReply(), REPLY_2XX_CODE | REPLY_ALLOW_CANCEL);
+  TRemoteFile * File = FileList->FindFile(FileNameOnly);
+  if (File != NULL)
   {
-    delete FileList;
+    AFile = File->Duplicate();
   }
+
+  FLastDataSent = Now();
 }
 //---------------------------------------------------------------------------
 bool __fastcall TFTPFileSystem::SupportsReadingFile()
@@ -3348,15 +3321,8 @@ UnicodeString __fastcall TFTPFileSystem::GotReply(unsigned int Reply, unsigned i
         }
         // for fatal error, it is essential that there is some message
         DebugAssert(!Error.IsEmpty());
-        ExtException * E = new ExtException(Error, MoreMessages, true, HelpKeyword);
-        try
-        {
-          FTerminal->FatalError(E, L"");
-        }
-        __finally
-        {
-          delete E;
-        }
+        std::unique_ptr<ExtException> E(new ExtException(Error, MoreMessages, true, HelpKeyword));
+        FTerminal->FatalError(E.get(), L"");
       }
       else
       {

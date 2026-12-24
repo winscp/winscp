@@ -2796,15 +2796,8 @@ void __fastcall TSecureShell::VerifyHostKey(
           Message = LoadStr(KEY_NOT_VERIFIED);
         }
 
-        Exception * E = new Exception(MainInstructions(Message));
-        try
-        {
-          FUI->FatalError(E, FMTLOAD(HOSTKEY, (FingerprintSHA256)));
-        }
-        __finally
-        {
-          delete E;
-        }
+        std::unique_ptr<Exception> E(new Exception(MainInstructions(Message)));
+        FUI->FatalError(E.get(), FMTLOAD(HOSTKEY, (FingerprintSHA256)));
       }
     }
   }

@@ -1782,20 +1782,13 @@ void __fastcall TConsoleRunner::ScriptTerminalQueryUser(TObject * /*Sender*/,
   {
     if (FScript->Terminal != NULL)
     {
-      TStrings * Messages = new TStringList();
-      try
+      std::unique_ptr<TStrings> Messages(new TStringList());
+      Messages->Add(Query);
+      if (MoreMessages != NULL)
       {
-        Messages->Add(Query);
-        if (MoreMessages != NULL)
-        {
-          Messages->AddStrings(MoreMessages);
-        }
-        FScript->Terminal->ActionLog->AddFailure(Messages);
+        Messages->AddStrings(MoreMessages);
       }
-      __finally
-      {
-        delete Messages;
-      }
+      FScript->Terminal->ActionLog->AddFailure(Messages.get());
     }
 
     FCommandError = true;
@@ -2884,161 +2877,153 @@ int __fastcall Console(TConsoleMode Mode)
   DebugAssert(Mode != cmNone);
   TProgramParams * Params = TProgramParams::Instance();
   int Result = RESULT_SUCCESS;
-  TConsole * Console = NULL;
-  TConsoleRunner * Runner = NULL;
-  TStrings * ScriptCommands = new TStringList();
-  TStrings * ScriptParameters = new TStringList();
-  try
+  std::unique_ptr<TStrings> ScriptParameters(new TStringList());
+  std::unique_ptr<TStrings> ScriptCommands(new TStringList());
+  std::unique_ptr<TConsole> Console;
+  std::unique_ptr<TConsoleRunner> Runner;
+
+  UnicodeString ConsoleInstance;
+  // First check for /consoleinstance as /console is always used by winscp.com
+  if (Params->FindSwitch(L"consoleinstance", ConsoleInstance))
   {
-    UnicodeString ConsoleInstance;
-    // First check for /consoleinstance as /console is always used by winscp.com
-    if (Params->FindSwitch(L"consoleinstance", ConsoleInstance))
-    {
-      Configuration->Usage->Inc(L"ConsoleExternal");
-      TStdInOutMode StdOut = ParseStdInOutMode(Params, STDOUT_SWITCH, true);
-      TStdInOutMode StdIn = ParseStdInOutMode(Params, STDIN_SWITCH, false);
-      bool NoInteractiveInput = Params->FindSwitch(NOINTERACTIVEINPUT_SWITCH) || (StdIn != TConsoleCommStruct::TInitEvent::OFF);
-      Console = new TExternalConsole(ConsoleInstance, NoInteractiveInput, StdOut, StdIn);
-    }
-    else if (Params->FindSwitch(L"Console") || (Mode != cmScripting))
-    {
-      Configuration->Usage->Inc(L"ConsoleOwn");
-      Console = TOwnConsole::Instance();
-    }
-    else
-    {
-      Configuration->Usage->Inc(L"ConsoleNull");
-      Console = new TNullConsole();
-    }
+    Configuration->Usage->Inc(L"ConsoleExternal");
+    TStdInOutMode StdOut = ParseStdInOutMode(Params, STDOUT_SWITCH, true);
+    TStdInOutMode StdIn = ParseStdInOutMode(Params, STDIN_SWITCH, false);
+    bool NoInteractiveInput = Params->FindSwitch(NOINTERACTIVEINPUT_SWITCH) || (StdIn != TConsoleCommStruct::TInitEvent::OFF);
+    Console.reset(new TExternalConsole(ConsoleInstance, NoInteractiveInput, StdOut, StdIn));
+  }
+  else if (Params->FindSwitch(L"Console") || (Mode != cmScripting))
+  {
+    Configuration->Usage->Inc(L"ConsoleOwn");
+    Console.reset(TOwnConsole::Instance());
+  }
+  else
+  {
+    Configuration->Usage->Inc(L"ConsoleNull");
+    Console.reset(new TNullConsole());
+  }
 
-    SetNoGUI();
+  SetNoGUI();
 
-    if (Mode == cmHelp)
+  if (Mode == cmHelp)
+  {
+    Configuration->Usage->Inc(L"UsageShown");
+    Usage(Console.get());
+  }
+  else if (Mode == cmBatchSettings)
+  {
+    if (CheckSafe(Params))
     {
-      Configuration->Usage->Inc(L"UsageShown");
-      Usage(Console);
-    }
-    else if (Mode == cmBatchSettings)
-    {
-      if (CheckSafe(Params))
-      {
-        Configuration->Usage->Inc(L"BatchSettings");
-        Result = BatchSettings(Console, Params);
-      }
-    }
-    else if (Mode == cmKeyGen)
-    {
-      if (CheckSafe(Params))
-      {
-        Configuration->Usage->Inc(L"KeyGen");
-        Result = KeyGen(Console, Params);
-      }
-    }
-    else if (Mode == cmFingerprintScan)
-    {
-      if (CheckSafe(Params))
-      {
-        Configuration->Usage->Inc(L"FingerprintScan");
-        Result = FingerprintScan(Console, Params);
-      }
-    }
-    else if (Mode == cmDumpCallstack)
-    {
-      Result = DumpCallstack(Console, Params);
-    }
-    else if (Mode == cmInfo)
-    {
-      Result = Info(Console);
-    }
-    else if (Mode == cmComRegistration)
-    {
-      if (CheckSafe(Params))
-      {
-        Result = ComRegistration(Console);
-      }
-    }
-    else
-    {
-      Runner = new TConsoleRunner(Console);
-
-      try
-      {
-        if (CheckSafe(Params))
-        {
-          UnicodeString Value;
-          if (Mode == cmCopyId)
-          {
-            Configuration->Usage->Inc(L"CopyId");
-            UnicodeString IdentityFileName;
-            bool ValueSet;
-            FindNixCompatibleSwitch(Params, IDENTITY_SWITCH, L"i", IdentityFileName, ValueSet);
-            if (IdentityFileName.IsEmpty())
-            {
-              throw Exception(LoadStr(COPYID_IDETITY_MISSING));
-            }
-            ScriptCommands->Add(FORMAT(L"%s \"%s\"", (COPYID_COMMAND, IdentityFileName)));
-            ScriptCommands->Add(EXIT_COMMAND);
-          }
-          else if (Params->FindSwitch(SCRIPT_SWITCH, Value) && !Value.IsEmpty())
-          {
-            Configuration->Usage->Inc(L"ScriptFile");
-            LoadScriptFromFile(Value, ScriptCommands);
-          }
-          Params->FindSwitch(COMMAND_SWITCH, ScriptCommands);
-          if (ScriptCommands->Count > 0)
-          {
-            Configuration->Usage->Inc(L"ScriptCommands");
-          }
-          Params->FindSwitch(L"parameter", ScriptParameters);
-          if (ScriptParameters->Count > 0)
-          {
-            Configuration->Usage->Inc(L"ScriptParameters");
-          }
-        }
-
-        UnicodeString Session;
-        if (Params->ParamCount >= 1)
-        {
-          Session = Params->Param[1];
-          if (Params->ParamCount > 1)
-          {
-            // Check if the pending parameters will be consumed by ParseUrl (/rawsettings) in TManagementScript::Connect.
-            // This way we parse the options twice, but we do not want to refactor the code just for nicer test for this minor warning.
-            TOptions OptionsCopy(*Params);
-            int ParsedInfo;
-            StoredSessions->ParseUrl(Session, &OptionsCopy, ParsedInfo);
-            if (OptionsCopy.ParamCount > 1)
-            {
-              Runner->PrintMessage(LoadStr(SCRIPT_CMDLINE_PARAMETERS));
-            }
-          }
-        }
-
-        CheckLogParam(Params);
-        CheckXmlLogParam(Params);
-
-        bool UsageWarnings = (Mode != cmCopyId) && ((ScriptCommands->Count > 0) || !Console->HasFlag(cfInteractive));
-        Result = Runner->Run(Session, Params, ScriptCommands, ScriptParameters, UsageWarnings);
-      }
-      catch(Exception & E)
-      {
-        Runner->ShowException(&E);
-        Result = RESULT_ANY_ERROR;
-      }
-
-      if (Mode == cmCopyId)
-      {
-        Console->WaitBeforeExit();
-      }
+      Configuration->Usage->Inc(L"BatchSettings");
+      Result = BatchSettings(Console.get(), Params);
     }
   }
-  __finally
+  else if (Mode == cmKeyGen)
   {
-    delete Runner;
-    delete Console;
-    delete ScriptCommands;
-    delete ScriptParameters;
+    if (CheckSafe(Params))
+    {
+      Configuration->Usage->Inc(L"KeyGen");
+      Result = KeyGen(Console.get(), Params);
+    }
   }
+  else if (Mode == cmFingerprintScan)
+  {
+    if (CheckSafe(Params))
+    {
+      Configuration->Usage->Inc(L"FingerprintScan");
+      Result = FingerprintScan(Console.get(), Params);
+    }
+  }
+  else if (Mode == cmDumpCallstack)
+  {
+    Result = DumpCallstack(Console.get(), Params);
+  }
+  else if (Mode == cmInfo)
+  {
+    Result = Info(Console.get());
+  }
+  else if (Mode == cmComRegistration)
+  {
+    if (CheckSafe(Params))
+    {
+      Result = ComRegistration(Console.get());
+    }
+  }
+  else
+  {
+    Runner.reset(new TConsoleRunner(Console.get()));
+
+    try
+    {
+      if (CheckSafe(Params))
+      {
+        UnicodeString Value;
+        if (Mode == cmCopyId)
+        {
+          Configuration->Usage->Inc(L"CopyId");
+          UnicodeString IdentityFileName;
+          bool ValueSet;
+          FindNixCompatibleSwitch(Params, IDENTITY_SWITCH, L"i", IdentityFileName, ValueSet);
+          if (IdentityFileName.IsEmpty())
+          {
+            throw Exception(LoadStr(COPYID_IDETITY_MISSING));
+          }
+          ScriptCommands->Add(FORMAT(L"%s \"%s\"", (COPYID_COMMAND, IdentityFileName)));
+          ScriptCommands->Add(EXIT_COMMAND);
+        }
+        else if (Params->FindSwitch(SCRIPT_SWITCH, Value) && !Value.IsEmpty())
+        {
+          Configuration->Usage->Inc(L"ScriptFile");
+          LoadScriptFromFile(Value, ScriptCommands.get());
+        }
+        Params->FindSwitch(COMMAND_SWITCH, ScriptCommands.get());
+        if (ScriptCommands->Count > 0)
+        {
+          Configuration->Usage->Inc(L"ScriptCommands");
+        }
+        Params->FindSwitch(L"parameter", ScriptParameters.get());
+        if (ScriptParameters->Count > 0)
+        {
+          Configuration->Usage->Inc(L"ScriptParameters");
+        }
+      }
+
+      UnicodeString Session;
+      if (Params->ParamCount >= 1)
+      {
+        Session = Params->Param[1];
+        if (Params->ParamCount > 1)
+        {
+          // Check if the pending parameters will be consumed by ParseUrl (/rawsettings) in TManagementScript::Connect.
+          // This way we parse the options twice, but we do not want to refactor the code just for nicer test for this minor warning.
+          TOptions OptionsCopy(*Params);
+          int ParsedInfo;
+          StoredSessions->ParseUrl(Session, &OptionsCopy, ParsedInfo);
+          if (OptionsCopy.ParamCount > 1)
+          {
+            Runner->PrintMessage(LoadStr(SCRIPT_CMDLINE_PARAMETERS));
+          }
+        }
+      }
+
+      CheckLogParam(Params);
+      CheckXmlLogParam(Params);
+
+      bool UsageWarnings = (Mode != cmCopyId) && ((ScriptCommands->Count > 0) || !Console->HasFlag(cfInteractive));
+      Result = Runner->Run(Session, Params, ScriptCommands.get(), ScriptParameters.get(), UsageWarnings);
+    }
+    catch(Exception & E)
+    {
+      Runner->ShowException(&E);
+      Result = RESULT_ANY_ERROR;
+    }
+
+    if (Mode == cmCopyId)
+    {
+      Console->WaitBeforeExit();
+    }
+  }
+
 
   return Result;
 }

@@ -2085,48 +2085,39 @@ void __fastcall TPreferencesDialog::AddEditEditorButtonClick(TObject * Sender)
 {
   TEditorPreferencesMode Mode = (Sender == EditEditorButton ? epmEdit : epmAdd);
   int Index = EditorListView3->ItemIndex;
-  TEditorPreferences * Editor;
+  std::unique_ptr<TEditorPreferences> Editor;
   if (Mode == epmEdit)
   {
-    Editor = new TEditorPreferences(*FEditorList->Editors[Index]);
+    Editor.reset(new TEditorPreferences(*FEditorList->Editors[Index]));
   }
   else
   {
-    Editor = new TEditorPreferences();
+    Editor.reset(new TEditorPreferences());
   }
 
-  try
+  bool DummyRemember = false;
+  if (DoEditorPreferencesDialog(Editor->GetData(), DummyRemember, Mode, true))
   {
-    bool DummyRemember = false;
-    if (DoEditorPreferencesDialog(Editor->GetData(), DummyRemember, Mode, true))
+    if (Mode == epmEdit)
     {
-      if (Mode == epmEdit)
+      FEditorList->Change(Index, Editor.release());
+    }
+    else
+    {
+      if (Index < 0)
       {
-        FEditorList->Change(Index, Editor);
+        Index = FEditorList->Count;
+        FEditorList->Add(Editor.release());
       }
       else
       {
-        if (Index < 0)
-        {
-          Index = FEditorList->Count;
-          FEditorList->Add(Editor);
-        }
-        else
-        {
-          FEditorList->Insert(Index, Editor);
-        }
+        FEditorList->Insert(Index, Editor.release());
       }
-      // ownership of the object lost
-      Editor = NULL;
-
-      UpdateEditorListView();
-      EditorListView3->ItemIndex = Index;
-      UpdateControls();
     }
-  }
-  __finally
-  {
-    delete Editor;
+
+    UpdateEditorListView();
+    EditorListView3->ItemIndex = Index;
+    UpdateControls();
   }
 }
 //---------------------------------------------------------------------------

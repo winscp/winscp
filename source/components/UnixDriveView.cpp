@@ -181,83 +181,75 @@ void __fastcall TCustomUnixDriveView::UpdatePath(TTreeNode * Node, bool Force,
   if ((FileList != NULL) ||
       ((Data->FileList != NULL) && Force))
   {
-    TStringList * ChildrenDirs = new TStringList();
-    TRemoteFileList * OldFileList = NULL;
-    try
+    // Release old files only at the end of the block, once they are no longer referenced in the tree
+    std::unique_ptr<TRemoteFileList> OldFileList;
+    std::unique_ptr<TStringList> ChildrenDirs(new TStringList());
+    if (FileList != NULL)
     {
-      if (FileList != NULL)
-      {
-        OldFileList = Data->FileList;
-        Data->FileList = FileList;
-      }
-      ChildrenDirs->Duplicates = Types::dupAccept;
-      ChildrenDirs->CaseSensitive = true;
+      OldFileList.reset(Data->FileList);
+      Data->FileList = FileList;
+    }
+    ChildrenDirs->Duplicates = Types::dupAccept;
+    ChildrenDirs->CaseSensitive = true;
 
-      bool FirstChild = true;
-      TTreeNode * ChildNode = Node->getFirstChild();
-      while (ChildNode != NULL)
-      {
-        TNodeData * ChildData = NodeData(ChildNode);
-        ChildData->File = NULL;
-        ChildrenDirs->AddObject(UnixExtractFileName(ChildData->Directory),
-          ChildNode);
-        ChildNode = Node->GetNextChild(ChildNode);
-        FirstChild = false;
-      }
+    bool FirstChild = true;
+    TTreeNode * ChildNode = Node->getFirstChild();
+    while (ChildNode != NULL)
+    {
+      TNodeData * ChildData = NodeData(ChildNode);
+      ChildData->File = NULL;
+      ChildrenDirs->AddObject(UnixExtractFileName(ChildData->Directory),
+        ChildNode);
+      ChildNode = Node->GetNextChild(ChildNode);
+      FirstChild = false;
+    }
 
-      // sort only after adding all items.
-      // should be faster than keeping the list sorted since beginning
-      ChildrenDirs->Sorted = true;
+    // sort only after adding all items.
+    // should be faster than keeping the list sorted since beginning
+    ChildrenDirs->Sorted = true;
 
-      for (int i = 0; i < Data->FileList->Count; i++)
+    for (int i = 0; i < Data->FileList->Count; i++)
+    {
+      TRemoteFile * File = Data->FileList->Files[i];
+      if (File->IsDirectory && IsRealFile(File->FileName) &&
+          (ShowHiddenDirs || !File->IsHidden) &&
+          (ShowInaccesibleDirectories || !File->IsInaccesibleDirectory))
       {
-        TRemoteFile * File = Data->FileList->Files[i];
-        if (File->IsDirectory && IsRealFile(File->FileName) &&
-            (ShowHiddenDirs || !File->IsHidden) &&
-            (ShowInaccesibleDirectories || !File->IsInaccesibleDirectory))
+        int ChildIndex = ChildrenDirs->IndexOf(File->FileName);
+        if (ChildIndex >= 0)
         {
-          int ChildIndex = ChildrenDirs->IndexOf(File->FileName);
-          if (ChildIndex >= 0)
-          {
-            TTreeNode * ChildNode2 =
-              dynamic_cast<TTreeNode *>(ChildrenDirs->Objects[ChildIndex]);
-            TNodeData * ChildData = NodeData(ChildNode2);
-            ChildData->File = File;
-            UpdatePath(ChildNode2, Force);
-          }
-          else
-          {
-            UnicodeString ChildPath = UnixIncludeTrailingBackslash(Path) + File->FileName;
-            DebugAssert(!IsUnixRootPath(ChildPath));
+          TTreeNode * ChildNode2 =
+            dynamic_cast<TTreeNode *>(ChildrenDirs->Objects[ChildIndex]);
+          TNodeData * ChildData = NodeData(ChildNode2);
+          ChildData->File = File;
+          UpdatePath(ChildNode2, Force);
+        }
+        else
+        {
+          UnicodeString ChildPath = UnixIncludeTrailingBackslash(Path) + File->FileName;
+          DebugAssert(!IsUnixRootPath(ChildPath));
 
-            LoadPathEasy(Node, ChildPath, File);
-            if (FirstChild)
-            {
-              LoadNodeState(Node, Path);
-              FirstChild = false;
-            }
+          LoadPathEasy(Node, ChildPath, File);
+          if (FirstChild)
+          {
+            LoadNodeState(Node, Path);
+            FirstChild = false;
           }
         }
       }
-
-      for (int i = 0; i < ChildrenDirs->Count; i++)
-      {
-        TTreeNode * ChildNode2 = dynamic_cast<TTreeNode *>(ChildrenDirs->Objects[i]);
-        TNodeData * ChildData = NodeData(ChildNode2);
-        if (ChildData->File == NULL)
-        {
-          NodeTryDelete(ChildNode2, true);
-        }
-      }
-
-      Node->AlphaSort(false);
     }
-    __finally
+
+    for (int i = 0; i < ChildrenDirs->Count; i++)
     {
-      delete ChildrenDirs;
-      // Release files only now, once they are no longer referenced in the tree
-      delete OldFileList; // if not NULL
+      TTreeNode * ChildNode2 = dynamic_cast<TTreeNode *>(ChildrenDirs->Objects[i]);
+      TNodeData * ChildData = NodeData(ChildNode2);
+      if (ChildData->File == NULL)
+      {
+        NodeTryDelete(ChildNode2, true);
+      }
     }
+
+    Node->AlphaSort(false);
   }
   else if (Force)
   {

@@ -914,74 +914,68 @@ static bool __fastcall DoQueryUpdates(TUpdatesConfiguration & Updates, bool Coll
 {
   bool Complete = false;
   UnicodeString Response;
-  THttp * CheckForUpdatesHTTP = CreateHttp(Updates);
+  std::unique_ptr<THttp> CheckForUpdatesHTTP(CreateHttp(Updates));
+  UnicodeString URL = LoadStr(UPDATES_URL);
+  URL = ProgramUrl(URL);
+  URL = WantBetaUrl(URL, false);
+  URL += L"&dotnet=" + Updates.DotNetVersion;
+  URL += L"&console=" + Updates.ConsoleVersion;
+  UnicodeString LocaleVersion = WinConfiguration->AppliedLocaleVersion();
+  if (!LocaleVersion.IsEmpty())
+  {
+    URL += L"&localever=" + LocaleVersion;
+    URL += L"&localecompl=" + LoadStr(TRANSLATION_COMPLETENESS);
+  }
+  URL += L"&firstrun=" + EncodeUrlString(WinConfiguration->FirstRun);
+  if (!IsUWP())
+  {
+    // Even if donor email is inherited from normal installation,
+    // do not use it as this all is merely to report usage statistics, not to check for updates, in UWP.
+    if (!Updates.AuthenticationEmail.IsEmpty())
+    {
+      RawByteString AuthenticationEmailBuf = RawByteString(UTF8String(Updates.AuthenticationEmail.LowerCase()));
+      URL += L"&authentication=" + Sha256(AuthenticationEmailBuf.c_str(), AuthenticationEmailBuf.Length()).LowerCase();
+    }
+  }
+  else
+  {
+    URL += L"&package=" + EncodeUrlString(GetPackageName());
+  }
+  if (!Updates.Mode.IsEmpty())
+  {
+    URL += L"&mode=" + EncodeUrlString(Updates.Mode);
+  }
+
+  AppLogFmt(L"Updates check URL: %s", (URL));
+  CheckForUpdatesHTTP->URL = URL;
+  // sanity check
+  CheckForUpdatesHTTP->ResponseLimit = BasicHttpResponseLimit;
+  CheckForUpdatesHTTP->Certificate = GetUpdatesCertificate();
   try
   {
-    UnicodeString URL = LoadStr(UPDATES_URL);
-    URL = ProgramUrl(URL);
-    URL = WantBetaUrl(URL, false);
-    URL += L"&dotnet=" + Updates.DotNetVersion;
-    URL += L"&console=" + Updates.ConsoleVersion;
-    UnicodeString LocaleVersion = WinConfiguration->AppliedLocaleVersion();
-    if (!LocaleVersion.IsEmpty())
+    if (CollectUsage)
     {
-      URL += L"&localever=" + LocaleVersion;
-      URL += L"&localecompl=" + LoadStr(TRANSLATION_COMPLETENESS);
-    }
-    URL += L"&firstrun=" + EncodeUrlString(WinConfiguration->FirstRun);
-    if (!IsUWP())
-    {
-      // Even if donor email is inherited from normal installation,
-      // do not use it as this all is merely to report usage statistics, not to check for updates, in UWP.
-      if (!Updates.AuthenticationEmail.IsEmpty())
-      {
-        RawByteString AuthenticationEmailBuf = RawByteString(UTF8String(Updates.AuthenticationEmail.LowerCase()));
-        URL += L"&authentication=" + Sha256(AuthenticationEmailBuf.c_str(), AuthenticationEmailBuf.Length()).LowerCase();
-      }
+      UnicodeString Usage = Configuration->Usage->Serialize();
+
+      CheckForUpdatesHTTP->Post(Usage);
     }
     else
     {
-      URL += L"&package=" + EncodeUrlString(GetPackageName());
+      CheckForUpdatesHTTP->Get();
     }
-    if (!Updates.Mode.IsEmpty())
-    {
-      URL += L"&mode=" + EncodeUrlString(Updates.Mode);
-    }
-
-    AppLogFmt(L"Updates check URL: %s", (URL));
-    CheckForUpdatesHTTP->URL = URL;
-    // sanity check
-    CheckForUpdatesHTTP->ResponseLimit = BasicHttpResponseLimit;
-    CheckForUpdatesHTTP->Certificate = GetUpdatesCertificate();
-    try
-    {
-      if (CollectUsage)
-      {
-        UnicodeString Usage = Configuration->Usage->Serialize();
-
-        CheckForUpdatesHTTP->Post(Usage);
-      }
-      else
-      {
-        CheckForUpdatesHTTP->Get();
-      }
-    }
-    catch (...)
-    {
-      if (CheckForUpdatesHTTP->IsCertificateError())
-      {
-        AppLog(L"Certificate error detected.");
-        Configuration->Usage->Inc(L"UpdateCertificateErrors");
-      }
-      throw;
-    }
-    Response = CheckForUpdatesHTTP->Response;
-    AppLogFmt(L"Updates check response: %s", (Response));
   }
-  __finally
+  catch (...)
   {
-    delete CheckForUpdatesHTTP;
+    if (CheckForUpdatesHTTP->IsCertificateError())
+    {
+      AppLog(L"Certificate error detected.");
+      Configuration->Usage->Inc(L"UpdateCertificateErrors");
+    }
+    throw;
   }
+  Response = CheckForUpdatesHTTP->Response;
+  AppLogFmt(L"Updates check response: %s", (Response));
+  CheckForUpdatesHTTP.reset();
 
   int CurrentCompoundVer = Configuration->CompoundVersion;
 

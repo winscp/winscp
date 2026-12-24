@@ -572,20 +572,12 @@ unsigned int __fastcall MessageDialog(const UnicodeString Msg, TQueryType Type,
 //---------------------------------------------------------------------------
 unsigned int __fastcall SimpleErrorDialog(const UnicodeString Msg, const UnicodeString MoreMessages)
 {
-  unsigned int Result;
-  TStrings * More = NULL;
-  try
+  std::unique_ptr<TStrings> More;
+  if (!MoreMessages.IsEmpty())
   {
-    if (!MoreMessages.IsEmpty())
-    {
-      More = TextToStringList(MoreMessages);
-    }
-    Result = MoreMessageDialog(Msg, More, qtError, qaOK, HELP_NONE);
+    More.reset(TextToStringList(MoreMessages));
   }
-  __finally
-  {
-    delete More;
-  }
+  unsigned int Result = MoreMessageDialog(Msg, More.get(), qtError, qaOK, HELP_NONE);
   return Result;
 }
 //---------------------------------------------------------------------------

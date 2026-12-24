@@ -688,32 +688,15 @@ void __fastcall TTerminalQueue::UpdateStatusForList(
 //---------------------------------------------------------------------------
 TTerminalQueueStatus * __fastcall TTerminalQueue::CreateStatus(TTerminalQueueStatus * Current)
 {
-  TTerminalQueueStatus * Status = new TTerminalQueueStatus();
-  try
-  {
-    try
-    {
-      TGuard Guard(FItemsSection);
+  std::unique_ptr<TTerminalQueueStatus> Status(new TTerminalQueueStatus());
+  std::unique_ptr<TTerminalQueueStatus> CurrentOwner(Current);
+  TGuard Guard(FItemsSection);
 
-      UpdateStatusForList(Status, FDoneItems, Current);
-      Status->SetDoneCount(Status->Count);
-      UpdateStatusForList(Status, FItems, Current);
-    }
-    __finally
-    {
-      if (Current != NULL)
-      {
-        delete Current;
-      }
-    }
-  }
-  catch(...)
-  {
-    delete Status;
-    throw;
-  }
+  UpdateStatusForList(Status.get(), FDoneItems, Current);
+  Status->SetDoneCount(Status->Count);
+  UpdateStatusForList(Status.get(), FItems, Current);
 
-  return Status;
+  return Status.release();
 }
 //---------------------------------------------------------------------------
 bool __fastcall TTerminalQueue::ItemGetData(TQueueItem * Item, TQueueItemProxy * Proxy, TQueueFileList * FileList)

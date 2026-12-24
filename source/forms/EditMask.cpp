@@ -59,29 +59,15 @@ void __fastcall TEditMaskDialog::LoadFileMasks(TMemo * Memo, TStrings * MasksStr
 //---------------------------------------------------------------------------
 void __fastcall TEditMaskDialog::SaveFileMasks(TFileMasks & Mask)
 {
-  TStrings * IncludeFileMasks = NULL;
-  TStrings * ExcludeFileMasks = NULL;
-  TStrings * IncludeDirectoryMasks = NULL;
-  TStrings * ExcludeDirectoryMasks = NULL;
-  try
-  {
-    IncludeFileMasks = GetUnwrappedMemoLines(IncludeFileMasksMemo);
-    ExcludeFileMasks = GetUnwrappedMemoLines(ExcludeFileMasksMemo);
-    IncludeDirectoryMasks = GetUnwrappedMemoLines(IncludeDirectoryMasksMemo);
-    ExcludeDirectoryMasks = GetUnwrappedMemoLines(ExcludeDirectoryMasksMemo);
+  std::unique_ptr<TStrings> IncludeFileMasks(GetUnwrappedMemoLines(IncludeFileMasksMemo));
+  std::unique_ptr<TStrings> ExcludeFileMasks(GetUnwrappedMemoLines(ExcludeFileMasksMemo));
+  std::unique_ptr<TStrings> IncludeDirectoryMasks(GetUnwrappedMemoLines(IncludeDirectoryMasksMemo));
+  std::unique_ptr<TStrings> ExcludeDirectoryMasks(GetUnwrappedMemoLines(ExcludeDirectoryMasksMemo));
 
-    Mask =
-      TFileMasks::ComposeMaskStr(
-        IncludeFileMasks, ExcludeFileMasks,
-        IncludeDirectoryMasks, ExcludeDirectoryMasks);
-  }
-  __finally
-  {
-    delete IncludeFileMasks;
-    delete ExcludeFileMasks;
-    delete IncludeDirectoryMasks;
-    delete ExcludeDirectoryMasks;
-  }
+  Mask =
+    TFileMasks::ComposeMaskStr(
+      IncludeFileMasks.get(), ExcludeFileMasks.get(),
+      IncludeDirectoryMasks.get(), ExcludeDirectoryMasks.get());
 }
 //---------------------------------------------------------------------------
 void __fastcall TEditMaskDialog::HelpButtonClick(TObject * /*Sender*/)

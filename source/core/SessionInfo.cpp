@@ -1120,15 +1120,8 @@ UnicodeString __fastcall EnumName(T Value, UnicodeString Names)
 void __fastcall TSessionLog::DoAddStartupInfo(TAddLogEntryEvent AddLogEntry, TConfiguration * AConfiguration, bool DoNotMaskPaswords)
 {
   ADSTR(GetEnvironmentInfo());
-  THierarchicalStorage * Storage = AConfiguration->CreateConfigStorage();
-  try
-  {
-    ADF(L"Configuration: %s", (Storage->Source));
-  }
-  __finally
-  {
-    delete Storage;
-  }
+  std::unique_ptr<THierarchicalStorage> Storage(AConfiguration->CreateConfigStorage());
+  ADF(L"Configuration: %s", (Storage->Source));
 
   wchar_t UserName[UNLEN + 1];
   unsigned long UserNameSize = std::size(UserName);
@@ -1624,17 +1617,10 @@ void __fastcall TActionLog::AddFailure(TStrings * Messages)
 //---------------------------------------------------------------------------
 void __fastcall TActionLog::AddFailure(Exception * E)
 {
-  TStrings * Messages = ExceptionToMoreMessages(E);
-  if (Messages != NULL)
+  std::unique_ptr<TStrings> Messages(ExceptionToMoreMessages(E));
+  if (Messages.get() != NULL)
   {
-    try
-    {
-      AddFailure(Messages);
-    }
-    __finally
-    {
-      delete Messages;
-    }
+    AddFailure(Messages.get());
   }
 }
 //---------------------------------------------------------------------------

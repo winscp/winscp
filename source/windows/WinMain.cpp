@@ -129,85 +129,78 @@ static void __fastcall Upload(TTerminal * Terminal, TStrings * FileList, int Use
 //---------------------------------------------------------------------------
 static void __fastcall Download(TTerminal * Terminal, const UnicodeString FileName, int UseDefaults, bool & Explore, UnicodeString & ExploreFile)
 {
-  TRemoteFile * File = NULL;
+  std::unique_ptr<TRemoteFile> File;
 
+  Terminal->ExceptionOnFail = true;
   try
   {
-    Terminal->ExceptionOnFail = true;
-    try
-    {
-      File = Terminal->ReadFile(FileName);
-    }
-    __finally
-    {
-      Terminal->ExceptionOnFail = false;
-    }
-    File->FullFileName = FileName;
-    UnicodeString LocalDirectory = Terminal->SessionData->LocalDirectoryExpanded;
-    if (LocalDirectory.IsEmpty())
-    {
-      LocalDirectory = GetPersonalFolder();
-    }
-    UnicodeString TargetDirectory = IncludeTrailingBackslash(LocalDirectory);
-
-    TGUICopyParamType CopyParam = GUIConfiguration->DefaultCopyParam;
-    UnicodeString DisplayName = File->FileName;
-
-    bool CustomDisplayName =
-      !File->DisplayName.IsEmpty() &&
-      (File->DisplayName != DisplayName);
-    if (CustomDisplayName)
-    {
-      DisplayName = File->DisplayName;
-    }
-
-    UnicodeString FriendyFileName = UnixIncludeTrailingBackslash(UnixExtractFilePath(FileName)) + DisplayName;
-    std::unique_ptr<TStrings> FileListFriendly(new TStringList());
-    FileListFriendly->AddObject(FriendyFileName, File);
-
-    int Options = coDisableQueue | coExplore;
-    int CopyParamAttrs = Terminal->UsableCopyParamAttrs(0).Download;
-    int OutputOptions = 0;
-    if ((UseDefaults == 0) ||
-        DoCopyDialog(false, false, FileListFriendly.get(), TargetDirectory, &CopyParam,
-          Options, CopyParamAttrs, NULL, &OutputOptions, UseDefaults))
-    {
-      if (FLAGCLEAR(OutputOptions, cooExplore))
-      {
-        // Setting parameter overrides only now, otherwise the dialog would present the parametes as non-default
-
-        if (CustomDisplayName)
-        {
-          // Set only now, so that it is not redundantly displayed on the copy dialog.
-          // We should escape the * and ?'s.
-          CopyParam.FileMask = DisplayName;
-        }
-
-        CopyParam.OnceDoneOperation = odoDisconnect;
-
-        std::unique_ptr<TStrings> FileList(new TStringList());
-        FileList->AddObject(FileName, File);
-        CopyParam.IncludeFileMask.SetRoots(TargetDirectory, FileList.get());
-
-        Terminal->CopyToLocal(FileList.get(), TargetDirectory, &CopyParam, 0, NULL);
-      }
-      else
-      {
-        UnicodeString Directory = UnixExtractFilePath(FileName);
-        ExploreFile = UnixExtractFileName(FileName);
-        Explore = true;
-        Terminal->AutoReadDirectory = true;
-        Terminal->ChangeDirectory(Directory);
-      }
-    }
-    else
-    {
-      Abort();
-    }
+    File.reset(Terminal->ReadFile(FileName));
   }
   __finally
   {
-    delete File;
+    Terminal->ExceptionOnFail = false;
+  }
+  File->FullFileName = FileName;
+  UnicodeString LocalDirectory = Terminal->SessionData->LocalDirectoryExpanded;
+  if (LocalDirectory.IsEmpty())
+  {
+    LocalDirectory = GetPersonalFolder();
+  }
+  UnicodeString TargetDirectory = IncludeTrailingBackslash(LocalDirectory);
+
+  TGUICopyParamType CopyParam = GUIConfiguration->DefaultCopyParam;
+  UnicodeString DisplayName = File->FileName;
+
+  bool CustomDisplayName =
+    !File->DisplayName.IsEmpty() &&
+    (File->DisplayName != DisplayName);
+  if (CustomDisplayName)
+  {
+    DisplayName = File->DisplayName;
+  }
+
+  UnicodeString FriendyFileName = UnixIncludeTrailingBackslash(UnixExtractFilePath(FileName)) + DisplayName;
+  std::unique_ptr<TStrings> FileListFriendly(new TStringList());
+  FileListFriendly->AddObject(FriendyFileName, File.get());
+
+  int Options = coDisableQueue | coExplore;
+  int CopyParamAttrs = Terminal->UsableCopyParamAttrs(0).Download;
+  int OutputOptions = 0;
+  if ((UseDefaults == 0) ||
+      DoCopyDialog(false, false, FileListFriendly.get(), TargetDirectory, &CopyParam,
+        Options, CopyParamAttrs, NULL, &OutputOptions, UseDefaults))
+  {
+    if (FLAGCLEAR(OutputOptions, cooExplore))
+    {
+      // Setting parameter overrides only now, otherwise the dialog would present the parametes as non-default
+
+      if (CustomDisplayName)
+      {
+        // Set only now, so that it is not redundantly displayed on the copy dialog.
+        // We should escape the * and ?'s.
+        CopyParam.FileMask = DisplayName;
+      }
+
+      CopyParam.OnceDoneOperation = odoDisconnect;
+
+      std::unique_ptr<TStrings> FileList(new TStringList());
+      FileList->AddObject(FileName, File.get());
+      CopyParam.IncludeFileMask.SetRoots(TargetDirectory, FileList.get());
+
+      Terminal->CopyToLocal(FileList.get(), TargetDirectory, &CopyParam, 0, NULL);
+    }
+    else
+    {
+      UnicodeString Directory = UnixExtractFilePath(FileName);
+      ExploreFile = UnixExtractFileName(FileName);
+      Explore = true;
+      Terminal->AutoReadDirectory = true;
+      Terminal->ChangeDirectory(Directory);
+    }
+  }
+  else
+  {
+    Abort();
   }
 }
 //---------------------------------------------------------------------------
@@ -391,28 +384,21 @@ static void __fastcall RecordWrapperVersions(UnicodeString ConsoleVersion, Unico
   {
     try
     {
-      THierarchicalStorage * Storage = WinConfiguration->CreateConfigStorage();
-      try
+      std::unique_ptr<THierarchicalStorage> Storage(WinConfiguration->CreateConfigStorage());
+      Storage->AccessMode = smReadWrite;
+      if (Storage->OpenSubKey(Configuration->ConfigurationSubKey, true) &&
+          Storage->OpenSubKeyPath(L"Interface\\Updates", true))
       {
-        Storage->AccessMode = smReadWrite;
-        if (Storage->OpenSubKey(Configuration->ConfigurationSubKey, true) &&
-            Storage->OpenSubKeyPath(L"Interface\\Updates", true))
+        if (!DotNetVersion.IsEmpty())
         {
-          if (!DotNetVersion.IsEmpty())
-          {
-            Storage->WriteString(L"DotNetVersion", DotNetVersion);
-          }
-          if (!ConsoleVersion.IsEmpty())
-          {
-            Storage->WriteString(L"ConsoleVersion", ConsoleVersion);
-          }
+          Storage->WriteString(L"DotNetVersion", DotNetVersion);
         }
-        Storage->Flush();
+        if (!ConsoleVersion.IsEmpty())
+        {
+          Storage->WriteString(L"ConsoleVersion", ConsoleVersion);
+        }
       }
-      __finally
-      {
-        delete Storage;
-      }
+      Storage->Flush();
     }
     __finally
     {
@@ -964,7 +950,7 @@ int __fastcall Execute()
   TTerminalManager * TerminalManager = NULL;
   GlyphsModule = NULL;
   NonVisualDataModule = NULL;
-  TStrings * CommandParams = new TStringList;
+  std::unique_ptr<TStrings> CommandParams(new TStringList());
   AddStartupSequence(L"C");
   try
   {
@@ -1121,7 +1107,7 @@ int __fastcall Execute()
           UseDefaults = StrToIntDef(Value, 0);
         }
 
-        if (Params->FindSwitch(UPLOAD_SWITCH, CommandParams))
+        if (Params->FindSwitch(UPLOAD_SWITCH, CommandParams.get()))
         {
           ParamCommand = pcUpload;
           if (CommandParams->Count == 0)
@@ -1129,27 +1115,27 @@ int __fastcall Execute()
             throw Exception(NO_UPLOAD_LIST_ERROR);
           }
         }
-        if (Params->FindSwitch(UPLOAD_IF_ANY_SWITCH, CommandParams))
+        if (Params->FindSwitch(UPLOAD_IF_ANY_SWITCH, CommandParams.get()))
         {
           if (CommandParams->Count > 0)
           {
             ParamCommand = pcUpload;
           }
         }
-        else if (Params->FindSwitch(SYNCHRONIZE_SWITCH, CommandParams, 4))
+        else if (Params->FindSwitch(SYNCHRONIZE_SWITCH, CommandParams.get(), 4))
         {
           ParamCommand = pcFullSynchronize;
         }
-        else if (Params->FindSwitch(KEEP_UP_TO_DATE_SWITCH, CommandParams, 4))
+        else if (Params->FindSwitch(KEEP_UP_TO_DATE_SWITCH, CommandParams.get(), 4))
         {
           ParamCommand = pcSynchronize;
         }
-        else if (Params->FindSwitch(L"Edit", CommandParams, 1) &&
+        else if (Params->FindSwitch(L"Edit", CommandParams.get(), 1) &&
                  (CommandParams->Count == 1))
         {
           ParamCommand = pcEdit;
         }
-        else if (Params->FindSwitch(REFRESH_SWITCH, CommandParams, 1))
+        else if (Params->FindSwitch(REFRESH_SWITCH, CommandParams.get(), 1))
         {
           ParamCommand = pcRefresh;
         }
@@ -1349,21 +1335,21 @@ int __fastcall Execute()
 
                   if (ParamCommand == pcUpload)
                   {
-                    Upload(TerminalManager->ActiveSession, CommandParams, UseDefaults);
+                    Upload(TerminalManager->ActiveSession, CommandParams.get(), UseDefaults);
                   }
                   else if (ParamCommand == pcFullSynchronize)
                   {
                     FullSynchronize(
-                      TerminalManager->ActiveSession, ScpExplorer.get(), CommandParams, UseDefaults);
+                      TerminalManager->ActiveSession, ScpExplorer.get(), CommandParams.get(), UseDefaults);
                   }
                   else if (ParamCommand == pcSynchronize)
                   {
                     Synchronize(
-                      TerminalManager->ActiveSession, ScpExplorer.get(), CommandParams, UseDefaults);
+                      TerminalManager->ActiveSession, ScpExplorer.get(), CommandParams.get(), UseDefaults);
                   }
                   else if (ParamCommand == pcEdit)
                   {
-                    Edit(ScpExplorer.get(), CommandParams);
+                    Edit(ScpExplorer.get(), CommandParams.get());
                   }
                   else if (!DownloadFile.IsEmpty())
                   {
@@ -1426,7 +1412,6 @@ int __fastcall Execute()
     delete GlyphsModule;
     GlyphsModule = NULL;
     TTerminalManager::DestroyInstance();
-    delete CommandParams;
   }
 
   return 0;

@@ -844,25 +844,19 @@ bool __fastcall TWinConfiguration::CanWriteToStorage()
   bool Result = false;
   try
   {
-    THierarchicalStorage * Storage = CreateConfigStorage();
-    try
+    std::unique_ptr<THierarchicalStorage> Storage(CreateConfigStorage());
+    Storage->AccessMode = smReadWrite;
+    // This is actually not very good test, as we end up potentially with
+    // the very same config, and TIniFileStorage file won't even try to
+    // write the file then. Luckily, we use this for empty config only,
+    // so we end up with at least an empty section.
+    if (Storage->OpenSubKey(ConfigurationSubKey, true))
     {
-      Storage->AccessMode = smReadWrite;
-      // This is actually not very good test, as we end up potentially with
-      // the very same config, and TIniFileStorage file won't even try to
-      // write the file then. Luckily, we use this for empty config only,
-      // so we end up with at least an empty section.
-      if (Storage->OpenSubKey(ConfigurationSubKey, true))
-      {
-        Storage->WriteBool(L"WriteTest", true);
-        Storage->DeleteValue(L"WriteTest");
-      }
-      Storage->Flush();
+      Storage->WriteBool(L"WriteTest", true);
+      Storage->DeleteValue(L"WriteTest");
     }
-    __finally
-    {
-      delete Storage;
-    }
+    Storage->Flush();
+    Storage.reset();
     Result = true;
   }
   catch(...)
@@ -1341,42 +1335,34 @@ void __fastcall TWinConfiguration::LoadFrom(THierarchicalStorage * Storage)
     int EditorCount = FEditorList->Count;
     if (EditorCount == 0)
     {
-      TEditorPreferences * AlternativeEditor = NULL;
-      try
+      std::unique_ptr<TEditorPreferences> AlternativeEditor;
+      if (FLegacyEditor->Data->Editor == edInternal)
       {
-        if (FLegacyEditor->Data->Editor == edInternal)
+        if (!FLegacyEditor->Data->ExternalEditor.IsEmpty())
         {
-          if (!FLegacyEditor->Data->ExternalEditor.IsEmpty())
-          {
-            AlternativeEditor = new TEditorPreferences(*FLegacyEditor);
-            AlternativeEditor->GetData()->Editor = edExternal;
-            FLegacyEditor->GetData()->ExternalEditor = L"";
-          }
+          AlternativeEditor.reset(new TEditorPreferences(*FLegacyEditor));
+          AlternativeEditor->GetData()->Editor = edExternal;
+          FLegacyEditor->GetData()->ExternalEditor = L"";
+        }
+      }
+      else
+      {
+        if (FLegacyEditor->Data->ExternalEditor.IsEmpty())
+        {
+          FLegacyEditor->GetData()->Editor = edInternal;
         }
         else
         {
-          if (FLegacyEditor->Data->ExternalEditor.IsEmpty())
-          {
-            FLegacyEditor->GetData()->Editor = edInternal;
-          }
-          else
-          {
-            AlternativeEditor = new TEditorPreferences(*FLegacyEditor);
-            AlternativeEditor->GetData()->Editor = edInternal;
-          }
+          AlternativeEditor.reset(new TEditorPreferences(*FLegacyEditor));
+          AlternativeEditor->GetData()->Editor = edInternal;
         }
-      }
-      catch(...)
-      {
-        delete AlternativeEditor;
-        throw;
       }
 
       FEditorList->Add(FLegacyEditor);
       FLegacyEditor = NULL;
-      if (AlternativeEditor != NULL)
+      if (AlternativeEditor.get() != NULL)
       {
-        FEditorList->Add(AlternativeEditor);
+        FEditorList->Add(AlternativeEditor.release());
       }
     }
 
@@ -3822,23 +3808,16 @@ void __fastcall TCustomCommandList::Load(THierarchicalStorage * Storage)
 
   if (Storage->OpenSubKey(L"CustomCommands", false))
   {
-    TStrings * Names = new TStringList();
-    try
+    std::unique_ptr<TStrings> Names(new TStringList());
+    Storage->ReadValues(Names.get(), true);
+    for (int Index = 0; Index < Names->Count; Index++)
     {
-      Storage->ReadValues(Names, true);
-      for (int Index = 0; Index < Names->Count; Index++)
-      {
-        TCustomCommandType * Command = new TCustomCommandType();
-        Command->Name = Names->Names[Index];
-        Command->Command = Names->Values[Names->Names[Index]];
-        FCommands->Add(Command);
-      }
-      Storage->CloseSubKey();
+      TCustomCommandType * Command = new TCustomCommandType();
+      Command->Name = Names->Names[Index];
+      Command->Command = Names->Values[Names->Names[Index]];
+      FCommands->Add(Command);
     }
-    __finally
-    {
-      delete Names;
-    }
+    Storage->CloseSubKey();
   }
 
   if (Storage->OpenSubKey(L"CustomCommandsParams", false))

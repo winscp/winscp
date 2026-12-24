@@ -183,20 +183,10 @@ void __fastcall TCopyParamPresetDialog::FormCloseQuery(TObject * /*Sender*/,
     UnicodeString Description = DescriptionEdit->Text;
     TCopyParamList::ValidateName(Description);
 
-    TCopyParamRule * Rule = GetRule();
-    if (Rule != NULL)
+    std::unique_ptr<TCopyParamRule> Rule(GetRule());
+    if ((Rule.get() != NULL) && Rule->IsEmpty)
     {
-      try
-      {
-        if (Rule->IsEmpty)
-        {
-          throw Exception(LoadStr(COPY_PARAM_NO_RULE));
-        }
-      }
-      __finally
-      {
-        delete Rule;
-      }
+      throw Exception(LoadStr(COPY_PARAM_NO_RULE));
     }
 
     int Index = FCopyParamList->IndexOfName(Description);

@@ -2125,303 +2125,292 @@ void __fastcall TCustomScpExplorerForm::LocalCustomCommandPure(
   const TCustomCommandData & Data, bool LocalFileCommand, bool FileListCommand, UnicodeString * POutput)
 {
   DebugAssert(!IsLocalBrowserMode());
+  std::unique_ptr<TStrings> RemoteFileListFullOwner;
+  std::unique_ptr<TStrings> LocalFileListOwner;
+  std::unique_ptr<TStrings> RemoteFileListOwner;
   TStrings * LocalFileList = NULL;
   TStrings * RemoteFileList = NULL;
   TStrings * RemoteFileListFull = NULL;
+
+  if (LocalFileCommand)
+  {
+    if (ALocalFileList == NULL)
+    {
+      DebugAssert(HasDirView[osLocal]);
+      // Cannot have focus on both panels, so we have to call AnyFileSelected
+      // directly (instead of EnableSelectedOperation) to pass
+      // false to FocusedFileOnlyWhenFocused
+      DebugAssert(DirView(osLocal)->AnyFileSelected(false, false, false));
+      LocalFileList = DirView(osLocal)->CreateFileList(false, true, NULL);
+      LocalFileListOwner.reset(LocalFileList);
+    }
+    else
+    {
+      LocalFileList = ALocalFileList;
+    }
+
+    if (FileListCommand)
+    {
+      if (LocalFileList->Count != 1)
+      {
+        throw Exception(LoadStr(CUSTOM_COMMAND_SELECTED_UNMATCH1));
+      }
+    }
+    else
+    {
+      if ((LocalFileList->Count != 1) &&
+          (FileList->Count != 1) &&
+          (LocalFileList->Count != FileList->Count))
+      {
+        throw Exception(LoadStr(CUSTOM_COMMAND_SELECTED_UNMATCH));
+      }
+    }
+  }
+
+  UnicodeString RootTempDir;
+  UnicodeString TempDir;
+
+  bool RemoteFiles = FLAGSET(ACommand.Params, ccRemoteFiles);
+  if (!RemoteFiles)
+  {
+    TemporarilyDownloadFiles(FileList, false, RootTempDir, TempDir, true, true);
+    DebugAssert(RootTempDir == TempDir);
+  }
+
   try
   {
-    if (LocalFileCommand)
-    {
-      if (ALocalFileList == NULL)
-      {
-        DebugAssert(HasDirView[osLocal]);
-        // Cannot have focus on both panels, so we have to call AnyFileSelected
-        // directly (instead of EnableSelectedOperation) to pass
-        // false to FocusedFileOnlyWhenFocused
-        DebugAssert(DirView(osLocal)->AnyFileSelected(false, false, false));
-        LocalFileList = DirView(osLocal)->CreateFileList(false, true, NULL);
-      }
-      else
-      {
-        LocalFileList = ALocalFileList;
-      }
+    TDateTimes RemoteFileTimes;
 
-      if (FileListCommand)
+    if (RemoteFiles)
+    {
+      RemoteFileList = FileList;
+    }
+    else
+    {
+      RemoteFileList = new TStringList();
+      RemoteFileListOwner.reset(RemoteFileList);
+
+      TMakeLocalFileListParams MakeFileListParam;
+      MakeFileListParam.FileList = RemoteFileList;
+      MakeFileListParam.FileTimes = &RemoteFileTimes;
+      MakeFileListParam.IncludeDirs = FLAGSET(ACommand.Params, ccApplyToDirectories);
+      MakeFileListParam.Recursive =
+        FLAGSET(ACommand.Params, ccRecursive) && !FileListCommand;
+
+      ProcessLocalDirectory(TempDir, Terminal->MakeLocalFileList, &MakeFileListParam);
+
+      if (!MakeFileListParam.Recursive)
       {
-        if (LocalFileList->Count != 1)
-        {
-          throw Exception(LoadStr(CUSTOM_COMMAND_SELECTED_UNMATCH1));
-        }
+        RemoteFileTimes.clear();
+
+        RemoteFileListFull = new TStringList();
+        RemoteFileListFullOwner.reset(RemoteFileListFull);
+
+        MakeFileListParam.FileList = RemoteFileListFull;
+        MakeFileListParam.Recursive = true;
+        MakeFileListParam.IncludeDirs = false;
+
+        ProcessLocalDirectory(TempDir, Terminal->MakeLocalFileList, &MakeFileListParam);
       }
       else
       {
-        if ((LocalFileList->Count != 1) &&
-            (FileList->Count != 1) &&
-            (LocalFileList->Count != FileList->Count))
-        {
-          throw Exception(LoadStr(CUSTOM_COMMAND_SELECTED_UNMATCH));
-        }
+        RemoteFileListFull = RemoteFileList;
       }
     }
 
-    UnicodeString RootTempDir;
-    UnicodeString TempDir;
+    bool NonBlocking = FileListCommand && RemoteFiles && !POutput;
 
-    bool RemoteFiles = FLAGSET(ACommand.Params, ccRemoteFiles);
-    if (!RemoteFiles)
+    TFileOperationProgressType Progress(&OperationProgress, &OperationFinished);
+
+    if (!NonBlocking)
     {
-      TemporarilyDownloadFiles(FileList, false, RootTempDir, TempDir, true, true);
-      DebugAssert(RootTempDir == TempDir);
+      int Count;
+      if (FileListCommand)
+      {
+        Count = 1;
+      }
+      else if (LocalFileCommand)
+      {
+        Count = std::max(LocalFileList->Count, RemoteFileList->Count);
+      }
+      else
+      {
+        Count = RemoteFileList->Count;
+      }
+      Progress.Start(foCustomCommand, osRemote, Count);
+      DebugAssert(FProgressForm != NULL);
+      FProgressForm->ReadOnly = true;
     }
 
     try
     {
-      TDateTimes RemoteFileTimes;
-
-      if (RemoteFiles)
+      if (FileListCommand)
       {
-        RemoteFileList = FileList;
-      }
-      else
-      {
-        RemoteFileList = new TStringList();
+        UnicodeString LocalFile;
+        // MakeFileList does not delimit filenames
+        UnicodeString FileListStr = MakeFileList(RemoteFileList);
 
-        TMakeLocalFileListParams MakeFileListParam;
-        MakeFileListParam.FileList = RemoteFileList;
-        MakeFileListParam.FileTimes = &RemoteFileTimes;
-        MakeFileListParam.IncludeDirs = FLAGSET(ACommand.Params, ccApplyToDirectories);
-        MakeFileListParam.Recursive =
-          FLAGSET(ACommand.Params, ccRecursive) && !FileListCommand;
-
-        ProcessLocalDirectory(TempDir, Terminal->MakeLocalFileList, &MakeFileListParam);
-
-        if (!MakeFileListParam.Recursive)
+        if (LocalFileCommand)
         {
-          RemoteFileTimes.clear();
+          DebugAssert(LocalFileList->Count == 1);
+          LocalFile = LocalFileList->Strings[0];
+        }
 
-          RemoteFileListFull = new TStringList();
+        TLocalCustomCommand CustomCommand(Data,
+          Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), L"", LocalFile, FileListStr);
+        UnicodeString ShellCommand = CustomCommand.Complete(Command, true);
 
-          MakeFileListParam.FileList = RemoteFileListFull;
-          MakeFileListParam.Recursive = true;
-          MakeFileListParam.IncludeDirs = false;
-
-          ProcessLocalDirectory(TempDir, Terminal->MakeLocalFileList, &MakeFileListParam);
+        if (NonBlocking)
+        {
+          DebugAssert(!POutput);
+          ExecuteShellChecked(ShellCommand);
         }
         else
         {
-          RemoteFileListFull = RemoteFileList;
+          ExecuteProcessCheckedAndWait(ShellCommand, HelpKeyword, POutput);
         }
       }
-
-      bool NonBlocking = FileListCommand && RemoteFiles && !POutput;
-
-      TFileOperationProgressType Progress(&OperationProgress, &OperationFinished);
-
-      if (!NonBlocking)
+      else if (LocalFileCommand)
       {
-        int Count;
-        if (FileListCommand)
+        if (LocalFileList->Count == 1)
         {
-          Count = 1;
-        }
-        else if (LocalFileCommand)
-        {
-          Count = std::max(LocalFileList->Count, RemoteFileList->Count);
-        }
-        else
-        {
-          Count = RemoteFileList->Count;
-        }
-        Progress.Start(foCustomCommand, osRemote, Count);
-        DebugAssert(FProgressForm != NULL);
-        FProgressForm->ReadOnly = true;
-      }
+          UnicodeString LocalFile = LocalFileList->Strings[0];
 
-      try
-      {
-        if (FileListCommand)
-        {
-          UnicodeString LocalFile;
-          // MakeFileList does not delimit filenames
-          UnicodeString FileListStr = MakeFileList(RemoteFileList);
-
-          if (LocalFileCommand)
-          {
-            DebugAssert(LocalFileList->Count == 1);
-            LocalFile = LocalFileList->Strings[0];
-          }
-
-          TLocalCustomCommand CustomCommand(Data,
-            Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), L"", LocalFile, FileListStr);
-          UnicodeString ShellCommand = CustomCommand.Complete(Command, true);
-
-          if (NonBlocking)
-          {
-            DebugAssert(!POutput);
-            ExecuteShellChecked(ShellCommand);
-          }
-          else
-          {
-            ExecuteProcessCheckedAndWait(ShellCommand, HelpKeyword, POutput);
-          }
-        }
-        else if (LocalFileCommand)
-        {
-          if (LocalFileList->Count == 1)
-          {
-            UnicodeString LocalFile = LocalFileList->Strings[0];
-
-            for (int Index = 0; Index < RemoteFileList->Count; Index++)
-            {
-              UnicodeString FileName = RemoteFileList->Strings[Index];
-              UnicodeString FileNameForProgress = RemoteFiles ? FileName : ExtractFileName(FileName);
-              Progress.SetFile(FileNameForProgress);
-              TLocalCustomCommand CustomCommand(Data,
-                Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), FileName, LocalFile, L"");
-              ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
-              TOnceDoneOperation OnceDoneOperation;
-              // Do not unselect anything, as it won't work with two panels anyway
-              Progress.Finish(UnicodeString(), true, OnceDoneOperation);
-            }
-          }
-          else if (RemoteFileList->Count == 1)
-          {
-            UnicodeString FileName = RemoteFileList->Strings[0];
-
-            for (int Index = 0; Index < LocalFileList->Count; Index++)
-            {
-              UnicodeString LocalFileName = LocalFileList->Strings[Index];
-              UnicodeString LocalFileNameOnly = ExtractFileName(LocalFileName);
-              Progress.SetFile(LocalFileNameOnly);
-              TLocalCustomCommand CustomCommand(
-                Data, Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
-                FileName, LocalFileName, L"");
-              ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
-              TOnceDoneOperation OnceDoneOperation;
-              // Do not unselect anything, as it won't work with two panels anyway
-              Progress.Finish(UnicodeString(), true, OnceDoneOperation);
-            }
-          }
-          else
-          {
-            if (LocalFileList->Count != RemoteFileList->Count)
-            {
-              throw Exception(LoadStr(CUSTOM_COMMAND_PAIRS_DOWNLOAD_FAILED));
-            }
-
-            for (int Index = 0; Index < LocalFileList->Count; Index++)
-            {
-              UnicodeString FileName = RemoteFileList->Strings[Index];
-              UnicodeString LocalFileName = LocalFileList->Strings[Index];
-              UnicodeString LocalFileNameOnly = ExtractFileName(LocalFileName);
-              Progress.SetFile(LocalFileNameOnly); // sic
-              TLocalCustomCommand CustomCommand(
-                Data, Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
-                FileName, LocalFileName, L"");
-              ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
-              TOnceDoneOperation OnceDoneOperation;
-              // Do not unselect anything, as it won't work with two panels anyway
-              Progress.Finish(UnicodeString(), true, OnceDoneOperation);
-            }
-          }
-        }
-        else
-        {
           for (int Index = 0; Index < RemoteFileList->Count; Index++)
           {
             UnicodeString FileName = RemoteFileList->Strings[Index];
             UnicodeString FileNameForProgress = RemoteFiles ? FileName : ExtractFileName(FileName);
             Progress.SetFile(FileNameForProgress);
             TLocalCustomCommand CustomCommand(Data,
-              Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
-              FileName, L"", L"");
+              Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(), FileName, LocalFile, L"");
             ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
             TOnceDoneOperation OnceDoneOperation;
-            Progress.Finish(FileNameForProgress, true, OnceDoneOperation);
+            // Do not unselect anything, as it won't work with two panels anyway
+            Progress.Finish(UnicodeString(), true, OnceDoneOperation);
           }
         }
-      }
-      __finally
-      {
-        if (!NonBlocking)
+        else if (RemoteFileList->Count == 1)
         {
-          Progress.Stop();
-        }
-      }
+          UnicodeString FileName = RemoteFileList->Strings[0];
 
-      DebugAssert(!FAutoOperation);
-
-      if (!RemoteFiles)
-      {
-        TempDir = IncludeTrailingBackslash(TempDir);
-        typedef std::map<UnicodeString, UnicodeString> TTempNameMap;
-        TTempNameMap TempNameMap;
-        for (int Index = 0; Index < RemoteFileListFull->Count; Index++)
-        {
-          UnicodeString FileName = RemoteFileListFull->Strings[Index];
-          TSearchRecSmart SearchRec;
-          if (DebugAlwaysTrue(SameText(TempDir, FileName.SubString(1, TempDir.Length()))) &&
-              FileSearchRec(FileName, SearchRec) &&
-              // Skip directories, process only nested files.
-              !SearchRec.IsDirectory() &&
-              (SearchRec.GetLastWriteTime() != RemoteFileTimes[Index]))
+          for (int Index = 0; Index < LocalFileList->Count; Index++)
           {
-            if (TempNameMap.empty()) // optimization (create map only once it is really needed)
-            {
-              TCopyParamType CopyParam = TemporaryFileCopyParam();
-              for (int Index2 = 0; Index2 < FileList->Count; Index2++)
-              {
-                // Particularly with SCP the FileList contains relative paths,
-                // and we may end up with empty RemoteDir below.
-                UnicodeString RemotePath = Terminal->AbsolutePath(FileList->Strings[Index2], true);
-                UnicodeString TempName = GetTempLocalName(RemotePath, CopyParam);
-                TempNameMap.insert(std::make_pair(TempName.UpperCase(), RemotePath));
-              }
-            }
-
-            UnicodeString RelPath = MidStr(FileName, TempDir.Length() + 1);
-            UnicodeString TempName = CutToChar(RelPath, L'\\', false).UpperCase();
-            TTempNameMap::const_iterator TempNameI = TempNameMap.find(TempName);
-            if (DebugAlwaysTrue(TempNameI != TempNameMap.end()))
-            {
-              TCopyParamType CopyParam = TemporaryFileCopyParam();
-              CopyParam.FileMask = L"";
-
-              FAutoOperation = true;
-              FMoveToQueue = false;
-              std::unique_ptr<TStrings> TemporaryFilesList(new TStringList());
-              TemporaryFilesList->Add(FileName);
-
-              UnicodeString RemoteDir = UnixExtractFileDir(UnixCombinePathsSmart(TempNameI->second, ToUnixPath(RelPath)));
-
-              Terminal->CopyToRemote(TemporaryFilesList.get(), RemoteDir, &CopyParam, cpTemporary, NULL);
-            }
+            UnicodeString LocalFileName = LocalFileList->Strings[Index];
+            UnicodeString LocalFileNameOnly = ExtractFileName(LocalFileName);
+            Progress.SetFile(LocalFileNameOnly);
+            TLocalCustomCommand CustomCommand(
+              Data, Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
+              FileName, LocalFileName, L"");
+            ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
+            TOnceDoneOperation OnceDoneOperation;
+            // Do not unselect anything, as it won't work with two panels anyway
+            Progress.Finish(UnicodeString(), true, OnceDoneOperation);
           }
+        }
+        else
+        {
+          if (LocalFileList->Count != RemoteFileList->Count)
+          {
+            throw Exception(LoadStr(CUSTOM_COMMAND_PAIRS_DOWNLOAD_FAILED));
+          }
+
+          for (int Index = 0; Index < LocalFileList->Count; Index++)
+          {
+            UnicodeString FileName = RemoteFileList->Strings[Index];
+            UnicodeString LocalFileName = LocalFileList->Strings[Index];
+            UnicodeString LocalFileNameOnly = ExtractFileName(LocalFileName);
+            Progress.SetFile(LocalFileNameOnly); // sic
+            TLocalCustomCommand CustomCommand(
+              Data, Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
+              FileName, LocalFileName, L"");
+            ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
+            TOnceDoneOperation OnceDoneOperation;
+            // Do not unselect anything, as it won't work with two panels anyway
+            Progress.Finish(UnicodeString(), true, OnceDoneOperation);
+          }
+        }
+      }
+      else
+      {
+        for (int Index = 0; Index < RemoteFileList->Count; Index++)
+        {
+          UnicodeString FileName = RemoteFileList->Strings[Index];
+          UnicodeString FileNameForProgress = RemoteFiles ? FileName : ExtractFileName(FileName);
+          Progress.SetFile(FileNameForProgress);
+          TLocalCustomCommand CustomCommand(Data,
+            Terminal->CurrentDirectory, DefaultDownloadTargetDirectory(),
+            FileName, L"", L"");
+          ExecuteProcessCheckedAndWait(CustomCommand.Complete(Command, true), HelpKeyword, POutput);
+          TOnceDoneOperation OnceDoneOperation;
+          Progress.Finish(FileNameForProgress, true, OnceDoneOperation);
         }
       }
     }
     __finally
     {
-      FAutoOperation = false;
-      if (!RootTempDir.IsEmpty() && DebugAlwaysTrue(!RemoteFiles))
+      if (!NonBlocking)
       {
-        RecursiveDeleteFile(ExcludeTrailingBackslash(RootTempDir));
+        Progress.Stop();
+      }
+    }
+
+    DebugAssert(!FAutoOperation);
+
+    if (!RemoteFiles)
+    {
+      TempDir = IncludeTrailingBackslash(TempDir);
+      typedef std::map<UnicodeString, UnicodeString> TTempNameMap;
+      TTempNameMap TempNameMap;
+      for (int Index = 0; Index < RemoteFileListFull->Count; Index++)
+      {
+        UnicodeString FileName = RemoteFileListFull->Strings[Index];
+        TSearchRecSmart SearchRec;
+        if (DebugAlwaysTrue(SameText(TempDir, FileName.SubString(1, TempDir.Length()))) &&
+            FileSearchRec(FileName, SearchRec) &&
+            // Skip directories, process only nested files.
+            !SearchRec.IsDirectory() &&
+            (SearchRec.GetLastWriteTime() != RemoteFileTimes[Index]))
+        {
+          if (TempNameMap.empty()) // optimization (create map only once it is really needed)
+          {
+            TCopyParamType CopyParam = TemporaryFileCopyParam();
+            for (int Index2 = 0; Index2 < FileList->Count; Index2++)
+            {
+              // Particularly with SCP the FileList contains relative paths,
+              // and we may end up with empty RemoteDir below.
+              UnicodeString RemotePath = Terminal->AbsolutePath(FileList->Strings[Index2], true);
+              UnicodeString TempName = GetTempLocalName(RemotePath, CopyParam);
+              TempNameMap.insert(std::make_pair(TempName.UpperCase(), RemotePath));
+            }
+          }
+
+          UnicodeString RelPath = MidStr(FileName, TempDir.Length() + 1);
+          UnicodeString TempName = CutToChar(RelPath, L'\\', false).UpperCase();
+          TTempNameMap::const_iterator TempNameI = TempNameMap.find(TempName);
+          if (DebugAlwaysTrue(TempNameI != TempNameMap.end()))
+          {
+            TCopyParamType CopyParam = TemporaryFileCopyParam();
+            CopyParam.FileMask = L"";
+
+            FAutoOperation = true;
+            FMoveToQueue = false;
+            std::unique_ptr<TStrings> TemporaryFilesList(new TStringList());
+            TemporaryFilesList->Add(FileName);
+
+            UnicodeString RemoteDir = UnixExtractFileDir(UnixCombinePathsSmart(TempNameI->second, ToUnixPath(RelPath)));
+
+            Terminal->CopyToRemote(TemporaryFilesList.get(), RemoteDir, &CopyParam, cpTemporary, NULL);
+          }
+        }
       }
     }
   }
   __finally
   {
-    if (RemoteFileList != FileList)
+    FAutoOperation = false;
+    if (!RootTempDir.IsEmpty() && DebugAlwaysTrue(!RemoteFiles))
     {
-      delete RemoteFileList;
-    }
-    if (LocalFileList != ALocalFileList)
-    {
-      delete LocalFileList;
-    }
-    if (RemoteFileListFull != RemoteFileList)
-    {
-      delete RemoteFileListFull;
+      RecursiveDeleteFile(ExcludeTrailingBackslash(RootTempDir));
     }
   }
 }
@@ -2633,28 +2622,20 @@ void __fastcall TCustomScpExplorerForm::BothCustomCommand(
   DebugAssert(FCustomCommandRemoteFileList != NULL);
   DebugAssert(FCustomCommandLocalFileList->Count == FCustomCommandRemoteFileList->Count);
 
-  TStrings * LocalFileList = new TStringList();
-  TStrings * RemoteFileList = new TStringList();
-  try
+  std::unique_ptr<TStrings> LocalFileList(new TStringList());
+  std::unique_ptr<TStrings> RemoteFileList(new TStringList());
+  for (int Index = 0; Index < FCustomCommandLocalFileList->Count; Index++)
   {
-    for (int Index = 0; Index < FCustomCommandLocalFileList->Count; Index++)
-    {
-      LocalFileList->Clear();
-      LocalFileList->AddObject(
-        FCustomCommandLocalFileList->Strings[Index],
-        FCustomCommandLocalFileList->Objects[Index]);
-      RemoteFileList->Clear();
-      RemoteFileList->AddObject(
-        FCustomCommandRemoteFileList->Strings[Index],
-        FCustomCommandRemoteFileList->Objects[Index]);
+    LocalFileList->Clear();
+    LocalFileList->AddObject(
+      FCustomCommandLocalFileList->Strings[Index],
+      FCustomCommandLocalFileList->Objects[Index]);
+    RemoteFileList->Clear();
+    RemoteFileList->AddObject(
+      FCustomCommandRemoteFileList->Strings[Index],
+      FCustomCommandRemoteFileList->Objects[Index]);
 
-      CustomCommand(RemoteFileList, Command, LocalFileList);
-    }
-  }
-  __finally
-  {
-    delete LocalFileList;
-    delete RemoteFileList;
+    CustomCommand(RemoteFileList.get(), Command, LocalFileList.get());
   }
 }
 //---------------------------------------------------------------------------
@@ -3840,58 +3821,51 @@ void __fastcall TCustomScpExplorerForm::ExecuteFile(TOperationSide Side,
   Side = GetSide(Side);
 
   TCustomDirView * DView = DirView(Side);
-  TStrings * FileList =
+  std::unique_ptr<TStrings> FileList(
     AllSelected ?
       DView->CreateFileList(OnFocused, IsSideLocalBrowser(Side)) :
-      DView->CreateFocusedFileList(IsSideLocalBrowser(Side));
-  try
+      DView->CreateFocusedFileList(IsSideLocalBrowser(Side)));
+  DebugAssert(AllSelected || (FileList->Count == 1));
+  for (int i = 0; i < FileList->Count; i++)
   {
-    DebugAssert(AllSelected || (FileList->Count == 1));
-    for (int i = 0; i < FileList->Count; i++)
+    UnicodeString ListFileName = FileList->Strings[i];
+    UnicodeString FileNameOnly =
+      !IsSideLocalBrowser(Side) ? UnixExtractFileName(ListFileName) : ExtractFileName(ListFileName);
+    TListItem * Item = DView->FindFileItem(FileNameOnly);
+    if (!DView->ItemIsDirectory(Item))
     {
-      UnicodeString ListFileName = FileList->Strings[i];
-      UnicodeString FileNameOnly =
-        !IsSideLocalBrowser(Side) ? UnixExtractFileName(ListFileName) : ExtractFileName(ListFileName);
-      TListItem * Item = DView->FindFileItem(FileNameOnly);
-      if (!DView->ItemIsDirectory(Item))
+      UnicodeString FullFileName;
+      if (!IsSideLocalBrowser(Side))
       {
-        UnicodeString FullFileName;
-        if (!IsSideLocalBrowser(Side))
-        {
-          FullFileName = DirView(Side)->Path + ListFileName;
-        }
-        else
-        {
-          FullFileName = ListFileName;
-        }
-
-        TObject * Object = FileList->Objects[i];
-
-        TFileMasks::TParams MaskParams;
-        MaskParams.Size = DView->ItemFileSize(Item);
-        TDateTimePrecision Precision;
-        MaskParams.Modification = DView->ItemFileTime(Item, Precision);
-
-        std::unique_ptr<TRemoteFile> File;
-        if (!IsSideLocalBrowser(Side))
-        {
-          File.reset(Terminal->TryReadFile(FullFileName));
-          if (File.get() != NULL)
-          {
-            File->FullFileName = FullFileName;
-            Object = File.get();
-            MaskParams.Size = File->Size;
-            MaskParams.Modification = File->Modification;
-          }
-        }
-
-        ExecuteFile(Side, ExecuteFileBy, ExternalEditor, FullFileName, Object, MaskParams);
+        FullFileName = DirView(Side)->Path + ListFileName;
       }
+      else
+      {
+        FullFileName = ListFileName;
+      }
+
+      TObject * Object = FileList->Objects[i];
+
+      TFileMasks::TParams MaskParams;
+      MaskParams.Size = DView->ItemFileSize(Item);
+      TDateTimePrecision Precision;
+      MaskParams.Modification = DView->ItemFileTime(Item, Precision);
+
+      std::unique_ptr<TRemoteFile> File;
+      if (!IsSideLocalBrowser(Side))
+      {
+        File.reset(Terminal->TryReadFile(FullFileName));
+        if (File.get() != NULL)
+        {
+          File->FullFileName = FullFileName;
+          Object = File.get();
+          MaskParams.Size = File->Size;
+          MaskParams.Modification = File->Modification;
+        }
+      }
+
+      ExecuteFile(Side, ExecuteFileBy, ExternalEditor, FullFileName, Object, MaskParams);
     }
-  }
-  __finally
-  {
-    delete FileList;
   }
 }
 //---------------------------------------------------------------------------
@@ -4107,51 +4081,44 @@ void __fastcall TCustomScpExplorerForm::ExecutedFileChanged(
 
   if (!Retry)
   {
-    TStrings * FileList = new TStringList();
-    try
+    std::unique_ptr<TStrings> FileList(new TStringList());
+    FileList->Add(FileName);
+
+    // Consider using the same settings (preset) as when the file was downloaded.
+    // More over this does not reflect the actual session that will do the upload.
+    TCopyParamType CopyParam = TemporaryFileCopyParam(Data->ForceText);
+    // so i do not need to worry if masking algorithm works in all cases
+    // ("" means "copy file name", no masking is actually done)
+    if (ExtractFileName(FileName) == Data->OriginalFileName)
     {
-      FileList->Add(FileName);
-
-      // Consider using the same settings (preset) as when the file was downloaded.
-      // More over this does not reflect the actual session that will do the upload.
-      TCopyParamType CopyParam = TemporaryFileCopyParam(Data->ForceText);
-      // so i do not need to worry if masking algorithm works in all cases
-      // ("" means "copy file name", no masking is actually done)
-      if (ExtractFileName(FileName) == Data->OriginalFileName)
-      {
-        CopyParam.FileMask = L"";
-      }
-      else
-      {
-        CopyParam.FileMask = DelimitFileNameMask(Data->OriginalFileName);
-      }
-
-      int Params = cpNoConfirmation | cpTemporary;
-      if (Data->Terminal->IsCapable[fcBackgroundTransfers])
-      {
-        TTerminalQueue * AQueue = Manager->FindQueueForTerminal(Data->Terminal);
-        TQueueItem * QueueItem =
-          new TEditorUploadQueueItem(Data->Terminal, FileList, Data->RemoteDirectory, &CopyParam, Params);
-        QueueItem->CompleteEvent = UploadCompleteEvent;
-        AddQueueItem(AQueue, QueueItem, Data->Terminal);
-      }
-      else
-      {
-        if (NonVisualDataModule->Busy)
-        {
-          Retry = true;
-        }
-        else
-        {
-          FMoveToQueue = false;
-          Data->Terminal->CopyToRemote(FileList, Data->RemoteDirectory, &CopyParam, Params, NULL);
-          SetEvent(UploadCompleteEvent);
-        }
-      }
+      CopyParam.FileMask = L"";
     }
-    __finally
+    else
     {
-      delete FileList;
+      CopyParam.FileMask = DelimitFileNameMask(Data->OriginalFileName);
+    }
+
+    int Params = cpNoConfirmation | cpTemporary;
+    if (Data->Terminal->IsCapable[fcBackgroundTransfers])
+    {
+      TTerminalQueue * AQueue = Manager->FindQueueForTerminal(Data->Terminal);
+      TQueueItem * QueueItem =
+        new TEditorUploadQueueItem(Data->Terminal, FileList.get(), Data->RemoteDirectory, &CopyParam, Params);
+      QueueItem->CompleteEvent = UploadCompleteEvent;
+      AddQueueItem(AQueue, QueueItem, Data->Terminal);
+    }
+    else
+    {
+      if (NonVisualDataModule->Busy)
+      {
+        Retry = true;
+      }
+      else
+      {
+        FMoveToQueue = false;
+        Data->Terminal->CopyToRemote(FileList.get(), Data->RemoteDirectory, &CopyParam, Params, NULL);
+        SetEvent(UploadCompleteEvent);
+      }
     }
   }
 }
@@ -4220,109 +4187,102 @@ void __fastcall TCustomScpExplorerForm::ExecutedFileEarlyClosed(
     bool AnyMDI = false;
     bool AnyNonMDI = false;
     bool AnyDetect = false;
-    TEditorList * EditorList = new TEditorList();
-    try
+    std::unique_ptr<TEditorList> EditorList(new TEditorList());
+    *EditorList = *WinConfiguration->EditorList;
+    for (int i = 0; i < EditorList->Count; i++)
     {
-      *EditorList = *WinConfiguration->EditorList;
+      const TEditorPreferences * Editor = EditorList->Editors[i];
+      if ((Editor->Data->Editor == edExternal) &&
+          (Editor->Data->ExternalEditor == Data->Command))
+      {
+        AnyFound = true;
+        if (Editor->Data->SDIExternalEditor)
+        {
+          AnyNonMDI = true;
+          if (Editor->Data->DetectMDIExternalEditor)
+          {
+            AnyDetect = true;
+          }
+        }
+        else
+        {
+          AnyMDI = true;
+        }
+      }
+    }
+
+    bool EnableMDI = false;
+    bool DisableDetect = false;
+
+    if (AnyMDI)
+    {
+      KeepOpen = true;
+      if (AnyNonMDI)
+      {
+        // there is at least one instance of the editor with MDI support enabled,
+        // and one with disabled, enable it for all instances
+        EnableMDI = true;
+      }
+    }
+    else if (AnyFound && !AnyDetect)
+    {
+      // at least once instance found but all have MDI autodetection disabled
+      // => close the file (default action)
+    }
+    else
+    {
+      // no instance of the editor has MDI support enabled
+
+      TMessageParams Params;
+      if (AnyFound)
+      {
+        // there is at least one instance of the editor
+        Params.Params |= mpNeverAskAgainCheck;
+      }
+      unsigned int Answer = MessageDialog(FMTLOAD(EDITOR_EARLY_CLOSED2, (Data->OriginalFileName)), qtWarning,
+        qaYes | qaNo, HELP_EDITOR_EARLY_CLOSED, &Params);
+      switch (Answer)
+      {
+        case qaNeverAskAgain:
+          DisableDetect = true;
+          break;
+
+        case qaNo:
+          EnableMDI = true;
+          KeepOpen = true;
+          break;
+      }
+    }
+
+    if (AnyFound && (EnableMDI || DisableDetect))
+    {
+      bool Changed = false;
       for (int i = 0; i < EditorList->Count; i++)
       {
         const TEditorPreferences * Editor = EditorList->Editors[i];
         if ((Editor->Data->Editor == edExternal) &&
-            (Editor->Data->ExternalEditor == Data->Command))
+            (Editor->Data->ExternalEditor == Data->Command) &&
+            ((EnableMDI && Editor->Data->SDIExternalEditor) ||
+             (DisableDetect && Editor->Data->DetectMDIExternalEditor)))
         {
-          AnyFound = true;
-          if (Editor->Data->SDIExternalEditor)
+          Changed = true;
+          TEditorPreferences * UpdatedEditor = new TEditorPreferences(*Editor);
+          if (EnableMDI)
           {
-            AnyNonMDI = true;
-            if (Editor->Data->DetectMDIExternalEditor)
-            {
-              AnyDetect = true;
-            }
+            UpdatedEditor->GetData()->SDIExternalEditor = false;
           }
-          else
+          if (DisableDetect)
           {
-            AnyMDI = true;
+            UpdatedEditor->GetData()->DetectMDIExternalEditor = false;
           }
+          EditorList->Change(i, UpdatedEditor);
         }
       }
 
-      bool EnableMDI = false;
-      bool DisableDetect = false;
-
-      if (AnyMDI)
+      if (Changed)
       {
-        KeepOpen = true;
-        if (AnyNonMDI)
-        {
-          // there is at least one instance of the editor with MDI support enabled,
-          // and one with disabled, enable it for all instances
-          EnableMDI = true;
-        }
+        WinConfiguration->EditorList = EditorList.get();
       }
-      else if (AnyFound && !AnyDetect)
-      {
-        // at least once instance found but all have MDI autodetection disabled
-        // => close the file (default action)
-      }
-      else
-      {
-        // no instance of the editor has MDI support enabled
-
-        TMessageParams Params;
-        if (AnyFound)
-        {
-          // there is at least one instance of the editor
-          Params.Params |= mpNeverAskAgainCheck;
-        }
-        unsigned int Answer = MessageDialog(FMTLOAD(EDITOR_EARLY_CLOSED2, (Data->OriginalFileName)), qtWarning,
-          qaYes | qaNo, HELP_EDITOR_EARLY_CLOSED, &Params);
-        switch (Answer)
-        {
-          case qaNeverAskAgain:
-            DisableDetect = true;
-            break;
-
-          case qaNo:
-            EnableMDI = true;
-            KeepOpen = true;
-            break;
-        }
-      }
-
-      if (AnyFound && (EnableMDI || DisableDetect))
-      {
-        bool Changed = false;
-        for (int i = 0; i < EditorList->Count; i++)
-        {
-          const TEditorPreferences * Editor = EditorList->Editors[i];
-          if ((Editor->Data->Editor == edExternal) &&
-              (Editor->Data->ExternalEditor == Data->Command) &&
-              ((EnableMDI && Editor->Data->SDIExternalEditor) ||
-               (DisableDetect && Editor->Data->DetectMDIExternalEditor)))
-          {
-            Changed = true;
-            TEditorPreferences * UpdatedEditor = new TEditorPreferences(*Editor);
-            if (EnableMDI)
-            {
-              UpdatedEditor->GetData()->SDIExternalEditor = false;
-            }
-            if (DisableDetect)
-            {
-              UpdatedEditor->GetData()->DetectMDIExternalEditor = false;
-            }
-            EditorList->Change(i, UpdatedEditor);
-          }
-        }
-
-        if (Changed)
-        {
-          WinConfiguration->EditorList = EditorList;
-        }
-      }
-    }
-    __finally
-    {
-      delete EditorList;
     }
   }
   else
@@ -4657,12 +4617,11 @@ bool __fastcall TCustomScpExplorerForm::RemoteTransferFiles(
 
       TemporarilyDownloadFiles(FileList, false, RootTempDir, TempDir, false, true);
 
-      TStrings * TemporaryFilesList = new TStringList();
-
       try
       {
+        std::unique_ptr<TStrings> TemporaryFilesList(new TStringList());
         TMakeLocalFileListParams MakeFileListParam;
-        MakeFileListParam.FileList = TemporaryFilesList;
+        MakeFileListParam.FileList = TemporaryFilesList.get();
         MakeFileListParam.FileTimes = NULL;
         MakeFileListParam.IncludeDirs = true;
         MakeFileListParam.Recursive = false;
@@ -4679,12 +4638,11 @@ bool __fastcall TCustomScpExplorerForm::RemoteTransferFiles(
           DebugAssert(!FAutoOperation);
           FAutoOperation = true;
           FMoveToQueue = false;
-          Terminal->CopyToRemote(TemporaryFilesList, Target, &CopyParam, cpTemporary, NULL);
+          Terminal->CopyToRemote(TemporaryFilesList.get(), Target, &CopyParam, cpTemporary, NULL);
         }
       }
       __finally
       {
-        delete TemporaryFilesList;
         FAutoOperation = false;
         if (!RootTempDir.IsEmpty())
         {
@@ -4860,36 +4818,52 @@ bool __fastcall TCustomScpExplorerForm::SetProperties(TOperationSide Side, TStri
   bool Result;
   if (!IsSideLocalBrowser(Side))
   {
-    TRemoteTokenList * GroupList = NULL;
-    TRemoteTokenList * UserList = NULL;
+    std::unique_ptr<TRemoteTokenList> GroupList;
+    std::unique_ptr<TRemoteTokenList> UserList;
 
-    try
+    TRemoteProperties CurrentProperties;
+
+    LoadFilesProperties(FileList);
+
+    bool CapableGroupChanging = Terminal->IsCapable[fcGroupChanging];
+    bool CapableOwnerChanging = Terminal->IsCapable[fcOwnerChanging];
+    if (CapableGroupChanging || CapableOwnerChanging)
     {
-      TRemoteProperties CurrentProperties;
-
-      LoadFilesProperties(FileList);
-
-      bool CapableGroupChanging = Terminal->IsCapable[fcGroupChanging];
-      bool CapableOwnerChanging = Terminal->IsCapable[fcOwnerChanging];
-      if (CapableGroupChanging || CapableOwnerChanging)
+      if (CapableGroupChanging)
       {
+        GroupList.reset(Terminal->Groups->Duplicate());
+      }
+      if (CapableOwnerChanging)
+      {
+        UserList.reset(Terminal->Users->Duplicate());
+      }
+      TRemoteDirectory * Files = Terminal->Files;
+      int Count = Files->Count;
+      if (Count > 100)
+      {
+        Count = 100;
+      }
+      for (int Index = 0; Index < Count; Index++)
+      {
+        TRemoteFile * File = Files->Files[Index];
         if (CapableGroupChanging)
         {
-          GroupList = Terminal->Groups->Duplicate();
+          GroupList->AddUnique(File->Group);
         }
         if (CapableOwnerChanging)
         {
-          UserList = Terminal->Users->Duplicate();
+          UserList->AddUnique(File->Owner);
         }
-        TRemoteDirectory * Files = Terminal->Files;
-        int Count = Files->Count;
-        if (Count > 100)
+      }
+
+      // if we haven't collected tokens for all files in current directory,
+      // make sure we collect them at least for all selected files.
+      // (note that so far the files in FileList has to be from current direcotry)
+      if (Count < Files->Count)
+      {
+        for (int Index = 0; Index < FileList->Count; Index++)
         {
-          Count = 100;
-        }
-        for (int Index = 0; Index < Count; Index++)
-        {
-          TRemoteFile * File = Files->Files[Index];
+          TRemoteFile * File = static_cast<TRemoteFile *>(FileList->Objects[Index]);
           if (CapableGroupChanging)
           {
             GroupList->AddUnique(File->Group);
@@ -4899,70 +4873,46 @@ bool __fastcall TCustomScpExplorerForm::SetProperties(TOperationSide Side, TStri
             UserList->AddUnique(File->Owner);
           }
         }
-
-        // if we haven't collected tokens for all files in current directory,
-        // make sure we collect them at least for all selected files.
-        // (note that so far the files in FileList has to be from current direcotry)
-        if (Count < Files->Count)
-        {
-          for (int Index = 0; Index < FileList->Count; Index++)
-          {
-            TRemoteFile * File = static_cast<TRemoteFile *>(FileList->Objects[Index]);
-            if (CapableGroupChanging)
-            {
-              GroupList->AddUnique(File->Group);
-            }
-            if (CapableOwnerChanging)
-            {
-              UserList->AddUnique(File->Owner);
-            }
-          }
-        }
-      }
-
-      CurrentProperties = TRemoteProperties::CommonProperties(FileList);
-
-      bool CapableAclChanging = Terminal->IsCapable[fcAclChangingFiles];
-      if (CapableAclChanging && TRemoteFileList::AnyDirectory(FileList))
-      {
-        CapableAclChanging = false;
-        CurrentProperties.Valid = CurrentProperties.Valid >> vpRights;
-      }
-
-      int Flags = 0;
-      if (Terminal->IsCapable[fcModeChanging]) Flags |= cpMode;
-      if (CapableAclChanging) Flags |= cpAcl;
-      if (CapableOwnerChanging) Flags |= cpOwner;
-      if (CapableGroupChanging) Flags |= cpGroup;
-
-      TCalculateChecksumEvent CalculateChecksumEvent = NULL;
-      if (CanCalculateChecksum())
-      {
-        CalculateChecksumEvent = CalculateChecksum;
-      }
-
-      std::unique_ptr<TStrings> ChecksumAlgs(new TStringList());
-      Terminal->GetSupportedChecksumAlgs(ChecksumAlgs.get());
-
-      int Options =
-        FLAGMASK(Terminal->IsCapable[fcGroupOwnerChangingByID], poUserGroupByID) |
-        FLAGMASK(Terminal->IsCapable[fcTags], poTags);
-
-      TRemoteProperties NewProperties = CurrentProperties;
-      Result =
-        DoPropertiesDialog(FileList, RemoteDirView->PathName,
-          GroupList, UserList, ChecksumAlgs.get(), &NewProperties, Flags, Options,
-          CalculateSize, CalculateChecksumEvent);
-      if (Result)
-      {
-        NewProperties = TRemoteProperties::ChangedProperties(CurrentProperties, NewProperties);
-        Terminal->ChangeFilesProperties(FileList, &NewProperties);
       }
     }
-    __finally
+
+    CurrentProperties = TRemoteProperties::CommonProperties(FileList);
+
+    bool CapableAclChanging = Terminal->IsCapable[fcAclChangingFiles];
+    if (CapableAclChanging && TRemoteFileList::AnyDirectory(FileList))
     {
-      delete GroupList;
-      delete UserList;
+      CapableAclChanging = false;
+      CurrentProperties.Valid = CurrentProperties.Valid >> vpRights;
+    }
+
+    int Flags = 0;
+    if (Terminal->IsCapable[fcModeChanging]) Flags |= cpMode;
+    if (CapableAclChanging) Flags |= cpAcl;
+    if (CapableOwnerChanging) Flags |= cpOwner;
+    if (CapableGroupChanging) Flags |= cpGroup;
+
+    TCalculateChecksumEvent CalculateChecksumEvent = NULL;
+    if (CanCalculateChecksum())
+    {
+      CalculateChecksumEvent = CalculateChecksum;
+    }
+
+    std::unique_ptr<TStrings> ChecksumAlgs(new TStringList());
+    Terminal->GetSupportedChecksumAlgs(ChecksumAlgs.get());
+
+    int Options =
+      FLAGMASK(Terminal->IsCapable[fcGroupOwnerChangingByID], poUserGroupByID) |
+      FLAGMASK(Terminal->IsCapable[fcTags], poTags);
+
+    TRemoteProperties NewProperties = CurrentProperties;
+    Result =
+      DoPropertiesDialog(FileList, RemoteDirView->PathName,
+        GroupList.get(), UserList.get(), ChecksumAlgs.get(), &NewProperties, Flags, Options,
+        CalculateSize, CalculateChecksumEvent);
+    if (Result)
+    {
+      NewProperties = TRemoteProperties::ChangedProperties(CurrentProperties, NewProperties);
+      Terminal->ChangeFilesProperties(FileList, &NewProperties);
     }
   }
   else
@@ -5728,15 +5678,8 @@ void __fastcall TCustomScpExplorerForm::ForceCloseLocalEditors()
 void __fastcall TCustomScpExplorerForm::RemoteDirViewDisplayProperties(
       TObject *Sender)
 {
-  TStrings *FileList = static_cast<TUnixDirView*>(Sender)->CreateFileList(True, False, NULL);
-  try
-  {
-    SetProperties(osRemote, FileList);
-  }
-  __finally
-  {
-    delete FileList;
-  }
+  std::unique_ptr<TStrings> FileList(static_cast<TUnixDirView*>(Sender)->CreateFileList(True, False, NULL));
+  SetProperties(osRemote, FileList.get());
 }
 //---------------------------------------------------------------------------
 void __fastcall TCustomScpExplorerForm::ComponentShowing(Byte Component, bool value)
@@ -6722,90 +6665,84 @@ int __fastcall TCustomScpExplorerForm::DoFullSynchronizeDirectories(
 
     TDateTime StartTime = Now();
 
-    TSynchronizeChecklist * Checklist = NULL;
+    std::unique_ptr<TSynchronizeChecklist> Checklist;
+    DebugAssert(!FAutoOperation);
+    FAutoOperation = true;
+
     try
     {
-      DebugAssert(!FAutoOperation);
-      FAutoOperation = true;
+      UnicodeString SessionKey = LocalLocal ? EmptyStr : Terminal->SessionData->SessionKey;
+      std::unique_ptr<TStrings> DataList(Configuration->LoadDirectoryStatisticsCache(SessionKey, Directory2, CopyParam));
 
-      try
+      int Files = -1;
+      if (DataList->Count >= 1)
       {
-        UnicodeString SessionKey = LocalLocal ? EmptyStr : Terminal->SessionData->SessionKey;
-        std::unique_ptr<TStrings> DataList(Configuration->LoadDirectoryStatisticsCache(SessionKey, Directory2, CopyParam));
-
-        int Files = -1;
-        if (DataList->Count >= 1)
-        {
-          Files = StrToIntDef(DataList->Strings[0], Files);
-        }
-        else
-        {
-          DataList->Add(UnicodeString());
-        }
-
-        FSynchronizeProgressForm = new TSynchronizeProgressForm(Application, true, Files, LocalLocal);
-        FSynchronizeProgressForm->Start();
-
-        Checklist =
-          ManagedSession->SynchronizeCollect(
-            Directory1, Directory2,
-            static_cast<TTerminal::TSynchronizeMode>(Mode),
-            &CopyParam, Params | TTerminal::spNoConfirmation, TerminalSynchronizeDirectory,
-            &SynchronizeOptions);
-
-        if (LocalLocal || Terminal->SessionData->CacheDirectories)
-        {
-          DataList->Strings[0] = IntToStr(SynchronizeOptions.Files);
-          Configuration->SaveDirectoryStatisticsCache(SessionKey, Directory2, CopyParam, DataList.get());
-        }
-      }
-      __finally
-      {
-        FAutoOperation = false;
-        SetTaskbarListProgressState(TBPF_NOPROGRESS);
-        SAFE_DESTROY(FSynchronizeProgressForm);
-      }
-
-      TSynchronizeParams SynchronizeParams;
-      SynchronizeParams.Mode = Mode;
-      SynchronizeParams.CopyParam = &CopyParam;
-      SynchronizeParams.Params = Params;
-      SynchronizeParams.Checklist = Checklist;
-      SynchronizeParams.CollectElapsed = (Now() - StartTime);
-      SynchronizeParams.StartTime = &StartTime;
-      SynchronizeParams.OnProcessedItem = NULL;
-      Result = Checklist->Count;
-      if (Checklist->Count > 0)
-      {
-        if (FLAGSET(Params, TTerminal::spPreviewChanges))
-        {
-          bool CanQueue = Visible && FLAGCLEAR(Params, TTerminal::spTimestamp) && !LocalLocal;
-          TQueueSynchronizeEvent OnQueueSynchronize = CanQueue ? DoQueueSynchronize : TQueueSynchronizeEvent();
-          TCustomCommandMenuEvent OnCustomCommandMenu = !LocalLocal ? CustomCommandMenu : TCustomCommandMenuEvent();
-
-          if (!DoSynchronizeChecklistDialog(
-                Checklist, Mode, Params, Directory1, Directory2, OnCustomCommandMenu, DoFullSynchronize,
-                OnQueueSynchronize, DoSynchronizeChecklistCalculateSize, DoSynchronizeMove, DoSynchronizeExplore,
-                &SynchronizeParams))
-          {
-            Result = -1;
-          }
-        }
-        else
-        {
-          FullSynchronize(SynchronizeParams, NULL, NULL);
-        }
+        Files = StrToIntDef(DataList->Strings[0], Files);
       }
       else
       {
-        UnicodeString Message = MainInstructions(LoadStr(COMPARE_NO_DIFFERENCES));
-        MessageDialog(Message, qtInformation, qaOK, HELP_SYNCHRONIZE_NO_DIFFERENCES);
+        DataList->Add(UnicodeString());
+      }
+
+      FSynchronizeProgressForm = new TSynchronizeProgressForm(Application, true, Files, LocalLocal);
+      FSynchronizeProgressForm->Start();
+
+      Checklist.reset(
+        ManagedSession->SynchronizeCollect(
+          Directory1, Directory2,
+          static_cast<TTerminal::TSynchronizeMode>(Mode),
+          &CopyParam, Params | TTerminal::spNoConfirmation, TerminalSynchronizeDirectory,
+          &SynchronizeOptions));
+
+      if (LocalLocal || Terminal->SessionData->CacheDirectories)
+      {
+        DataList->Strings[0] = IntToStr(SynchronizeOptions.Files);
+        Configuration->SaveDirectoryStatisticsCache(SessionKey, Directory2, CopyParam, DataList.get());
       }
     }
     __finally
     {
-      delete Checklist;
+      FAutoOperation = false;
+      SetTaskbarListProgressState(TBPF_NOPROGRESS);
+      SAFE_DESTROY(FSynchronizeProgressForm);
     }
+
+    TSynchronizeParams SynchronizeParams;
+    SynchronizeParams.Mode = Mode;
+    SynchronizeParams.CopyParam = &CopyParam;
+    SynchronizeParams.Params = Params;
+    SynchronizeParams.Checklist = Checklist.get();
+    SynchronizeParams.CollectElapsed = (Now() - StartTime);
+    SynchronizeParams.StartTime = &StartTime;
+    SynchronizeParams.OnProcessedItem = NULL;
+    Result = Checklist->Count;
+    if (Checklist->Count > 0)
+    {
+      if (FLAGSET(Params, TTerminal::spPreviewChanges))
+      {
+        bool CanQueue = Visible && FLAGCLEAR(Params, TTerminal::spTimestamp) && !LocalLocal;
+        TQueueSynchronizeEvent OnQueueSynchronize = CanQueue ? DoQueueSynchronize : TQueueSynchronizeEvent();
+        TCustomCommandMenuEvent OnCustomCommandMenu = !LocalLocal ? CustomCommandMenu : TCustomCommandMenuEvent();
+
+        if (!DoSynchronizeChecklistDialog(
+              Checklist.get(), Mode, Params, Directory1, Directory2, OnCustomCommandMenu, DoFullSynchronize,
+              OnQueueSynchronize, DoSynchronizeChecklistCalculateSize, DoSynchronizeMove, DoSynchronizeExplore,
+              &SynchronizeParams))
+        {
+          Result = -1;
+        }
+      }
+      else
+      {
+        FullSynchronize(SynchronizeParams, NULL, NULL);
+      }
+    }
+    else
+    {
+      UnicodeString Message = MainInstructions(LoadStr(COMPARE_NO_DIFFERENCES));
+      MessageDialog(Message, qtInformation, qaOK, HELP_SYNCHRONIZE_NO_DIFFERENCES);
+    }
+    Checklist.reset();
 
     OperationComplete(StartTime);
   }
@@ -6882,17 +6819,10 @@ TSessionData * __fastcall TCustomScpExplorerForm::CloneCurrentSessionData()
 //---------------------------------------------------------------------------
 void __fastcall TCustomScpExplorerForm::SaveCurrentSession()
 {
-  TSessionData * SessionData = CloneCurrentSessionData();
-  try
-  {
-    TSessionData * EditingSessionData = StoredSessions->FindSame(SessionData);
+  std::unique_ptr<TSessionData> SessionData(CloneCurrentSessionData());
+  TSessionData * EditingSessionData = StoredSessions->FindSame(SessionData.get());
 
-    DoSaveSession(SessionData, EditingSessionData, true, NULL);
-  }
-  __finally
-  {
-    delete SessionData;
-  }
+  DoSaveSession(SessionData.get(), EditingSessionData, true, NULL);
 }
 //---------------------------------------------------------------------------
 TObjectList * __fastcall TCustomScpExplorerForm::DoCollectWorkspace()
@@ -7195,34 +7125,27 @@ void __fastcall TCustomScpExplorerForm::DoOpenDirectoryDialog(
 
   if (Continue)
   {
-    TStrings * VisitedDirectories = CreateVisitedDirectories(Side);
-    try
+    std::unique_ptr<TStrings> VisitedDirectories(CreateVisitedDirectories(Side));
+    UnicodeString Name = DirView(Side)->PathName;
+    bool Repeat;
+    do
     {
-      UnicodeString Name = DirView(Side)->PathName;
-      bool Repeat;
-      do
+      Repeat = false;
+      TOperationSide BookmarkSide = IsSideLocalBrowser(Side) ? osLocal : osRemote;
+      if (::DoOpenDirectoryDialog(Mode, BookmarkSide, Name, VisitedDirectories.get(), Terminal,
+            // do not allow switching to location profiles,
+            // if we are not connected
+            HasDirView[osLocal] && IsAvailableTerminal(Terminal)))
       {
-        Repeat = false;
-        TOperationSide BookmarkSide = IsSideLocalBrowser(Side) ? osLocal : osRemote;
-        if (::DoOpenDirectoryDialog(Mode, BookmarkSide, Name, VisitedDirectories, Terminal,
-              // do not allow switching to location profiles,
-              // if we are not connected
-              HasDirView[osLocal] && IsAvailableTerminal(Terminal)))
+        TWindowLock Lock(this);
+        if (!TryOpenDirectory(Side, Name))
         {
-          TWindowLock Lock(this);
-          if (!TryOpenDirectory(Side, Name))
-          {
-            Repeat = true;
-            Mode = odBrowse;
-          }
+          Repeat = true;
+          Mode = odBrowse;
         }
       }
-      while (Repeat);
     }
-    __finally
-    {
-      delete VisitedDirectories;
-    }
+    while (Repeat);
   }
 }
 //---------------------------------------------------------------------------
@@ -7425,33 +7348,26 @@ void __fastcall TCustomScpExplorerForm::ExecuteCurrentFileWith(bool OnFocused)
   {
     if (Remember)
     {
-      TEditorList * EditorList = new TEditorList;
-      try
+      std::unique_ptr<TEditorList> EditorList(new TEditorList());
+      *EditorList = *WinConfiguration->EditorList;
+
+      bool Found = false;
+      int i = 0;
+      while (!Found && (i < EditorList->Count))
       {
-        *EditorList = *WinConfiguration->EditorList;
-
-        bool Found = false;
-        int i = 0;
-        while (!Found && (i < EditorList->Count))
+        const TEditorPreferences * Editor = EditorList->Editors[i];
+        if ((Editor->Data->Editor == edExternal) &&
+            (Editor->Data->ExternalEditor == ExternalEditor.ExternalEditor))
         {
-          const TEditorPreferences * Editor = EditorList->Editors[i];
-          if ((Editor->Data->Editor == edExternal) &&
-              (Editor->Data->ExternalEditor == ExternalEditor.ExternalEditor))
-          {
-            Found = true;
-          }
-          i++;
+          Found = true;
         }
-
-        if (!Found)
-        {
-          EditorList->Add(new TEditorPreferences(ExternalEditor));
-          WinConfiguration->EditorList = EditorList;
-        }
+        i++;
       }
-      __finally
+
+      if (!Found)
       {
-        delete EditorList;
+        EditorList->Add(new TEditorPreferences(ExternalEditor));
+        WinConfiguration->EditorList = EditorList.get();
       }
     }
 
@@ -7755,7 +7671,7 @@ void __fastcall TCustomScpExplorerForm::UpdateTransferLabel()
   if (ExistingPreset)
   {
     HDC DC = GetDC(0);
-    TCanvas * Canvas = new TCanvas();
+    std::unique_ptr<TCanvas> Canvas(new TCanvas());
     try
     {
       Canvas->Handle = DC;
@@ -7800,7 +7716,6 @@ void __fastcall TCustomScpExplorerForm::UpdateTransferLabel()
     {
       Canvas->Handle = NULL;
       ReleaseDC(0, DC);
-      delete Canvas;
     }
   }
 }
@@ -8311,15 +8226,8 @@ bool __fastcall TCustomScpExplorerForm::RemoteFileControlFileOperation(
   else
   {
     DebugAssert(Sender == RemoteDriveView);
-    TStrings * FileList = RemoteDriveView->DragFileList();
-    try
-    {
-      Result = ExecuteFileOperation(Operation, osRemote, FileList, NoConfirmation, Param);
-    }
-    __finally
-    {
-      delete FileList;
-    }
+    std::unique_ptr<TStrings> FileList(RemoteDriveView->DragFileList());
+    Result = ExecuteFileOperation(Operation, osRemote, FileList.get(), NoConfirmation, Param);
   }
 
   if (FDDTargetControl == RemoteDriveView)
@@ -9071,28 +8979,28 @@ void __fastcall TCustomScpExplorerForm::RemoteFileControlDragDropFileOperation(
   // see a comment in TUnixDirView::PerformItemDragDropOperation
   if (DragDropFilesEx->FileList->Count > 0)
   {
-    TStrings * FileList = new TStringList();
+    std::unique_ptr<TStrings> FileList(new TStringList());
+    for (int Index = 0; Index < DragDropFilesEx->FileList->Count; Index++)
+    {
+      FileList->Add(DragDropFilesEx->FileList->Items[Index]->Name);
+    }
+
+    FDragDropOperation = true;
     try
     {
-      for (int Index = 0; Index < DragDropFilesEx->FileList->Count; Index++)
-      {
-        FileList->Add(DragDropFilesEx->FileList->Items[Index]->Name);
-      }
-
-      FDragDropOperation = true;
       TTransferOperationParam Param;
       Param.TargetDirectory = TargetPath;
       // upload, no temp dirs
       Param.Temp = false;
       Param.DragDrop = DragDrop;
       Param.Options =
-        FLAGMASK(DraggingAllFilesFromDirView(osLocal, FileList), coAllFiles);
+        FLAGMASK(DraggingAllFilesFromDirView(osLocal, FileList.get()), coAllFiles);
       if (ForceQueue)
       {
         Param.Queue = asOn;
       }
       bool NoConfirmation = DragDrop ? (WinConfiguration->DDTransferConfirmation == asOff) : false;
-      if (ExecuteFileOperation(Operation, osLocal, FileList, NoConfirmation, &Param))
+      if (ExecuteFileOperation(Operation, osLocal, FileList.get(), NoConfirmation, &Param))
       {
         if (IsFileControl(DropSourceControl, osLocal))
         {
@@ -9107,7 +9015,6 @@ void __fastcall TCustomScpExplorerForm::RemoteFileControlDragDropFileOperation(
     __finally
     {
       FDragDropOperation = false;
-      delete FileList;
     }
   }
 }
@@ -9839,41 +9746,33 @@ void __fastcall TCustomScpExplorerForm::TransferPresetAutoSelect()
         Configuration->Usage->Inc(L"CopyParamAutoSelects");
       }
 
-      TTransferPresetNoteData * NoteData = new TTransferPresetNoteData;
-      try
+      std::unique_ptr<TTransferPresetNoteData> NoteData(new TTransferPresetNoteData());
+      int Fmt =
+        (CopyParamIndex < 0) ?
+          (GUIConfiguration->CopyParamIndex < 0 ? COPY_PARAM_DEFAULT_NORM : COPY_PARAM_DEFAULT_CUSTOM) :
+          COPY_PARAM_AUTOSELECTED;
+      UnicodeString Message = FMTLOAD(Fmt, (StripHotkey(GUIConfiguration->CopyParamCurrent)));
+      NoteData->Message = MainInstructions(Message);
+
+      int CopyParamAttrs = Terminal->UsableCopyParamAttrs(0).General;
+      UnicodeString Info = GUIConfiguration->CurrentCopyParam.GetInfoStr(L"\n",
+        CopyParamAttrs);
+      if (CopyParamIndex >= 0)
       {
-        int Fmt =
-          (CopyParamIndex < 0) ?
-            (GUIConfiguration->CopyParamIndex < 0 ? COPY_PARAM_DEFAULT_NORM : COPY_PARAM_DEFAULT_CUSTOM) :
-            COPY_PARAM_AUTOSELECTED;
-        UnicodeString Message = FMTLOAD(Fmt, (StripHotkey(GUIConfiguration->CopyParamCurrent)));
-        NoteData->Message = MainInstructions(Message);
-
-        int CopyParamAttrs = Terminal->UsableCopyParamAttrs(0).General;
-        UnicodeString Info = GUIConfiguration->CurrentCopyParam.GetInfoStr(L"\n",
-          CopyParamAttrs);
-        if (CopyParamIndex >= 0)
-        {
-          DebugAssert(GUIConfiguration->CopyParamList->Rules[CopyParamIndex] != NULL);
-          Info = FORMAT(L"%s\n \n%s", (Info,
-            FMTLOAD(COPY_PARAM_RULE,
-              (GUIConfiguration->CopyParamList->Rules[CopyParamIndex]->GetInfoStr(L"\n")))));
-        }
-        NoteData->Message += L"\n\n" + Info;
-
-        if (WinConfiguration->CopyParamAutoSelectNotice)
-        {
-          TransferPresetNoteMessage(NoteData, true);
-        }
-        else
-        {
-          PostNote(Message, 0, TransferPresetNoteClicked, NoteData);
-          NoteData = NULL; // ownership passed
-        }
+        DebugAssert(GUIConfiguration->CopyParamList->Rules[CopyParamIndex] != NULL);
+        Info = FORMAT(L"%s\n \n%s", (Info,
+          FMTLOAD(COPY_PARAM_RULE,
+            (GUIConfiguration->CopyParamList->Rules[CopyParamIndex]->GetInfoStr(L"\n")))));
       }
-      __finally
+      NoteData->Message += L"\n\n" + Info;
+
+      if (WinConfiguration->CopyParamAutoSelectNotice)
       {
-        delete NoteData;
+        TransferPresetNoteMessage(NoteData.get(), true);
+      }
+      else
+      {
+        PostNote(Message, 0, TransferPresetNoteClicked, NoteData.release());
       }
     }
   }

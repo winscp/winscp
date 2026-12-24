@@ -295,26 +295,19 @@ void __fastcall TPropertiesDialog::UpdateFileImage()
   // (it is probably 32x32 min, but can be larger, on xp it is 48x48 if
   // large icons are enabled, on vista can be even larger).
   // so we stretch (shrink) the icon to 32x32 here to be sure.
-  Graphics::TBitmap * Bitmap = new Graphics::TBitmap;
-  try
-  {
-    ImageList->GetBitmap(File->IconIndex, Bitmap);
-    int Size = DialogImageSize(this);
-    // Use exact DPI-scaled size, not approximate scaling by font size.
-    // Otherwise we stretch icons unnecessarily because the canvas
-    // is one or two pixels off the icon size
-    FileIconImage->Width = Size;
-    FileIconImage->Height = Size;
-    FileIconImage->Picture->Bitmap->Width = Size;
-    FileIconImage->Picture->Bitmap->Height = Size;
-    FileIconImage->Picture->Bitmap->Canvas->StretchDraw(
-      TRect(0, 0, Size, Size),
-      Bitmap);
-  }
-  __finally
-  {
-    delete Bitmap;
-  }
+  std::unique_ptr<Graphics::TBitmap> Bitmap(new Graphics::TBitmap());
+  ImageList->GetBitmap(File->IconIndex, Bitmap.get());
+  int Size = DialogImageSize(this);
+  // Use exact DPI-scaled size, not approximate scaling by font size.
+  // Otherwise we stretch icons unnecessarily because the canvas
+  // is one or two pixels off the icon size
+  FileIconImage->Width = Size;
+  FileIconImage->Height = Size;
+  FileIconImage->Picture->Bitmap->Width = Size;
+  FileIconImage->Picture->Bitmap->Height = Size;
+  FileIconImage->Picture->Bitmap->Canvas->StretchDraw(
+    TRect(0, 0, Size, Size),
+    Bitmap.get());
 }
 //---------------------------------------------------------------------------
 void __fastcall TPropertiesDialog::LoadStats(__int64 FilesSize,

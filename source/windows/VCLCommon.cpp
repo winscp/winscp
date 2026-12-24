@@ -2139,72 +2139,62 @@ void VerticallyCenterWith(TControl * Control, TControl * CenterWithControl)
 static void __fastcall FocusableLabelCanvas(TStaticText * StaticText,
   TCanvas ** ACanvas, TRect & R)
 {
-  TCanvas * Canvas = CreateControlCanvas(StaticText);
-  try
+  std::unique_ptr<TCanvas> Canvas(CreateControlCanvas(StaticText));
+  R = StaticText->ClientRect;
+
+  TSize TextSize;
+  if (StaticText->AutoSize)
   {
-    R = StaticText->ClientRect;
-
-    TSize TextSize;
-    if (StaticText->AutoSize)
+    // We possibly could use the same code as in !AutoSize branch,
+    // keeping this to avoid problems in existing code
+    UnicodeString Caption = StaticText->Caption;
+    bool AccelChar = false;
+    if (StaticText->ShowAccelChar)
     {
-      // We possibly could use the same code as in !AutoSize branch,
-      // keeping this to avoid problems in existing code
-      UnicodeString Caption = StaticText->Caption;
-      bool AccelChar = false;
-      if (StaticText->ShowAccelChar)
-      {
-        Caption = StripHotkey(Caption);
-        AccelChar = (Caption != StaticText->Caption);
-      }
-      TextSize = Canvas->TextExtent(Caption);
-
-      DebugAssert(StaticText->BorderStyle == sbsNone); // not taken into account
-      if (AccelChar)
-      {
-        TextSize.cy += 2;
-      }
+      Caption = StripHotkey(Caption);
+      AccelChar = (Caption != StaticText->Caption);
     }
-    else
+    TextSize = Canvas->TextExtent(Caption);
+
+    DebugAssert(StaticText->BorderStyle == sbsNone); // not taken into account
+    if (AccelChar)
     {
-      int Flags = StaticText->DrawTextBiDiModeFlagsReadingOnly();
-      TextSize = CalculateLabelSize(Canvas, StaticText->Width, StaticText->Caption, Flags);
-    }
-
-    R.Bottom = R.Top + TextSize.cy;
-    // Should call ChangeBiDiModeAlignment when UseRightToLeftAlignment(),
-    // but the label seems to draw the text wrongly aligned, even though
-    // the alignment is correctly flipped in TCustomStaticText.CreateParams
-    switch (StaticText->Alignment)
-    {
-      case taLeftJustify:
-        R.Right = R.Left + TextSize.cx;
-        break;
-
-      case taRightJustify:
-        R.Left = Max(0, R.Right - TextSize.cx);
-        break;
-
-      case taCenter:
-        {
-          DebugFail(); // not used branch, possibly untested
-          int Diff = R.Width() - TextSize.cx;
-          R.Left += Diff / 2;
-          R.Right -= Diff - (Diff / 2);
-        }
-        break;
+      TextSize.cy += 2;
     }
   }
-  __finally
+  else
   {
-    if (ACanvas == NULL)
-    {
-      delete Canvas;
-    }
+    int Flags = StaticText->DrawTextBiDiModeFlagsReadingOnly();
+    TextSize = CalculateLabelSize(Canvas.get(), StaticText->Width, StaticText->Caption, Flags);
+  }
+
+  R.Bottom = R.Top + TextSize.cy;
+  // Should call ChangeBiDiModeAlignment when UseRightToLeftAlignment(),
+  // but the label seems to draw the text wrongly aligned, even though
+  // the alignment is correctly flipped in TCustomStaticText.CreateParams
+  switch (StaticText->Alignment)
+  {
+    case taLeftJustify:
+      R.Right = R.Left + TextSize.cx;
+      break;
+
+    case taRightJustify:
+      R.Left = Max(0, R.Right - TextSize.cx);
+      break;
+
+    case taCenter:
+      {
+        DebugFail(); // not used branch, possibly untested
+        int Diff = R.Width() - TextSize.cx;
+        R.Left += Diff / 2;
+        R.Right -= Diff - (Diff / 2);
+      }
+      break;
   }
 
   if (ACanvas != NULL)
   {
-    *ACanvas = Canvas;
+    *ACanvas = Canvas.release();
   }
 }
 //---------------------------------------------------------------------------
@@ -2262,34 +2252,28 @@ static void __fastcall FocusableLabelWindowProc(void * Data, TMessage & Message,
   if (Message.Msg == WM_PAINT)
   {
     TRect R;
-    TCanvas * Canvas;
-    FocusableLabelCanvas(StaticText, &Canvas, R);
-    try
+    TCanvas * ACanvas;
+    FocusableLabelCanvas(StaticText, &ACanvas, R);
+    std::unique_ptr<TCanvas> Canvas(ACanvas);
+    if (StaticText->Focused())
     {
-      if (StaticText->Focused())
-      {
-        Canvas->DrawFocusRect(R);
-      }
-      else if ((StaticText->Font->Color != GetLinkColor(StaticText)) && // LinkActionLabel and LinkLabel
-               !EndsStr(LinkAppLabelMark, StaticText->Caption) && // LinkAppLabel
-               (StaticText->Caption != InfoLabelMark))
-      {
-        Canvas->Pen->Style = psDot;
-        Canvas->Brush->Style = bsClear;
-        if (!StaticText->Enabled)
-        {
-          Canvas->Pen->Color = clBtnHighlight;
-          Canvas->MoveTo(R.Left + 1 + 1, R.Bottom);
-          Canvas->LineTo(R.Right + 1, R.Bottom);
-          Canvas->Pen->Color = clGrayText;
-        }
-        Canvas->MoveTo(R.Left, R.Bottom - 1);
-        Canvas->LineTo(R.Right, R.Bottom - 1);
-      }
+      Canvas->DrawFocusRect(R);
     }
-    __finally
+    else if ((StaticText->Font->Color != GetLinkColor(StaticText)) && // LinkActionLabel and LinkLabel
+             !EndsStr(LinkAppLabelMark, StaticText->Caption) && // LinkAppLabel
+             (StaticText->Caption != InfoLabelMark))
     {
-      delete Canvas;
+      Canvas->Pen->Style = psDot;
+      Canvas->Brush->Style = bsClear;
+      if (!StaticText->Enabled)
+      {
+        Canvas->Pen->Color = clBtnHighlight;
+        Canvas->MoveTo(R.Left + 1 + 1, R.Bottom);
+        Canvas->LineTo(R.Right + 1, R.Bottom);
+        Canvas->Pen->Color = clGrayText;
+      }
+      Canvas->MoveTo(R.Left, R.Bottom - 1);
+      Canvas->LineTo(R.Right, R.Bottom - 1);
     }
   }
   else if ((Message.Msg == WM_SETFOCUS) || (Message.Msg == WM_KILLFOCUS) ||

@@ -1958,23 +1958,14 @@ void __fastcall TTerminal::Reopen(int Params)
 bool __fastcall TTerminal::PromptUser(TSessionData * Data, TPromptKind Kind,
   UnicodeString Name, UnicodeString Instructions, UnicodeString Prompt, bool Echo, int MaxLen, UnicodeString & Result)
 {
-  bool AResult;
-  TStrings * Prompts = new TStringList;
-  TStrings * Results = new TStringList;
-  try
-  {
-    Prompts->AddObject(Prompt, reinterpret_cast<TObject *>(FLAGMASK(Echo, pupEcho)));
-    Results->AddObject(Result, reinterpret_cast<TObject *>(MaxLen));
+  std::unique_ptr<TStrings> Prompts(new TStringList());
+  std::unique_ptr<TStrings> Results(new TStringList());
+  Prompts->AddObject(Prompt, reinterpret_cast<TObject *>(FLAGMASK(Echo, pupEcho)));
+  Results->AddObject(Result, reinterpret_cast<TObject *>(MaxLen));
 
-    AResult = PromptUser(Data, Kind, Name, Instructions, Prompts, Results);
+  bool AResult = PromptUser(Data, Kind, Name, Instructions, Prompts.get(), Results.get());
 
-    Result = Results->Strings[0];
-  }
-  __finally
-  {
-    delete Prompts;
-    delete Results;
-  }
+  Result = Results->Strings[0];
 
   return AResult;
 }
@@ -2120,41 +2111,35 @@ unsigned int __fastcall TTerminal::QueryUserException(const UnicodeString Query,
   UnicodeString ExMessage;
   if (DebugAlwaysTrue(ExceptionMessageFormatted(E, ExMessage) || !Query.IsEmpty()))
   {
-    TStrings * MoreMessages = new TStringList();
-    try
+    std::unique_ptr<TStrings> MoreMessages(new TStringList());
+    if (!ExMessage.IsEmpty() && !Query.IsEmpty())
     {
-      if (!ExMessage.IsEmpty() && !Query.IsEmpty())
-      {
-        MoreMessages->Add(UnformatMessage(ExMessage));
-      }
-
-      ExtException * EE = dynamic_cast<ExtException*>(E);
-      if ((EE != NULL) && (EE->MoreMessages != NULL))
-      {
-        MoreMessages->AddStrings(EE->MoreMessages);
-      }
-
-      // We know MoreMessages not to be NULL here,
-      // AppendExceptionStackTrace should never return true
-      // (indicating it had to create the string list)
-      DebugAlwaysFalse(AppendExceptionStackTrace(E, MoreMessages));
-
-      TQueryParams HelpKeywordOverrideParams;
-      if (Params != NULL)
-      {
-        HelpKeywordOverrideParams.Assign(*Params);
-      }
-      HelpKeywordOverrideParams.HelpKeyword =
-        MergeHelpKeyword(HelpKeywordOverrideParams.HelpKeyword, GetExceptionHelpKeyword(E));
-
-      Result = QueryUser(!Query.IsEmpty() ? Query : ExMessage,
-        MoreMessages->Count ? MoreMessages : NULL,
-        Answers, &HelpKeywordOverrideParams, QueryType);
+      MoreMessages->Add(UnformatMessage(ExMessage));
     }
-    __finally
+
+    ExtException * EE = dynamic_cast<ExtException*>(E);
+    if ((EE != NULL) && (EE->MoreMessages != NULL))
     {
-      delete MoreMessages;
+      MoreMessages->AddStrings(EE->MoreMessages);
     }
+
+    // We know MoreMessages not to be NULL here,
+    // AppendExceptionStackTrace should never return true
+    // (indicating it had to create the string list)
+    TStrings * AMoreMessages = MoreMessages.get();
+    DebugAlwaysFalse(AppendExceptionStackTrace(E, AMoreMessages));
+
+    TQueryParams HelpKeywordOverrideParams;
+    if (Params != NULL)
+    {
+      HelpKeywordOverrideParams.Assign(*Params);
+    }
+    HelpKeywordOverrideParams.HelpKeyword =
+      MergeHelpKeyword(HelpKeywordOverrideParams.HelpKeyword, GetExceptionHelpKeyword(E));
+
+    Result = QueryUser(!Query.IsEmpty() ? Query : ExMessage,
+      MoreMessages->Count ? MoreMessages.get() : NULL,
+      Answers, &HelpKeywordOverrideParams, QueryType);
   }
   else
   {
@@ -3049,15 +3034,8 @@ unsigned int __fastcall TTerminal::CommandError(Exception * E, const UnicodeStri
   }
   else if (!Answers)
   {
-    ECommand * ECmd = new ECommand(E, Msg, HelpKeyword);
-    try
-    {
-      HandleExtendedException(ECmd);
-    }
-    __finally
-    {
-      delete ECmd;
-    }
+    std::unique_ptr<ECommand> ECmd(new ECommand(E, Msg, HelpKeyword));
+    HandleExtendedException(ECmd.get());
   }
   else
   {
@@ -3948,7 +3926,7 @@ bool __fastcall TTerminal::DeleteContentsIfDirectory(
 void __fastcall TTerminal::ProcessDirectory(const UnicodeString DirName,
   TProcessFileEvent CallBackFunc, void * Param, bool UseCache, bool IgnoreErrors)
 {
-  TRemoteFileList * FileList = NULL;
+  std::unique_ptr<TRemoteFileList> FileList;
   if (IgnoreErrors)
   {
     ExceptionOnFail = true;
@@ -3956,7 +3934,7 @@ void __fastcall TTerminal::ProcessDirectory(const UnicodeString DirName,
     {
       try
       {
-        FileList = CustomReadDirectoryListing(DirName, UseCache);
+        FileList.reset(CustomReadDirectoryListing(DirName, UseCache));
       }
       catch(...)
       {
@@ -3973,31 +3951,24 @@ void __fastcall TTerminal::ProcessDirectory(const UnicodeString DirName,
   }
   else
   {
-    FileList = CustomReadDirectoryListing(DirName, UseCache);
+    FileList.reset(CustomReadDirectoryListing(DirName, UseCache));
   }
 
   // skip if directory listing fails and user selects "skip"
-  if (FileList)
+  if (FileList.get() != NULL)
   {
-    try
-    {
-      UnicodeString Directory = UnixIncludeTrailingBackslash(DirName);
+    UnicodeString Directory = UnixIncludeTrailingBackslash(DirName);
 
-      TRemoteFile * File;
-      for (int Index = 0; Index < FileList->Count; Index++)
-      {
-        File = FileList->Files[Index];
-        if (IsRealFile(File->FileName))
-        {
-          CallBackFunc(Directory + File->FileName, File, Param);
-          // We should catch ESkipFile here as we do in ProcessFiles.
-          // Now we have to handle ESkipFile in every callback implementation.
-        }
-      }
-    }
-    __finally
+    TRemoteFile * File;
+    for (int Index = 0; Index < FileList->Count; Index++)
     {
-      delete FileList;
+      File = FileList->Files[Index];
+      if (IsRealFile(File->FileName))
+      {
+        CallBackFunc(Directory + File->FileName, File, Param);
+        // We should catch ESkipFile here as we do in ProcessFiles.
+        // Now we have to handle ESkipFile in every callback implementation.
+      }
     }
   }
 }
@@ -6349,53 +6320,45 @@ void TTerminal::DoSynchronizeCollectDirectory(TSynchronizeData Data)
 
         if (Modified || New)
         {
-          TSynchronizeChecklist::TItem * ChecklistItem = new TSynchronizeChecklist::TItem();
-          try
+          std::unique_ptr<TSynchronizeChecklist::TItem> ChecklistItem(new TSynchronizeChecklist::TItem());
+          ChecklistItem->IsDirectory = FileData->IsDirectory;
+
+          ChecklistItem->Info1 = FileData->Info;
+          ChecklistItem->FLocalLastWriteTime = FileData->LocalLastWriteTime;
+
+          if (Modified)
           {
-            ChecklistItem->IsDirectory = FileData->IsDirectory;
-
-            ChecklistItem->Info1 = FileData->Info;
-            ChecklistItem->FLocalLastWriteTime = FileData->LocalLastWriteTime;
-
-            if (Modified)
-            {
-              DebugAssert(!FileData->MatchingFile2.Directory.IsEmpty());
-              ChecklistItem->Info2 = FileData->MatchingFile2;
-              ChecklistItem->ImageIndex = FileData->MatchingRemoteFile2ImageIndex;
-              ChecklistItem->RemoteFile = FileData->MatchingRemoteFile2;
-            }
-            else
-            {
-              ChecklistItem->Info2.Directory = Data.Directory2;
-            }
-
-            if ((Data.Mode == smBoth) || (Data.Mode == smRemote))
-            {
-              ChecklistItem->Action =
-                (Modified ? TSynchronizeChecklist::saUploadUpdate : TSynchronizeChecklist::saUploadNew);
-              ChecklistItem->Checked =
-                (Modified || FLAGCLEAR(Data.Params, spExistingOnly)) &&
-                (!ChecklistItem->IsDirectory || FLAGCLEAR(Data.Params, spNoRecurse) ||
-                 FLAGSET(Data.Params, spSubDirs));
-            }
-            else if ((Data.Mode == smLocal) && FLAGCLEAR(Data.Params, spTimestamp))
-            {
-              ChecklistItem->Action = TSynchronizeChecklist::saDeleteLocal;
-              ChecklistItem->Checked =
-                FLAGSET(Data.Params, spDelete) &&
-                (!ChecklistItem->IsDirectory || FLAGCLEAR(Data.Params, spNoRecurse) ||
-                 FLAGSET(Data.Params, spSubDirs));
-            }
-
-            if (ChecklistItem->Action != TSynchronizeChecklist::saNone)
-            {
-              Data.Checklist->Add(ChecklistItem);
-              ChecklistItem = NULL;
-            }
+            DebugAssert(!FileData->MatchingFile2.Directory.IsEmpty());
+            ChecklistItem->Info2 = FileData->MatchingFile2;
+            ChecklistItem->ImageIndex = FileData->MatchingRemoteFile2ImageIndex;
+            ChecklistItem->RemoteFile = FileData->MatchingRemoteFile2;
           }
-          __finally
+          else
           {
-            delete ChecklistItem;
+            ChecklistItem->Info2.Directory = Data.Directory2;
+          }
+
+          if ((Data.Mode == smBoth) || (Data.Mode == smRemote))
+          {
+            ChecklistItem->Action =
+              (Modified ? TSynchronizeChecklist::saUploadUpdate : TSynchronizeChecklist::saUploadNew);
+            ChecklistItem->Checked =
+              (Modified || FLAGCLEAR(Data.Params, spExistingOnly)) &&
+              (!ChecklistItem->IsDirectory || FLAGCLEAR(Data.Params, spNoRecurse) ||
+               FLAGSET(Data.Params, spSubDirs));
+          }
+          else if ((Data.Mode == smLocal) && FLAGCLEAR(Data.Params, spTimestamp))
+          {
+            ChecklistItem->Action = TSynchronizeChecklist::saDeleteLocal;
+            ChecklistItem->Checked =
+              FLAGSET(Data.Params, spDelete) &&
+              (!ChecklistItem->IsDirectory || FLAGCLEAR(Data.Params, spNoRecurse) ||
+               FLAGSET(Data.Params, spSubDirs));
+          }
+
+          if (ChecklistItem->Action != TSynchronizeChecklist::saNone)
+          {
+            Data.Checklist->Add(ChecklistItem.release());
           }
         }
         else

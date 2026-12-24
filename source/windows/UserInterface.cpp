@@ -567,69 +567,51 @@ static void __fastcall ToolbarWriteString(const UnicodeString ToolbarName,
 //---------------------------------------------------------------------------
 UnicodeString __fastcall GetToolbarsLayoutStr(TControl * OwnerControl)
 {
-  UnicodeString Result;
-  TStrings * Storage = new TStringList();
-  try
-  {
-    TBCustomSavePositions(OwnerControl, ToolbarWriteInt, ToolbarWriteString,
-      Storage);
-    Storage->Values[PixelsPerInchKey] = SavePixelsPerInch(OwnerControl);
-    Result = Storage->CommaText;
-  }
-  __finally
-  {
-    delete Storage;
-  }
-  return Result;
+  std::unique_ptr<TStrings> Storage(new TStringList());
+  TBCustomSavePositions(OwnerControl, ToolbarWriteInt, ToolbarWriteString, Storage.get());
+  Storage->Values[PixelsPerInchKey] = SavePixelsPerInch(OwnerControl);
+  return Storage->CommaText;
 }
 //---------------------------------------------------------------------------
 void __fastcall LoadToolbarsLayoutStr(TControl * OwnerControl, UnicodeString LayoutStr)
 {
-  TStrings * Storage = CommaTextToStringList(LayoutStr);
-  try
+  std::unique_ptr<TStrings> Storage(CommaTextToStringList(LayoutStr));
+  TBCustomLoadPositions(OwnerControl, ToolbarReadInt, ToolbarReadString, Storage.get());
+  int PixelsPerInch = GetToolbarLayoutPixelsPerInch(Storage.get(), OwnerControl);
+  // Scale toolbars stretched to the first other toolbar to the right
+  if ((PixelsPerInch > 0) && (PixelsPerInch != GetControlPixelsPerInch(OwnerControl))) // optimization
   {
-    TBCustomLoadPositions(OwnerControl, ToolbarReadInt, ToolbarReadString,
-      Storage);
-    int PixelsPerInch = GetToolbarLayoutPixelsPerInch(Storage, OwnerControl);
-    // Scale toolbars stretched to the first other toolbar to the right
-    if ((PixelsPerInch > 0) && (PixelsPerInch != GetControlPixelsPerInch(OwnerControl))) // optimization
+    for (int Index = 0; Index < OwnerControl->ComponentCount; Index++)
     {
-      for (int Index = 0; Index < OwnerControl->ComponentCount; Index++)
+      TTBXToolbar * Toolbar =
+        dynamic_cast<TTBXToolbar *>(OwnerControl->Components[Index]);
+      if ((Toolbar != NULL) && Toolbar->Stretch &&
+          (Toolbar->OnGetBaseSize != NULL) &&
+          // we do not support floating of stretched toolbars
+          DebugAlwaysTrue(!Toolbar->Floating))
       {
-        TTBXToolbar * Toolbar =
-          dynamic_cast<TTBXToolbar *>(OwnerControl->Components[Index]);
-        if ((Toolbar != NULL) && Toolbar->Stretch &&
-            (Toolbar->OnGetBaseSize != NULL) &&
-            // we do not support floating of stretched toolbars
-            DebugAlwaysTrue(!Toolbar->Floating))
+        TTBXToolbar * FollowingToolbar = NULL;
+        for (int Index2 = 0; Index2 < OwnerControl->ComponentCount; Index2++)
         {
-          TTBXToolbar * FollowingToolbar = NULL;
-          for (int Index2 = 0; Index2 < OwnerControl->ComponentCount; Index2++)
+          TTBXToolbar * Toolbar2 =
+            dynamic_cast<TTBXToolbar *>(OwnerControl->Components[Index2]);
+          if ((Toolbar2 != NULL) && !Toolbar2->Floating &&
+              (Toolbar2->Parent == Toolbar->Parent) &&
+              (Toolbar2->DockRow == Toolbar->DockRow) &&
+              (Toolbar2->DockPos > Toolbar->DockPos) &&
+              ((FollowingToolbar == NULL) || (FollowingToolbar->DockPos > Toolbar2->DockPos)))
           {
-            TTBXToolbar * Toolbar2 =
-              dynamic_cast<TTBXToolbar *>(OwnerControl->Components[Index2]);
-            if ((Toolbar2 != NULL) && !Toolbar2->Floating &&
-                (Toolbar2->Parent == Toolbar->Parent) &&
-                (Toolbar2->DockRow == Toolbar->DockRow) &&
-                (Toolbar2->DockPos > Toolbar->DockPos) &&
-                ((FollowingToolbar == NULL) || (FollowingToolbar->DockPos > Toolbar2->DockPos)))
-            {
-              FollowingToolbar = Toolbar2;
-            }
+            FollowingToolbar = Toolbar2;
           }
+        }
 
-          if (FollowingToolbar != NULL)
-          {
-            int NewWidth = LoadDimension(Toolbar->Width, PixelsPerInch, Toolbar);
-            FollowingToolbar->DockPos += NewWidth - Toolbar->Width;
-          }
+        if (FollowingToolbar != NULL)
+        {
+          int NewWidth = LoadDimension(Toolbar->Width, PixelsPerInch, Toolbar);
+          FollowingToolbar->DockPos += NewWidth - Toolbar->Width;
         }
       }
     }
-  }
-  __finally
-  {
-    delete Storage;
   }
 }
 //---------------------------------------------------------------------------

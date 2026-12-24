@@ -853,17 +853,9 @@ public:
 
   void LoadFromFile(const UnicodeString FileName)
   {
-    TStringList * DumpLines = new TStringList();
-    RawByteString Dump;
-    try
-    {
-      DumpLines->LoadFromFile(FileName);
-      Dump = RawByteString(AnsiString(DumpLines->Text));
-    }
-    __finally
-    {
-      delete DumpLines;
-    }
+    std::unique_ptr<TStringList> DumpLines(new TStringList());
+    DumpLines->LoadFromFile(FileName);
+    RawByteString Dump(AnsiString(DumpLines->Text));
 
     Capacity = 20480;
     unsigned char Byte[3];
@@ -1202,50 +1194,38 @@ public:
   {
     DebugAssert(FRequests->Count);
     bool Result;
-    TSFTPQueuePacket * Request = NULL;
-    TSFTPPacket * Response = NULL;
-    try
+    std::unique_ptr<TSFTPQueuePacket> Request(static_cast<TSFTPQueuePacket*>(FRequests->Items[0]));
+    FRequests->Delete(0);
+    DebugAssert(Request.get() != NULL);
+    if (Token != NULL)
     {
-      Request = static_cast<TSFTPQueuePacket*>(FRequests->Items[0]);
-      FRequests->Delete(0);
-      DebugAssert(Request);
-      if (Token != NULL)
-      {
-        *Token = Request->Token;
-      }
-
-      Response = static_cast<TSFTPPacket*>(FResponses->Items[0]);
-      FResponses->Delete(0);
-      DebugAssert(Response);
-
-      ReceiveResponse(Request, Response, ExpectedType, AllowStatus, TryOnly);
-
-      if ((Response->Capacity == 0) && DebugAlwaysTrue(TryOnly))
-      {
-        FRequests->Insert(0, Request);
-        Request = NULL;
-        FResponses->Insert(0, Response);
-        Response = NULL;
-        Result = true;
-      }
-      else
-      {
-        if (Packet)
-        {
-          *Packet = *Response;
-        }
-
-        Result = !End(Response);
-        if (Result)
-        {
-          SendRequests();
-        }
-      }
+      *Token = Request->Token;
     }
-    __finally
+
+    std::unique_ptr<TSFTPPacket> Response(static_cast<TSFTPPacket*>(FResponses->Items[0]));
+    FResponses->Delete(0);
+    DebugAssert(Response.get() != NULL);
+
+    ReceiveResponse(Request.get(), Response.get(), ExpectedType, AllowStatus, TryOnly);
+
+    if ((Response->Capacity == 0) && DebugAlwaysTrue(TryOnly))
     {
-      delete Request;
-      delete Response;
+      FRequests->Insert(0, Request.release());
+      FResponses->Insert(0, Response.release());
+      Result = true;
+    }
+    else
+    {
+      if (Packet)
+      {
+        *Packet = *Response;
+      }
+
+      Result = !End(Response.get());
+      if (Result)
+      {
+        SendRequests();
+      }
     }
 
     return Result;
@@ -2792,24 +2772,19 @@ int __fastcall TSFTPFileSystem::ReceiveResponse(
   const TSFTPPacket * Packet, TSFTPPacket * Response, int ExpectedType,
   int AllowStatus, bool TryOnly)
 {
-  int Result;
   unsigned int MessageNumber = Packet->MessageNumber;
-  TSFTPPacket * AResponse = (Response ? Response : new TSFTPPacket());
-  try
+  std::unique_ptr<TSFTPPacket> ResponseOwner;
+  TSFTPPacket * AResponse = Response;
+  if (AResponse == NULL)
   {
-    Result = ReceivePacket(AResponse, ExpectedType, AllowStatus, TryOnly);
-    if (MessageNumber != AResponse->MessageNumber)
-    {
-      FTerminal->FatalError(NULL, FMTLOAD(SFTP_MESSAGE_NUMBER,
-        (static_cast<int>(AResponse->MessageNumber), static_cast<int>(MessageNumber))));
-    }
+    AResponse = new TSFTPPacket();
+    ResponseOwner.reset(AResponse);
   }
-  __finally
+  int Result = ReceivePacket(AResponse, ExpectedType, AllowStatus, TryOnly);
+  if (MessageNumber != AResponse->MessageNumber)
   {
-    if (!Response)
-    {
-      delete AResponse;
-    }
+    FTerminal->FatalError(NULL, FMTLOAD(SFTP_MESSAGE_NUMBER,
+      (static_cast<int>(AResponse->MessageNumber), static_cast<int>(MessageNumber))));
   }
   return Result;
 }
@@ -4141,55 +4116,49 @@ void __fastcall TSFTPFileSystem::ChangeFileProperties(const UnicodeString FileNa
 {
   DebugAssert(AProperties != NULL);
 
-  TRemoteFile * File;
+  TRemoteFile * AFile = NULL;
 
   UnicodeString RealFileName = LocalCanonify(FileName);
-  ReadFile(RealFileName, File);
+  ReadFile(RealFileName, AFile);
+  std::unique_ptr<TRemoteFile> File(AFile);
 
-  try
+  DebugAssert(File.get() != NULL);
+
+  if (File->IsDirectory && FTerminal->CanRecurseToDirectory(File.get()) && AProperties->Recursive)
   {
-    DebugAssert(File);
-
-    if (File->IsDirectory && FTerminal->CanRecurseToDirectory(File) && AProperties->Recursive)
+    try
     {
-      try
-      {
-        FTerminal->ProcessDirectory(FileName, FTerminal->ChangeFileProperties,
-          const_cast<TRemoteProperties *>(AProperties));
-      }
-      catch(...)
-      {
-        Action.Cancel();
-        throw;
-      }
+      FTerminal->ProcessDirectory(FileName, FTerminal->ChangeFileProperties,
+        const_cast<TRemoteProperties *>(AProperties));
     }
-
-    // SFTP can change owner and group at the same time only, not individually.
-    // Fortunately we know current owner/group, so if only one is present,
-    // we can supplement the other.
-    TRemoteProperties Properties(*AProperties);
-    if (Properties.Valid.Contains(vpGroup) &&
-        !Properties.Valid.Contains(vpOwner))
+    catch(...)
     {
-      Properties.Owner = File->Owner;
-      Properties.Valid << vpOwner;
+      Action.Cancel();
+      throw;
     }
-    else if (Properties.Valid.Contains(vpOwner) &&
-             !Properties.Valid.Contains(vpGroup))
-    {
-      Properties.Group = File->Group;
-      Properties.Valid << vpGroup;
-    }
-
-    TSFTPPacket Packet(SSH_FXP_SETSTAT);
-    AddPathString(Packet, RealFileName);
-    Packet.AddProperties(&Properties, *File->Rights, File->IsDirectory, FVersion, FUtfStrings, &Action);
-    SendPacketAndReceiveResponse(&Packet, &Packet, SSH_FXP_STATUS);
   }
-  __finally
+
+  // SFTP can change owner and group at the same time only, not individually.
+  // Fortunately we know current owner/group, so if only one is present,
+  // we can supplement the other.
+  TRemoteProperties Properties(*AProperties);
+  if (Properties.Valid.Contains(vpGroup) &&
+      !Properties.Valid.Contains(vpOwner))
   {
-    delete File;
+    Properties.Owner = File->Owner;
+    Properties.Valid << vpOwner;
   }
+  else if (Properties.Valid.Contains(vpOwner) &&
+           !Properties.Valid.Contains(vpGroup))
+  {
+    Properties.Group = File->Group;
+    Properties.Valid << vpGroup;
+  }
+
+  TSFTPPacket Packet(SSH_FXP_SETSTAT);
+  AddPathString(Packet, RealFileName);
+  Packet.AddProperties(&Properties, *File->Rights, File->IsDirectory, FVersion, FUtfStrings, &Action);
+  SendPacketAndReceiveResponse(&Packet, &Packet, SSH_FXP_STATUS);
 }
 //---------------------------------------------------------------------------
 bool __fastcall TSFTPFileSystem::LoadFilesProperties(TStrings * FileList)
