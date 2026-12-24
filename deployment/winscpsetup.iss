@@ -57,8 +57,6 @@
 #define TranslationFileMask "WinSCP.???"
 #define MainFileName "WinSCP.exe"
 #define MainFileSource BinariesDir+"\"+MainFileName
-#define ShellExtFileName "DragExt.dll"
-#define ShellExtFileSource BinariesDir+"\"+ShellExtFileName
 #define ShellExt64FileName "DragExt64.dll"
 #define ShellExt64FileSource BinariesDir64+"\"+ShellExt64FileName
 #define ConsoleFileSource BinariesDir+"\WinSCP.com"
