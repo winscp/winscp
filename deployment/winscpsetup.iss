@@ -97,6 +97,9 @@
 [Setup]
 AppId={#AppId}
 AppName=WinSCP
+SetupArchitecture=x64
+ArchitecturesInstallIn64BitMode=
+ArchitecturesAllowed=x64compatible and x86compatible
 AppPublisher=Martin Prikryl
 AppPublisherURL={#WebRoot}
 AppSupportURL={#WebForum}
