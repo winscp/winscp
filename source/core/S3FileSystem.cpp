@@ -464,6 +464,18 @@ TS3FileSystem::~TS3FileSystem()
   UnregisterFromNeonDebug(FTerminal);
 }
 //---------------------------------------------------------------------------
+static UTF8String CheckRegion(const UnicodeString & Region)
+{
+  UTF8String Result = UTF8String(Region);
+  if (Result.Length() > S3_MAX_REGION_LENGTH)
+  {
+    throw Exception(
+      FORMAT(L"Region length (%d) exceeds maximum supported length (%d).",
+        (Result.Length(), S3_MAX_REGION_LENGTH)));
+  }
+  return Result;
+}
+//---------------------------------------------------------------------------
 void __fastcall TS3FileSystem::Open()
 {
 
@@ -471,6 +483,7 @@ void __fastcall TS3FileSystem::Open()
   FNeonSession = NULL;
   FCurrentDirectory = L"";
   FAuthRegion = DefaultStr(FTerminal->SessionData->S3DefaultRegion, S3LibDefaultRegion());
+  CheckRegion(FAuthRegion);
 
   RequireNeon(FTerminal);
 
@@ -617,7 +630,9 @@ void TS3FileSystem::SetCredentials(
   FAccessKeyId = UTF8String(AccessKeyId);
   if (FAccessKeyId.Length() > S3_MAX_ACCESS_KEY_ID_LENGTH)
   {
-    FAccessKeyId.SetLength(S3_MAX_ACCESS_KEY_ID_LENGTH);
+    throw Exception(
+      FORMAT(L"Access key ID length (%d) exceeds maximum supported length (%d).",
+        (FAccessKeyId.Length(), S3_MAX_ACCESS_KEY_ID_LENGTH)));
   }
   FSecretAccessKey = UTF8String(SecretAccessKey);
 
@@ -1091,11 +1106,7 @@ TLibS3BucketContext TS3FileSystem::GetBucketContext(const UnicodeString & Bucket
     Result.accessKeyId = FAccessKeyId.c_str();
     Result.secretAccessKey = FSecretAccessKey.c_str();
     Result.securityToken = FSecurityToken;
-    Result.AuthRegionBuf = UTF8String(Region);
-    if (Result.AuthRegionBuf.Length() > S3_MAX_REGION_LENGTH)
-    {
-      Result.AuthRegionBuf.SetLength(S3_MAX_REGION_LENGTH);
-    }
+    Result.AuthRegionBuf = CheckRegion(Region);
     Result.authRegion = Result.AuthRegionBuf.c_str();
     Result.service = NULL;
 
@@ -1114,7 +1125,7 @@ TLibS3BucketContext TS3FileSystem::GetBucketContext(const UnicodeString & Bucket
         FTerminal->LogEvent(FORMAT("Will use region \"%s\" for bucket \"%s\" from now on.", (Data.RegionDetail, BucketName)));
         FRegions.insert(std::make_pair(BucketName, Data.RegionDetail));
 
-        Result.AuthRegionBuf = UTF8String(Data.RegionDetail);
+        Result.AuthRegionBuf = CheckRegion(Data.RegionDetail);
         Result.authRegion = Result.AuthRegionBuf.c_str();
       }
       // happens with newly created buckets (and happens before the region redirect)
@@ -1481,6 +1492,7 @@ void TS3FileSystem::HandleNonBucketStatus(TLibS3CallbackData & Data, bool & Retr
       (FAuthRegion != Data.RegionDetail))
   {
     FTerminal->LogEvent(FORMAT("Will use authentication region \"%s\" from now on.", (Data.RegionDetail)));
+    CheckRegion(Data.RegionDetail);
     FAuthRegion = Data.RegionDetail;
     Retry = true;
   }

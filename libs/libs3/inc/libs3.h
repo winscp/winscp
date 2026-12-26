@@ -247,8 +247,9 @@ extern "C" {
 #define S3_DEFAULT_REGION                  "us-east-1"
 
 // WINSCP
-// according to https://docs.aws.amazon.com/IAM/latest/APIReference/API_AccessKey.html max length is nowadays 128
-#define S3_MAX_ACCESS_KEY_ID_LENGTH 128
+// according to https://docs.aws.amazon.com/IAM/latest/APIReference/API_AccessKey.html max length is 128,
+// but S3-compatible providers may use longer keys
+#define S3_MAX_ACCESS_KEY_ID_LENGTH 512
 #define S3_MAX_REGION_LENGTH 32
 
 
