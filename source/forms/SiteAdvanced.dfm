@@ -1822,7 +1822,7 @@ object SiteAdvancedDialog: TSiteAdvancedDialog
             Top = 87
             Width = 207
             Height = 23
-            MaxLength = 100
+            MaxLength = 512
             TabOrder = 2
             Text = 'TunnelUserNameEdit'
             OnChange = DataChange
