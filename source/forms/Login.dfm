@@ -225,7 +225,7 @@ object LoginDialog: TLoginDialog
           Top = 134
           Width = 184
           Height = 23
-          MaxLength = 128
+          MaxLength = 512
           TabOrder = 7
           Text = 'UserNameEdit'
           OnChange = DataChange
