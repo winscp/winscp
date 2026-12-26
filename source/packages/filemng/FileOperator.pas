@@ -146,12 +146,11 @@ uses
 
 procedure TFileOperator.SetOperation( Value :TFileOperatorOperation );
 begin
- with FData do
   case Value of
-    fooCopy : wFunc := FO_COPY;
-    fooDelete : wFunc := FO_DELETE;
-    fooRename : wFunc := FO_RENAME;
-    fooMove : wFunc := FO_MOVE;
+    fooCopy : FData.wFunc := FO_COPY;
+    fooDelete : FData.wFunc := FO_DELETE;
+    fooRename : FData.wFunc := FO_RENAME;
+    fooMove : FData.wFunc := FO_MOVE;
   end;
 end; {SetOperation}
 
@@ -217,10 +216,10 @@ end;
 
 procedure TFileOperator.SetOperFlag( F :Cardinal; V :Boolean );
 begin
- with FData do
   if V then
-  fFlags := fFlags or F
-  else fFlags := fFlags and ( not F );
+    FData.fFlags := FData.fFlags or F
+  else
+    FData.fFlags := FData.fFlags and ( not F );
 end;
 
 
@@ -235,26 +234,25 @@ begin
 end; {Create}
 
 
-function TFileOperator.Execute : Boolean;
-Var SFrom : String;
-    sTo   : String;
-
-Function ConvertOperand(List : TStringList) : String;
-Var i : Integer;
-Begin
+function ConvertOperand(List : TStringList) : String;
+var
+  i : Integer;
+begin
   Result := '';
-  For i := 0 to Pred(List.Count) Do
-  Begin
+  for i := 0 to Pred(List.Count) do
+  begin
     // SHFileOperation does not support long paths anyway
     Result := Result + ApiPath(List[i]);
     SetLength(Result, Succ(Length(Result)));
     Result[Length(Result)] := #0;
-  End;
+  end;
   SetLength(Result, Succ(Length(Result)));
   Result[Length(Result)] := #0;
-End; {ConvertOperand}
+end; {ConvertOperand}
 
-
+function TFileOperator.Execute : Boolean;
+Var SFrom : String;
+    sTo   : String;
 begin {Execute}
   SFrom := ConvertOperand(FFrom);
   STo   := ConvertOperand(FTo);

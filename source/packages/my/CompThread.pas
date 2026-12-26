@@ -82,17 +82,19 @@ begin
 end;
 
 function ThreadWndProc(Window: HWND; Message: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
+var
+  CompThread: TCompThread;
 begin
   case Message of
     CM_EXECPROC:
-      with TCompThread(lParam) do
       begin
+        CompThread := TCompThread(lParam);
         Result := 0;
         try
-          FSynchronizeException := nil;
-          FMethod;
+          CompThread.FSynchronizeException := nil;
+          CompThread.FMethod;
         except
-          FSynchronizeException := AcquireExceptionObject;
+          CompThread.FSynchronizeException := AcquireExceptionObject;
         end;
       end;
     CM_DESTROYWINDOW:
@@ -125,26 +127,25 @@ var
     lpszMenuName: nil;
     lpszClassName: 'TThreadWindow');
 
-procedure AddThread;
-
-  function AllocateWindow: HWND;
-  var
-    TempClass: TWndClass;
-    ClassRegistered: Boolean;
+function AllocateWindow: HWND;
+var
+  TempClass: TWndClass;
+  ClassRegistered: Boolean;
+begin
+  ThreadWindowClass.hInstance := HInstance;
+  ClassRegistered := GetClassInfo(HInstance, ThreadWindowClass.lpszClassName,
+    TempClass);
+  if not ClassRegistered or (TempClass.lpfnWndProc <> @ThreadWndProc) then
   begin
-    ThreadWindowClass.hInstance := HInstance;
-    ClassRegistered := GetClassInfo(HInstance, ThreadWindowClass.lpszClassName,
-      TempClass);
-    if not ClassRegistered or (TempClass.lpfnWndProc <> @ThreadWndProc) then
-    begin
-      if ClassRegistered then
-        Windows.UnregisterClass(ThreadWindowClass.lpszClassName, HInstance);
-      Windows.RegisterClass(ThreadWindowClass);
-    end;
-    Result := CreateWindow(ThreadWindowClass.lpszClassName, '', 0,
-      0, 0, 0, 0, 0, 0, HInstance, nil);
+    if ClassRegistered then
+      Windows.UnregisterClass(ThreadWindowClass.lpszClassName, HInstance);
+    Windows.RegisterClass(ThreadWindowClass);
   end;
+  Result := CreateWindow(ThreadWindowClass.lpszClassName, '', 0,
+    0, 0, 0, 0, 0, 0, HInstance, nil);
+end;
 
+procedure AddThread;
 begin
   EnterCriticalSection(ThreadLock);
   try

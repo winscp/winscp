@@ -419,106 +419,105 @@ begin
     MouseHookHandle := 0;
   end
     else
-  with MouseHookDragDrop do
   begin
     MouseHookStruct := TMouseHookStruct(Pointer(lparam)^);
-    if ((FDragDetectStatus = ddsRight) and (wParam = WM_LBUTTONDOWN)) or
-       ((FDragDetectStatus = ddsLeft) and (wParam = WM_RBUTTONDOWN)) then
+    if ((MouseHookDragDrop.FDragDetectStatus = ddsRight) and (wParam = WM_LBUTTONDOWN)) or
+       ((MouseHookDragDrop.FDragDetectStatus = ddsLeft) and (wParam = WM_RBUTTONDOWN)) then
     begin
-      FPressedButton := 2;
-      FDragDetectStatus := ddsCancelled;
-      if Assigned(FOnDragDetect) then
+      MouseHookDragDrop.FPressedButton := 2;
+      MouseHookDragDrop.FDragDetectStatus := ddsCancelled;
+      if Assigned(MouseHookDragDrop.FOnDragDetect) then
       begin
         if HiWord(DWord(GetKeyState(VK_SHIFT))) <> 0 then grfKeyState:=MK_SHIFT
           else grfKeyState := 0;
         if HiWord(DWord(GetKeyState(VK_CONTROL))) <> 0 then
           grfKeyState := grfKeyState or MK_CONTROL;
-        FOnDragDetect(grfKeyState,
-          FDragDropControl.ScreenToClient(FDragDetectStart),
-          FDragDropControl.ScreenToClient(MouseHookStruct.pt),
-          FDragDetectStatus);
+        MouseHookDragDrop.FOnDragDetect(grfKeyState,
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookStruct.pt),
+          MouseHookDragDrop.FDragDetectStatus);
       end;
       exit;
     end;
     if ((wParam = WM_LBUTTONDOWN) or (wParam = WM_RBUTTONDOWN)) and
-       (FDragDetectStatus = ddsCancelled) then
+       (MouseHookDragDrop.FDragDetectStatus = ddsCancelled) then
     begin
-      FPressedButton:=2;
+      MouseHookDragDrop.FPressedButton:=2;
       exit;
     end;
-    if (FDragDetectStatus = ddsCancelled) and
+    if (MouseHookDragDrop.FDragDetectStatus = ddsCancelled) and
        ((wParam = WM_LBUTTONUP) or (wParam = WM_RBUTTONUP)) then
     begin
-      Dec(FPressedButton);
-      if FPressedButton <= 0 then
+      Dec(MouseHookDragDrop.FPressedButton);
+      if MouseHookDragDrop.FPressedButton <= 0 then
       begin
         UnHookWindowsHookEx(MouseHookHandle);
         MouseHookHandle := 0;
-        FDragDetectStatus := ddsNone;
-        if Assigned(FOnDragDetect) then
+        MouseHookDragDrop.FDragDetectStatus := ddsNone;
+        if Assigned(MouseHookDragDrop.FOnDragDetect) then
         begin
           if HiWord(DWord(GetKeyState(VK_SHIFT))) <> 0 then grfKeyState := MK_SHIFT
             else grfKeyState := 0;
           if HiWord(DWord(GetKeyState(VK_CONTROL))) <> 0 then
             grfKeyState := grfKeyState or MK_CONTROL;
-          FOnDragDetect(grfKeyState,
-            FDragDropControl.ScreenToClient(FDragDetectStart),
-            FDragDropControl.ScreenToClient(MouseHookStruct.pt),
-            FDragDetectStatus);
+          MouseHookDragDrop.FOnDragDetect(grfKeyState,
+            MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+            MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookStruct.pt),
+            MouseHookDragDrop.FDragDetectStatus);
         end;
       end;
       exit;
     end;
-    if ((FDragDetectStatus = ddsRight) and (wParam = WM_RBUTTONUP)) or
-       ((FDragDetectStatus = ddsLeft) and (wParam = WM_LBUTTONUP)) then
+    if ((MouseHookDragDrop.FDragDetectStatus = ddsRight) and (wParam = WM_RBUTTONUP)) or
+       ((MouseHookDragDrop.FDragDetectStatus = ddsLeft) and (wParam = WM_LBUTTONUP)) then
     begin
       UnHookWindowsHookEx(MouseHookHandle);
       MouseHookHandle := 0;
-      FDragDetectStatus := ddsNone;
-      if Assigned(FOnDragDetect) then
+      MouseHookDragDrop.FDragDetectStatus := ddsNone;
+      if Assigned(MouseHookDragDrop.FOnDragDetect) then
       begin
         if HiWord(DWord(GetKeyState(VK_SHIFT))) <> 0 then grfKeyState := MK_SHIFT
           else grfKeyState := 0;
         if HiWord(DWord(GetKeyState(VK_CONTROL))) <> 0 then
           grfKeyState := grfKeyState or MK_CONTROL;
-        FOnDragDetect(grfKeyState,
-          FDragDropControl.ScreenToClient(FDragDetectStart),
-          FDragDropControl.ScreenToClient(MouseHookStruct.pt),
-          FDragDetectStatus);
+        MouseHookDragDrop.FOnDragDetect(grfKeyState,
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookStruct.pt),
+          MouseHookDragDrop.FDragDetectStatus);
       end;
       exit;
     end;
-    if ((Abs(FDragDetectStart.X - MouseHookStruct.pt.x) > DragDetectDelta) or
-        (Abs(FDragDetectStart.Y - MouseHookStruct.pt.y) > DragDetectDelta)) and
-       ((FDragDetectStatus = ddsRight) or (FDragDetectStatus = ddsLeft)) then
+    if ((Abs(MouseHookDragDrop.FDragDetectStart.X - MouseHookStruct.pt.x) > MouseHookDragDrop.DragDetectDelta) or
+        (Abs(MouseHookDragDrop.FDragDetectStart.Y - MouseHookStruct.pt.y) > MouseHookDragDrop.DragDetectDelta)) and
+       ((MouseHookDragDrop.FDragDetectStatus = ddsRight) or (MouseHookDragDrop.FDragDetectStatus = ddsLeft)) then
     begin
-      FDragDetectStatus := ddsDrag;
+      MouseHookDragDrop.FDragDetectStatus := ddsDrag;
       UnHookWindowsHookEx(MouseHookHandle);
       MouseHookHandle := 0;
-      if Assigned(FOnDragDetect) then
+      if Assigned(MouseHookDragDrop.FOnDragDetect) then
       begin
         if HiWord(DWord(GetKeyState(VK_SHIFT))) <> 0 then grfKeyState := MK_SHIFT
           else grfKeyState := 0;
         if HiWord(DWord(GetKeyState(VK_CONTROL))) <> 0 then
           grfKeyState := grfKeyState or MK_CONTROL;
-        FOnDragDetect(grfKeyState,
-          FDragDropControl.ScreenToClient(FDragDetectStart),
-          FDragDropControl.ScreenToClient(MouseHookStruct.pt),
-          FDragDetectStatus);
+        MouseHookDragDrop.FOnDragDetect(grfKeyState,
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+          MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookStruct.pt),
+          MouseHookDragDrop.FDragDetectStatus);
       end;
-      if FDragDetectStatus<>ddsNone then
+      if MouseHookDragDrop.FDragDetectStatus<>ddsNone then
       begin
-        FDragDetectStatus := ddsNone;
-        if Assigned(FOnDragDetect) then
+        MouseHookDragDrop.FDragDetectStatus := ddsNone;
+        if Assigned(MouseHookDragDrop.FOnDragDetect) then
         begin
           if HiWord(DWord(GetKeyState(VK_SHIFT))) <> 0 then grfKeyState:=MK_SHIFT
             else grfKeyState := 0;
           if HiWord(DWord(GetKeyState(VK_CONTROL))) <> 0 then
             grfKeyState := grfKeyState or MK_CONTROL;
-          FOnDragDetect(grfKeyState,
-            FDragDropControl.ScreenToClient(FDragDetectStart),
-            FDragDropControl.ScreenToClient(MouseHookStruct.pt),
-            FDragDetectStatus);
+          MouseHookDragDrop.FOnDragDetect(grfKeyState,
+            MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+            MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookStruct.pt),
+            MouseHookDragDrop.FDragDetectStatus);
         end;
       end;
     end;
@@ -1208,14 +1207,11 @@ var
   Ptr: Pointer;
 begin
   Result := 0;
-  with FormatEtc do
-  begin
-    cfFormat := CF_PREFERREDDROPEFFECT;
-    ptd := nil;
-    dwAspect := DVASPECT_CONTENT;
-    lindex := -1;
-    tymed := TYMED_HGLOBAL;
-  end;
+  FormatEtc.cfFormat := CF_PREFERREDDROPEFFECT;
+  FormatEtc.ptd := nil;
+  FormatEtc.dwAspect := DVASPECT_CONTENT;
+  FormatEtc.lindex := -1;
+  FormatEtc.tymed := TYMED_HGLOBAL;
   if DataObj.GetData(FormatEtc, StgMedium) = S_OK then
   begin
     try
@@ -1330,6 +1326,22 @@ begin
   TermScroll(False);
 end;
 
+function BuildMenuItemInfo(ACaption: string; ShowDefault: Boolean; ACommand: UInt; ASeparator: Boolean): TMenuItemInfo;
+begin
+  // Result.cbSize := SizeOf(MenuItemInfo);
+  Result.cbSize := 44; // Required for Windows 95
+  Result.fMask := MIIM_ID or MIIM_STATE or MIIM_TYPE;
+  if ASeparator then Result.fType := MFT_SEPARATOR
+    else Result.fType := MFT_STRING;
+  if ShowDefault then Result.fState := MFS_ENABLED or MFS_Default
+    else Result.fState := MFS_ENABLED;
+  Result.wID := ACommand;
+  Result.hSubMenu := 0;
+  Result.hbmpChecked := 0;
+  Result.hbmpUnchecked := 0;
+  Result.dwTypeData := PChar(ACaption);
+end;
+
 function TDropTarget.Drop(const DataObj: IDataObject; grfKeyState: LongInt; pt: TPoint; var dwEffect: LongInt): HResult;
 // Instructs drop target to handle the datas which are dropped on it.
 var
@@ -1337,26 +1349,6 @@ var
   Cmd: Cardinal;
   mcursor: TCursor;
   KeyState: Integer;
-
-  function BuildMenuItemInfo(ACaption: string; ShowDefault: Boolean; ACommand: UInt; ASeparator: Boolean): TMenuItemInfo;
-  begin
-    with Result do
-    begin
-      // cbSize := SizeOf(MenuItemInfo);
-      cbSize := 44; // Required for Windows 95
-      fMask := MIIM_ID or MIIM_STATE or MIIM_TYPE;
-      if ASeparator then fType := MFT_SEPARATOR
-        else fType:=MFT_STRING;
-      if ShowDefault then fState := MFS_ENABLED or MFS_Default
-        else fState := MFS_ENABLED;
-      wID := ACommand;
-      hSubMenu := 0;
-      hbmpChecked := 0;
-      hbmpUnchecked := 0;
-      dwTypeData := PChar(ACaption);
-    end;
-  end;
-
 begin
   Result := E_Fail; // Should return DRAGDROP_S_CANCEL when the menu is canceled
   if FOwner.FContextMenu then KeyState := grfKeyState or MK_RBUTTON
@@ -1477,15 +1469,15 @@ begin
 end;
 
 procedure TScrollDetectArea.AssignTo(Dest: TPersistent);
+var
+  DestArea: TScrollDetectArea;
 begin
   if Dest is TScrollDetectArea then
   begin
-    with TScrollDetectArea(Dest) do
-    begin
-      FMargin := Self.FMargin;
-      FRange := Self.FRange;
-      Change;
-    end;
+    DestArea := TScrollDetectArea(Dest);
+    DestArea.FMargin := FMargin;
+    DestArea.FRange := FRange;
+    DestArea.Change;
   end
     else
   inherited AssignTo(Dest);
@@ -1552,19 +1544,19 @@ begin
 end;
 
 procedure TScrollDetectOptions.AssignTo(Dest: TPersistent);
+var
+  DestOptions: TScrollDetectOptions;
 begin
   if Dest is TScrollDetectOptions then
   begin
-    with TScrollDetectOptions(Dest) do
-    begin
-      FScrollDelay := Self.FScrollDelay;
-      FStartDelay := Self.FStartDelay;
-      FLeft.AssignTo(Self.FLeft);
-      FTop.AssignTo(Self.FTop);
-      FRight.AssignTo(Self.FRight);
-      FBottom.AssignTo(Self.FBottom);
-      Change;
-    end;
+    DestOptions := TScrollDetectOptions(Dest);
+    DestOptions.FScrollDelay := FScrollDelay;
+    DestOptions.FStartDelay := FStartDelay;
+    DestOptions.FLeft.AssignTo(FLeft);
+    DestOptions.FTop.AssignTo(FTop);
+    DestOptions.FRight.AssignTo(FRight);
+    DestOptions.FBottom.AssignTo(FBottom);
+    DestOptions.Change;
   end
     else
   inherited AssignTo(Dest);
@@ -1632,110 +1624,107 @@ procedure TDragDrop.WndMethod(var Msg: TMessage); // message-hook to receive DDM
 var
   mcursor: TCursor;
 begin
-  with Msg do
+  Msg.Result := CallWindowProc(OldWndProc, DragDropControl.Handle, Msg.Msg, Msg.wParam, Msg.LParam);
+  if Msg.Msg = DDM_ProcessDropped then
   begin
-    Result := CallWindowProc(OldWndProc, DragDropControl.Handle, Msg, wParam, LParam);
-    if Msg = DDM_ProcessDropped then
+    if (RenderDataOn = rdoDropAsync) or (RenderDataOn = rdoEnterAndDropAsync) then
     begin
-      if (RenderDataOn = rdoDropAsync) or (RenderDataOn = rdoEnterAndDropAsync) then
-      begin
-        // Set hourglass-cursor
-        mcursor := Screen.Cursor;
-        Screen.Cursor := crHourGlass;
-        try
-          var dwEffectDummy: LongInt;
-          FDropTarget.RenderDropped(FDataObj, FgrfKeyState, Fpt, dwEffectDummy);
-          FDataObj._Release;
-        finally
-          // Set old cursor
-          Screen.Cursor := mcursor;
-        end;
+      // Set hourglass-cursor
+      mcursor := Screen.Cursor;
+      Screen.Cursor := crHourGlass;
+      try
+        var dwEffectDummy: LongInt;
+        FDropTarget.RenderDropped(FDataObj, FgrfKeyState, Fpt, dwEffectDummy);
+        FDataObj._Release;
+      finally
+        // Set old cursor
+        Screen.Cursor := mcursor;
       end;
-      if Assigned(FOnProcessDropped) then
-      begin
-        FOnProcessDropped(Self, FgrfKeyState, FDragDropControl.ScreenToClient(Fpt), FdwEffect);
-      end;
-      FAvailableDropEffects := 0;
-      FInternalSource := nil;
     end;
-    case Msg of
-      WM_DESTROY:
+    if Assigned(FOnProcessDropped) then
+    begin
+      FOnProcessDropped(Self, FgrfKeyState, FDragDropControl.ScreenToClient(Fpt), FdwEffect);
+    end;
+    FAvailableDropEffects := 0;
+    FInternalSource := nil;
+  end;
+  case Msg.Msg of
+    WM_DESTROY:
+      begin
+        if FRegistered then
         begin
-          if FRegistered then
+          CoLockObjectExternal(FDropTarget, False, False);
+          if (not FDragDropControl.HandleAllocated) or
+             (FDragDropControl.HandleAllocated and
+             (RevokeDragDrop(FDragDropControl.Handle) = S_OK)) then
           begin
-            CoLockObjectExternal(FDropTarget, False, False);
-            if (not FDragDropControl.HandleAllocated) or
-               (FDragDropControl.HandleAllocated and
-               (RevokeDragDrop(FDragDropControl.Handle) = S_OK)) then
-            begin
-              FRegistered:=False;
-            end;
+            FRegistered:=False;
           end;
-          FMessageHooked := False;
         end;
-      WM_LBUTTONDOWN, WM_RBUTTONDOWN:
+        FMessageHooked := False;
+      end;
+    WM_LBUTTONDOWN, WM_RBUTTONDOWN:
+      begin
+        if FAutoDetectDnD and (FDragDetectStatus = ddsNone) and
+           (FSourceEffects <> 0) then
         begin
-          if FAutoDetectDnD and (FDragDetectStatus = ddsNone) and
-             (FSourceEffects <> 0) then
+          if Msg.Msg = WM_LBUTTONDOWN then FDragDetectStatus := ddsLeft
+            else FDragDetectStatus := ddsRight;
+          GetCursorPos(FDragDetectStart);
+          if Assigned(FOnDragDetect) then
           begin
-            if Msg = WM_LBUTTONDOWN then FDragDetectStatus := ddsLeft
-              else FDragDetectStatus := ddsRight;
-            GetCursorPos(FDragDetectStart);
-            if Assigned(FOnDragDetect) then
+             FOnDragDetect(Msg.wParam,
+               FDragDropControl.ScreenToClient(FDragDetectStart),
+               FDragDropControl.ScreenToClient(FDragDetectStart),
+               FDragDetectStatus);
+          end;
+          if MouseHookHandle <> 0 then
+          begin // MouseHookProc is used by another component ...
+            UnHookWindowsHookEx(MouseHookHandle);
+            MouseHookHandle := 0;
+            if Assigned(MouseHookDragDrop) then
             begin
-               FOnDragDetect(wparam,
-                 FDragDropControl.ScreenToClient(FDragDetectStart),
-                 FDragDropControl.ScreenToClient(FDragDetectStart),
-                 FDragDetectStatus);
-            end;
-            if MouseHookHandle <> 0 then
-            begin // MouseHookProc is used by another component ...
-              UnHookWindowsHookEx(MouseHookHandle);
-              MouseHookHandle := 0;
-              if Assigned(MouseHookDragDrop) then
+              MouseHookDragDrop.FDragDetectStatus := ddsNone;
+              if Assigned(MouseHookDragDrop.FOnDragDetect) then
               begin
-                MouseHookDragDrop.FDragDetectStatus := ddsNone;
-                if Assigned(MouseHookDragDrop.FOnDragDetect) then
-                begin
-                  MouseHookDragDrop.FOnDragDetect(
-                    wparam,
-                    MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
-                    MouseHookDragDrop.FDragDropControl.ScreenToClient(FDragDetectStart),
-                    MouseHookDragDrop.FDragDetectStatus);
-                end;
+                MouseHookDragDrop.FOnDragDetect(
+                  Msg.wParam,
+                  MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+                  MouseHookDragDrop.FDragDropControl.ScreenToClient(FDragDetectStart),
+                  MouseHookDragDrop.FDragDetectStatus);
               end;
             end;
-            MouseHookDragDrop := Self;
-            MouseHookHandle := SetWindowsHookEx(WH_MOUSE, MouseHookProc, LongWord(HInstance), 0);
           end;
+          MouseHookDragDrop := Self;
+          MouseHookHandle := SetWindowsHookEx(WH_MOUSE, MouseHookProc, LongWord(HInstance), 0);
         end;
-      WM_HSCROLL:
-        if LOWORD(wParam) <> SB_ENDSCROLL then FTargetScrolling := FTargetScrolling or 1
-          else FTargetScrolling := FTargetScrolling and not 1;
-      WM_VSCROLL:
+      end;
+    WM_HSCROLL:
+      if LOWORD(Msg.wParam) <> SB_ENDSCROLL then FTargetScrolling := FTargetScrolling or 1
+        else FTargetScrolling := FTargetScrolling and not 1;
+    WM_VSCROLL:
+      begin
+        if LOWORD(Msg.wParam) <> SB_ENDSCROLL then FTargetScrolling := FTargetScrolling or 2
+          else FTargetScrolling := FTargetScrolling and not 2;
+      end;
+    WM_MOUSEMOVE:
+      if (MouseHookHandle <> 0) and (Msg.wParam and (MK_LBUTTON or MK_RBUTTON) = 0) then
+      begin
+        UnHookWindowsHookEx(MouseHookHandle);
+        MouseHookHandle := 0;
+        if Assigned(MouseHookDragDrop) then
         begin
-          if LOWORD(wParam) <> SB_ENDSCROLL then FTargetScrolling := FTargetScrolling or 2
-            else FTargetScrolling := FTargetScrolling and not 2;
-        end;
-      WM_MOUSEMOVE:
-        if (MouseHookHandle <> 0) and (wParam and (MK_LBUTTON or MK_RBUTTON) = 0) then
-        begin
-          UnHookWindowsHookEx(MouseHookHandle);
-          MouseHookHandle := 0;
-          if Assigned(MouseHookDragDrop) then
+          MouseHookDragDrop.FDragDetectStatus := ddsNone;
+          if Assigned(MouseHookDragDrop.FOnDragDetect) then
           begin
-            MouseHookDragDrop.FDragDetectStatus := ddsNone;
-            if Assigned(MouseHookDragDrop.FOnDragDetect) then
-            begin
-              MouseHookDragDrop.FOnDragDetect(wparam,
-                MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
-                MouseHookDragDrop.FDragDropControl.ScreenToClient(FDragDetectStart),
-                MouseHookDragDrop.FDragDetectStatus);
-            end;
+            MouseHookDragDrop.FOnDragDetect(Msg.wParam,
+              MouseHookDragDrop.FDragDropControl.ScreenToClient(MouseHookDragDrop.FDragDetectStart),
+              MouseHookDragDrop.FDragDropControl.ScreenToClient(FDragDetectStart),
+              MouseHookDragDrop.FDragDetectStatus);
           end;
-          MouseHookDragDrop := nil;
         end;
-    end;
+        MouseHookDragDrop := nil;
+      end;
   end;
 end;
 

@@ -432,29 +432,28 @@ end;
 procedure TCustomListViewColProperties.SetRuntimeVisible(
   Index: Integer; Value: Boolean; SaveWidth: Boolean);
 var
+  Column: TListColumn;
   Properties: TCustomListViewColProperty;
 begin
   // This is probably only ever called from file panels (DirViews)
   // as other uses ("sychronization checklist" and "file find")
   // have FListViewManaged = False and never change Visible property
   // (though user can hide some columns manually in configuration storage)
-  with GetColumn(Index) do
+  Column := GetColumn(Index);
+  Properties := GetProperties(Index);
+  if Value then
   begin
-    Properties := GetProperties(Index);
-    if Value then
-    begin
-      MaxWidth := Properties.MaxWidth;
-      MinWidth := Properties.MinWidth;
-      Width := Properties.Width;
-    end
-      else
-    begin
-      if SaveWidth then
-        Properties.Width := Width;
-      MaxWidth := 1;
-      MinWidth := 0;
-      Width := 0
-    end;
+    Column.MaxWidth := Properties.MaxWidth;
+    Column.MinWidth := Properties.MinWidth;
+    Column.Width := Properties.Width;
+  end
+    else
+  begin
+    if SaveWidth then
+      Properties.Width := Column.Width;
+    Column.MaxWidth := 1;
+    Column.MinWidth := 0;
+    Column.Width := 0
   end;
 end;
 

@@ -92,6 +92,10 @@ type
     procedure SetSubTree(Value: Boolean);
     procedure SetEnabled(Value: Boolean);
     procedure SaveOSError;
+    function StartMonitor(const Directory: string; ForceSubTree: Boolean; Handles: PWOHandleArray): THandle;
+    function UpdateSubdirectories(Directory: Integer; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
+    function Notify(Directory: Integer; Handle: THandle; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
+    function CheckAllObjects(DirCount: Integer; DirHandles: PWOHandleArray; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
   protected
     procedure Execute; override;
     procedure Update;
@@ -423,212 +427,210 @@ end;
 // In practice WaitForMultipleObjects is used to wait for any of the conditions
 // to be signalled, and the returned value used to determine which event occurred.
 
+function TDiscMonitorThread.StartMonitor(const Directory: string; ForceSubTree: Boolean; Handles: PWOHandleArray): THandle;
+// There appears to be a bug in win 95 where the bWatchSubTree parameter
+// of FindFirstChangeNotification which is a BOOL only accepts values of
+// 0 and 1 as valid, rather than 0 and any non-0 value as it should.  In D2
+// BOOL was defined as 0..1 so the code worked, in D3 it is 0..-1 so
+// fails. The result is FindF... produces and error message.  This fix (bodge) is
+// needed to produce a 0,1 bool pair, rather that 0,-1 as declared in D3
+{$IFDEF BUGFIX}
+const R : array[False..True] of TWinBOOL = (WinFalse, WinTrue);
+{$ELSE}
+const R : array[False..True] of LongBool = (LongBool(0), LongBool(1));
+{$ENDIF}
+var
+  Again: Boolean;
+  SubTree: Boolean;
+begin
+  repeat
+    SubTree := FSubTree or ForceSubTree;
+    {$IFDEF BUGFIX}
+    Result := FixFindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
+    {$ELSE}
+    Result := FindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
+    {$ENDIF}
+
+    Again := (Result = INVALID_HANDLE_VALUE);
+    if Again then
+    begin
+      // call the OnInvalid event
+      FNotifiedDirectory := Directory;
+      SaveOSError;
+      DoSynchronize(InformInvalid);
+
+      // wait until either DestroyEvent or the ChangeEvents are signalled
+      Result := WaitForMultipleObjects(2, Handles, False, INFINITE);
+      if Result = WAIT_FAILED then
+      begin
+        FNotifiedDirectory := '';
+        SaveOSError;
+        DoSynchronize(InformInvalid);
+        Again := False;
+      end
+        else Again := (Result - WAIT_OBJECT_0 = 1);
+    end
+
+  until (not Again);
+end; {StartMonitor}
+
+function TDiscMonitorThread.UpdateSubdirectories(Directory: Integer; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
+var
+  Path: string;
+  NewHandles: PWOHandleArray;
+  OrigDirectory: Integer;
+  NewAlloc: Integer;
+  MaxDirectories: Integer;
+  Changed: Boolean;
+begin
+  Assert(Directory >= 0);
+  Path := ExcludeTrailingBackslash(FDirectories[Directory]);
+
+  while ((Directory + 1 < FDirectories.Count) and
+         SameText(Copy(FDirectories.Strings[Directory + 1], 1, Length(Path)), Path)) do
+  begin
+    FDirectories.Objects[Directory + 1] := TObject(1);
+    Inc(Directory);
+  end;
+
+  MaxDirectories := -1;
+  AddDirectory(FDirectories, Path, MaxDirectories, OnFilter, nil, True);
+
+  Result := WAIT_OBJECT_0;
+
+  // worst case limit
+  NewAlloc := SysHandles + FDirectories.Count;
+  GetMem(NewHandles, SizeOf(THandle) * NewAlloc);
+  Move(Handles^, NewHandles^, SizeOf(THandle) * SysHandles);
+
+  OrigDirectory := SysHandles;
+  Directory := SysHandles;
+  Changed := False;
+
+  while Directory < SysHandles + FDirectories.Count do
+  begin
+    // removed directory
+    if Integer(FDirectories.Objects[Directory - SysHandles]) = 1 then
+    begin
+      FDirectories.Delete(Directory - SysHandles);
+      Assert(OrigDirectory < Count);
+      FindCloseChangeNotification(Handles^[OrigDirectory]);
+      Handles^[OrigDirectory] := INVALID_HANDLE_VALUE;
+      Inc(OrigDirectory);
+      Changed := True;
+    end
+      else
+    // newly added
+    if Integer(FDirectories.Objects[Directory - SysHandles]) = 2 then
+    begin
+      Assert(Directory < NewAlloc);
+      NewHandles^[Directory] := StartMonitor(FDirectories[Directory - SysHandles], False, Handles);
+      if NewHandles^[Directory] = INVALID_HANDLE_VALUE then
+      begin
+        // currently we resign on correct resource freeing
+        Result := WAIT_FAILED;
+        Break;
+      end;
+      FDirectories.Objects[Directory - SysHandles] := TObject(0);
+      Inc(Directory);
+      Changed := True;
+    end
+      else
+    begin
+      Assert(Integer(FDirectories.Objects[Directory - SysHandles]) = 0);
+      Assert(Directory < NewAlloc);
+      Assert(OrigDirectory < Count);
+      NewHandles^[Directory] := Handles^[OrigDirectory];
+      Inc(Directory);
+      Inc(OrigDirectory);
+    end;
+  end;
+
+  if Result <> WAIT_FAILED then
+  begin
+    Assert(Count = OrigDirectory);
+
+    FreeMem(Handles);
+    Handles := NewHandles;
+    Count := SysHandles + FDirectories.Count;
+
+    Assert(Count = Directory);
+    Assert(Count <= NewAlloc);
+  end;
+
+  if Changed and Assigned(OnDirectoriesChange) then
+  begin
+    FNotifiedDirectories := FDirectories.Count;
+    DoSynchronize(InformDirectoriesChange);
+  end;
+end;
+
+function TDiscMonitorThread.Notify(Directory: Integer; Handle: THandle; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
+begin
+  // Notification signalled, so fire the OnChange event and then FindNext..
+  // loop back to re-WaitFor... the thread
+  Sleep(FChangeDelay);
+  Result := WAIT_TIMEOUT;
+  // When deleting a tree, we may get notification about change in the directory
+  // before notification about deleting the directory.
+  // While this does not 100% protect against an attempt to synchronize the deleted directory,
+  // it may greatly reduce the risk (as checked after the sleep above).
+  // Though actually it may not even be possible to delete the directory as we have it locked.
+  if DirectoryExists(FDirectories[Directory]) then
+  begin
+    FNotifiedDirectory := FDirectories[Directory];
+    FSubdirsChanged := False;
+
+    DoSynchronize(InformChange);
+
+    if FSubdirsChanged then
+      Result := UpdateSubDirectories(Directory, Handles, SysHandles, Count)
+  end;
+
+  FindNextChangeNotification(Handle);
+end;
+
+function TDiscMonitorThread.CheckAllObjects(DirCount: Integer; DirHandles: PWOHandleArray; var Handles: PWOHandleArray; SysHandles: Word; var Count: Word): Cardinal;
+const
+  Offset = MAXIMUM_WAIT_OBJECTS;
+var
+  C, Start, Directory: Cardinal;
+begin
+  Result := WAIT_TIMEOUT;
+  Start := 0;
+  while Start < Cardinal(DirCount) do
+  begin
+    if Cardinal(DirCount) - Start > Offset then C := Offset
+      else C := Cardinal(DirCount) - Start;
+    Result := WaitForMultipleObjects(C, @DirHandles[Start], false, 0);
+    Directory := Start + Result - WAIT_OBJECT_0;
+    // (Result - WAIT_OBJECT_0 >= 0) is always true
+    if Result - WAIT_OBJECT_0 < C then
+    begin
+      Result := Notify(Directory, DirHandles^[Directory], Handles, SysHandles, Count);
+      // when new directory is found, restart,
+      // if not check the same range again for possibly different notification
+      if Result = WAIT_OBJECT_0 then Start := 0;
+    end
+      else Inc(Start, C);
+    if Result <> WAIT_TIMEOUT then Break;
+
+    Result := WaitForMultipleObjects(2, Handles, False, 0);
+    if Result <> WAIT_TIMEOUT then Break;
+  end;
+end;
+
 procedure TDiscMonitorThread.Execute;
+const
+  DestroySlot = 0;
+  ChangeSlot = 1;
+  HierNotifySlot = 2;
 var
   // used to give the handles to WaitFor...
   Handles: PWOHandleArray;
   BaseHandles: Word;
   SysHandles: Word;
   Count: Word;
-
-  function StartMonitor(const Directory: string; ForceSubTree: Boolean): THandle;
-  // There appears to be a bug in win 95 where the bWatchSubTree parameter
-  // of FindFirstChangeNotification which is a BOOL only accepts values of
-  // 0 and 1 as valid, rather than 0 and any non-0 value as it should.  In D2
-  // BOOL was defined as 0..1 so the code worked, in D3 it is 0..-1 so
-  // fails. The result is FindF... produces and error message.  This fix (bodge) is
-  // needed to produce a 0,1 bool pair, rather that 0,-1 as declared in D3
-  {$IFDEF BUGFIX}
-  const R : array[False..True] of TWinBOOL = (WinFalse, WinTrue);
-  {$ELSE}
-  const R : array[False..True] of LongBool = (LongBool(0), LongBool(1));
-  {$ENDIF}
-  var
-    Again: Boolean;
-    SubTree: Boolean;
-  begin
-    repeat
-      SubTree := FSubTree or ForceSubTree;
-      {$IFDEF BUGFIX}
-      Result := FixFindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
-      {$ELSE}
-      Result := FindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
-      {$ENDIF}
-
-      Again := (Result = INVALID_HANDLE_VALUE);
-      if Again then
-      begin
-        // call the OnInvalid event
-        FNotifiedDirectory := Directory;
-        SaveOSError;
-        DoSynchronize(InformInvalid);
-
-        // wait until either DestroyEvent or the ChangeEvents are signalled
-        Result := WaitForMultipleObjects(2, Handles, False, INFINITE);
-        if Result = WAIT_FAILED then
-        begin
-          FNotifiedDirectory := '';
-          SaveOSError;
-          DoSynchronize(InformInvalid);
-          Again := False;
-        end
-          else Again := (Result - WAIT_OBJECT_0 = 1);
-      end
-
-    until (not Again);
-  end; {StartMonitor}
-
-  function UpdateSubdirectories(Directory: Integer): Cardinal;
-  var
-    Path: string;
-    NewHandles: PWOHandleArray;
-    OrigDirectory: Integer;
-    NewAlloc: Integer;
-    MaxDirectories: Integer;
-    Changed: Boolean;
-  begin
-    Assert(Directory >= 0);
-    Path := ExcludeTrailingBackslash(FDirectories[Directory]);
-
-    while ((Directory + 1 < FDirectories.Count) and
-           SameText(Copy(FDirectories.Strings[Directory + 1], 1, Length(Path)), Path)) do
-    begin
-      FDirectories.Objects[Directory + 1] := TObject(1);
-      Inc(Directory);
-    end;
-
-    MaxDirectories := -1;
-    AddDirectory(FDirectories, Path, MaxDirectories, OnFilter, nil, True);
-
-    Result := WAIT_OBJECT_0;
-
-    // worst case limit
-    NewAlloc := SysHandles + FDirectories.Count;
-    GetMem(NewHandles, SizeOf(THandle) * NewAlloc);
-    Move(Handles^, NewHandles^, SizeOf(THandle) * SysHandles);
-
-    OrigDirectory := SysHandles;
-    Directory := SysHandles;
-    Changed := False;
-
-    while Directory < SysHandles + FDirectories.Count do
-    begin
-      // removed directory
-      if Integer(FDirectories.Objects[Directory - SysHandles]) = 1 then
-      begin
-        FDirectories.Delete(Directory - SysHandles);
-        Assert(OrigDirectory < Count);
-        FindCloseChangeNotification(Handles^[OrigDirectory]);
-        Handles^[OrigDirectory] := INVALID_HANDLE_VALUE;
-        Inc(OrigDirectory);
-        Changed := True;
-      end
-        else
-      // newly added
-      if Integer(FDirectories.Objects[Directory - SysHandles]) = 2 then
-      begin
-        Assert(Directory < NewAlloc);
-        NewHandles^[Directory] := StartMonitor(FDirectories[Directory - SysHandles], False);
-        if NewHandles^[Directory] = INVALID_HANDLE_VALUE then
-        begin
-          // currently we resign on correct resource freeing
-          Result := WAIT_FAILED;
-          Break;
-        end;
-        FDirectories.Objects[Directory - SysHandles] := TObject(0);
-        Inc(Directory);
-        Changed := True;
-      end
-        else
-      begin
-        Assert(Integer(FDirectories.Objects[Directory - SysHandles]) = 0);
-        Assert(Directory < NewAlloc);
-        Assert(OrigDirectory < Count);
-        NewHandles^[Directory] := Handles^[OrigDirectory];
-        Inc(Directory);
-        Inc(OrigDirectory);
-      end;
-    end;
-
-    if Result <> WAIT_FAILED then
-    begin
-      Assert(Count = OrigDirectory);
-
-      FreeMem(Handles);
-      Handles := NewHandles;
-      Count := SysHandles + FDirectories.Count;
-
-      Assert(Count = Directory);
-      Assert(Count <= NewAlloc);
-    end;
-
-    if Changed and Assigned(OnDirectoriesChange) then
-    begin
-      FNotifiedDirectories := FDirectories.Count;
-      DoSynchronize(InformDirectoriesChange);
-    end;
-  end;
-
-  function Notify(Directory: Integer; Handle: THandle): Cardinal;
-  begin
-    // Notification signalled, so fire the OnChange event and then FindNext..
-    // loop back to re-WaitFor... the thread
-    Sleep(FChangeDelay);
-    Result := WAIT_TIMEOUT;
-    // When deleting a tree, we may get notification about change in the directory
-    // before notification about deleting the directory.
-    // While this does not 100% protect against an attempt to synchronize the deleted directory,
-    // it may greatly reduce the risk (as checked after the sleep above).
-    // Though actually it may not even be possible to delete the directory as we have it locked.
-    if DirectoryExists(FDirectories[Directory]) then
-    begin
-      FNotifiedDirectory := FDirectories[Directory];
-      FSubdirsChanged := False;
-
-      DoSynchronize(InformChange);
-
-      if FSubdirsChanged then
-        Result := UpdateSubDirectories(Directory)
-    end;
-
-    FindNextChangeNotification(Handle);
-  end;
-
-  function CheckAllObjects(Count: Integer; DirHandles: PWOHandleArray): Cardinal;
-  const
-    Offset = MAXIMUM_WAIT_OBJECTS;
-  var
-    C, Start, Directory: Cardinal;
-  begin
-    Result := WAIT_TIMEOUT;
-    Start := 0;
-    while Start < Cardinal(Count) do
-    begin
-      if Cardinal(Count) - Start > Offset then C := Offset
-        else C := Cardinal(Count) - Start;
-      Result := WaitForMultipleObjects(C, @DirHandles[Start], false, 0);
-      Directory := Start + Result - WAIT_OBJECT_0;
-      // (Result - WAIT_OBJECT_0 >= 0) is always true
-      if Result - WAIT_OBJECT_0 < C then
-      begin
-        Result := Notify(Directory, DirHandles^[Directory]);
-        // when new directory is found, restart,
-        // if not check the same range again for possibly different notification
-        if Result = WAIT_OBJECT_0 then Start := 0;
-      end
-        else Inc(Start, C);
-      if Result <> WAIT_TIMEOUT then Break;
-
-      Result := WaitForMultipleObjects(2, Handles, False, 0);
-      if Result <> WAIT_TIMEOUT then Break;
-    end;
-  end;
-
-const
-  DestroySlot = 0;
-  ChangeSlot = 1;
-  HierNotifySlot = 2;
-var
   HierMode: Boolean;
   WaitCount: Word;
   I: Integer;
@@ -658,13 +660,13 @@ begin {Execute}
         if HierMode then
         begin
           // expect that the first directory is the top level one
-          Handles^[HierNotifySlot] := StartMonitor(FDirectories[0], True);
+          Handles^[HierNotifySlot] := StartMonitor(FDirectories[0], True, Handles);
           if Handles^[HierNotifySlot] = INVALID_HANDLE_VALUE then Exit;
         end;
 
         for I := SysHandles to Count - 1 do
         begin
-          Handles^[I] := StartMonitor(FDirectories[I - SysHandles], False);
+          Handles^[I] := StartMonitor(FDirectories[I - SysHandles], False, Handles);
           if Handles^[I] = INVALID_HANDLE_VALUE then Exit;
         end;
       end;
@@ -691,7 +693,7 @@ begin {Execute}
         if HierMode and (Result - WAIT_OBJECT_0 = HierNotifySlot) then
         begin
           FindNextChangeNotification(Handles[HierNotifySlot]);
-          Result := CheckAllObjects(Count - SysHandles, @Handles[SysHandles]);
+          Result := CheckAllObjects(Count - SysHandles, @Handles[SysHandles], Handles, SysHandles, Count);
           // (Result >= WAIT_OBJECT_0) = always true
           if Result < Cardinal(WAIT_OBJECT_0 + (Count - SysHandles)) then
           begin
@@ -703,7 +705,7 @@ begin {Execute}
            (Result < WAIT_OBJECT_0 + WaitCount) then
         begin
           Result := Notify(Result - WAIT_OBJECT_0 - SysHandles,
-            Handles^[Result - WAIT_OBJECT_0]);
+            Handles^[Result - WAIT_OBJECT_0], Handles, SysHandles, Count);
           if Result = WAIT_OBJECT_0 then Result := WAIT_TIMEOUT;
         end;
       // note that WaitCount can be different here than when

@@ -353,35 +353,34 @@ var
   FileInfo: TShFileInfo;
   Path: PChar;
   Flags: Word;
+  FolderRec: PSpecialFolderRec;
 begin
   NeedData;
   Assert((Folder >= Low(FFolders)) and (Folder <= High(FFolders)));
 
-  with FFolders[Folder] do
+  FolderRec := @FFolders[Folder];
+  if not FolderRec^.Valid then
   begin
-    if not Valid then
+    SpecialFolderLocation(Folder, FolderRec^.Location, FolderRec^.PIDL);
+    if Assigned(FolderRec^.PIDL) then
     begin
-      SpecialFolderLocation(Folder, Location, PIDL);
-      if Assigned(PIDL) then
-      begin
-        Path := PChar(PIDL);
-        Flags := SHGFI_PIDL;
-      end
-        else
-      begin
-        Path := PChar(Location);
-        Flags := 0;
-      end;
-
-      SHGetFileInfo(Path, 0, FileInfo, SizeOf(FileInfo),
-        SHGFI_DISPLAYNAME or SHGFI_SYSICONINDEX or SHGFI_SMALLICON or Flags);
-      ImageIndex := FileInfo.iIcon;
-      DisplayName := FileInfo.szDisplayName;
-      Valid := True;
+      Path := PChar(FolderRec^.PIDL);
+      Flags := SHGFI_PIDL;
+    end
+      else
+    begin
+      Path := PChar(FolderRec^.Location);
+      Flags := 0;
     end;
+
+    SHGetFileInfo(Path, 0, FileInfo, SizeOf(FileInfo),
+      SHGFI_DISPLAYNAME or SHGFI_SYSICONINDEX or SHGFI_SMALLICON or Flags);
+    FolderRec^.ImageIndex := FileInfo.iIcon;
+    FolderRec^.DisplayName := FileInfo.szDisplayName;
+    FolderRec^.Valid := True;
   end;
 
-  Result := @FFolders[Folder];
+  Result := FolderRec;
 end;
 
 procedure TDriveInfoInt.SetHonorDrivePolicy(Value: Integer);
@@ -418,38 +417,37 @@ var
   ValidDriveType: Boolean;
   InaccessibleByDrivePolicy, HiddenByDrivePolicy: Boolean;
   DriveBitMask: Integer;
+  DriveInfoRec: TDriveInfoRec;
 begin
-  with GetInternal(Drive) do
-  begin
-    DriveType := Windows.GetDriveType(PChar(GetDriveRoot(Drive)));
-    if IsRealDrive(Drive) then DriveBitMask := GetDriveBitMask(Drive)
-      else DriveBitMask := 0;
-    InaccessibleByDrivePolicy :=
-      ((HonorDrivePolicy and 2) <> 0) and ((DriveBitMask and FNoViewOnDrive) <> 0);
-    HiddenByDrivePolicy :=
-      ((HonorDrivePolicy and 1) <> 0) and ((DriveBitMask and FNoDrives) <> 0);
-    ValidDriveType :=
-      (DriveType in [DRIVE_REMOVABLE, DRIVE_FIXED, DRIVE_CDROM, DRIVE_RAMDISK, DRIVE_REMOTE]) and
-      (not InaccessibleByDrivePolicy);
-    ValidButHiddenByDrivePolicy := ValidDriveType and HiddenByDrivePolicy;
-    Valid := ValidDriveType and (not HiddenByDrivePolicy);
-  end;
+  DriveInfoRec := GetInternal(Drive);
+  DriveInfoRec.DriveType := Windows.GetDriveType(PChar(GetDriveRoot(Drive)));
+  if IsRealDrive(Drive) then DriveBitMask := GetDriveBitMask(Drive)
+    else DriveBitMask := 0;
+  InaccessibleByDrivePolicy :=
+    ((HonorDrivePolicy and 2) <> 0) and ((DriveBitMask and FNoViewOnDrive) <> 0);
+  HiddenByDrivePolicy :=
+    ((HonorDrivePolicy and 1) <> 0) and ((DriveBitMask and FNoDrives) <> 0);
+  ValidDriveType :=
+    (DriveInfoRec.DriveType in [DRIVE_REMOVABLE, DRIVE_FIXED, DRIVE_CDROM, DRIVE_RAMDISK, DRIVE_REMOTE]) and
+    (not InaccessibleByDrivePolicy);
+  DriveInfoRec.ValidButHiddenByDrivePolicy := ValidDriveType and HiddenByDrivePolicy;
+  DriveInfoRec.Valid := ValidDriveType and (not HiddenByDrivePolicy);
 end;
 
 procedure TDriveInfoInt.ResetDrive(Drive: string);
+var
+  DriveInfoRec: TDriveInfoRec;
 begin
-  with GetInternal(Drive) do
-  begin
-    DriveReady := False;
-    DisplayName := '';
-    PrettyName := '';
-    DriveSerial := 0;
-    Size := -1;
-    ImageIndex := 0;
-    DriveHandle := INVALID_HANDLE_VALUE;
-    NotificationHandle := nil;
-    SubscribeDriveNotifications := False;
-  end;
+  DriveInfoRec := GetInternal(Drive);
+  DriveInfoRec.DriveReady := False;
+  DriveInfoRec.DisplayName := '';
+  DriveInfoRec.PrettyName := '';
+  DriveInfoRec.DriveSerial := 0;
+  DriveInfoRec.Size := -1;
+  DriveInfoRec.ImageIndex := 0;
+  DriveInfoRec.DriveHandle := INVALID_HANDLE_VALUE;
+  DriveInfoRec.NotificationHandle := nil;
+  DriveInfoRec.SubscribeDriveNotifications := False;
 end;
 
 function TDriveInfoInt.ReadDriveMask(Reg: TRegistry; ValueName: string): DWORD;
@@ -603,111 +601,108 @@ begin
 
   // When this method is called, the entry always exists already
   DriveInfoRec := GetInternal(Drive);
-  with DriveInfoRec do
+  DriveInfoRec.Init := True;
+  ReadDriveBasicStatus(Drive);
+
+  if DriveInfoRec.Valid then
   begin
-    Init := True;
-    ReadDriveBasicStatus(Drive);
-
-    if Valid then
+    if (not Assigned(DriveInfoRec.PIDL)) and IsFixedDrive(Drive) then
     begin
-      if (not Assigned(PIDL)) and IsFixedDrive(Drive) then
+      ShAttr := 0;
+      if DriveInfoRec.DriveType = DRIVE_REMOTE then
       begin
-        ShAttr := 0;
-        if DriveType = DRIVE_REMOTE then
-        begin
-          ShellFolderParseDisplayNameWithTimeout(
-            FDesktop, Application.Handle, nil, PChar(DriveRoot), Eaten, PIDL, ShAttr, 2 * MSecsPerSec);
-        end
-          else
-        begin
-          FDesktop.ParseDisplayName(Application.Handle, nil, PChar(DriveRoot), Eaten, PIDL, ShAttr);
-        end;
-      end;
-
-      {Read driveStatus:}
-      if (Flags and dsSize) <> 0 then
+        ShellFolderParseDisplayNameWithTimeout(
+          FDesktop, Application.Handle, nil, PChar(DriveRoot), Eaten, DriveInfoRec.PIDL, ShAttr, 2 * MSecsPerSec);
+      end
+        else
       begin
-        DriveReady := GetDiskFreeSpaceEx(PChar(DriveRoot), FreeSpace, Size, nil);
-        if DriveReady then
-        begin
-          {Access the physical drive:}
-          if GetVolumeInformation(PChar(DriveRoot), nil, 0,
-               @DriveSerial, MaxFileNameLength, FileSystemFlags,
-               nil, 0) then
-          begin
-          end
-            else
-          begin
-            DriveSerial := 0;
-          end;
-        end
-          else
-        begin
-          DriveSerial := 0;
-        end;
-        // Particularly when removing drive fails (as other app has it locked), we end up with not monitoring the
-        // drive. When the drive is visited again in panel, it calls into here, and we take the opportunity
-        // to resume monitoring
-        UpdateDriveNotifications(Drive);
+        FDesktop.ParseDisplayName(Application.Handle, nil, PChar(DriveRoot), Eaten, DriveInfoRec.PIDL, ShAttr);
       end;
-
-      {DisplayName:}
-      if (Flags and dsDisplayName) <> 0 then
-      begin
-        {Fetch drives displayname:}
-        SimpleName := GetSimpleName(Drive);
-        if Assigned(PIDL) then DisplayName := GetShellFileName(PIDL)
-          else
-        begin
-          // typical reason we do not have PIDL is that it took too long to
-          // call ParseDisplayName, in what case calling SHGetFileInfo with
-          // path (instead of PIDL) will take long too, avoiding that and using
-          // fallback
-          DisplayName := '(' + SimpleName + ')';
-        end;
-
-        if DriveType <> DRIVE_REMOTE then
-        begin
-          PrettyName := SimpleName + ' ' + DisplayName;
-
-          S := ' (' + SimpleName + ')';
-          CPos := Pos(S, PrettyName);
-          if CPos > 0 then
-            Delete(PrettyName, CPos, Length(S));
-        end
-          else
-        if IsRealDrive(Drive) then
-        begin
-          DriveID := GetNetWorkName(Drive);
-          PrettyName := Format('%s %s (%s)', [SimpleName, ExtractFileName(DriveID), ExtractFileDir(DriveID)]);
-        end
-          else
-        begin
-          Assert(IsUncPath(DriveRoot));
-          PrettyName := SimpleName;
-        end;
-      end;
-
-      {ImageIndex:}
-      if (Flags and dsImageIndex) <> 0 then
-      begin
-        if Assigned(PIDL) then
-        begin
-          SHGetFileInfo(PChar(PIDL), 0, FileInfo, SizeOf(FileInfo), SHGFI_SYSICONINDEX or SHGFI_SMALLICON or SHGFI_PIDL)
-        end
-          else
-        begin
-          SHGetFileInfo(PChar(DriveRoot), 0, FileInfo, SizeOf(FileInfo), SHGFI_SYSICONINDEX or SHGFI_SMALLICON);
-        end;
-        ImageIndex := FileInfo.iIcon;
-      end;
-    end
-      else
-    begin
-      if Assigned(PIDL) then
-        FreePIDL(PIDL);
-      ResetDrive(Drive);
     end;
+
+    {Read driveStatus:}
+    if (Flags and dsSize) <> 0 then
+    begin
+      DriveInfoRec.DriveReady := GetDiskFreeSpaceEx(PChar(DriveRoot), FreeSpace, DriveInfoRec.Size, nil);
+      if DriveInfoRec.DriveReady then
+      begin
+        {Access the physical drive:}
+        if GetVolumeInformation(PChar(DriveRoot), nil, 0,
+             @DriveInfoRec.DriveSerial, MaxFileNameLength, FileSystemFlags,
+             nil, 0) then
+        begin
+        end
+          else
+        begin
+          DriveInfoRec.DriveSerial := 0;
+        end;
+      end
+        else
+      begin
+        DriveInfoRec.DriveSerial := 0;
+      end;
+      // Particularly when removing drive fails (as other app has it locked), we end up with not monitoring the
+      // drive. When the drive is visited again in panel, it calls into here, and we take the opportunity
+      // to resume monitoring
+      UpdateDriveNotifications(Drive);
+    end;
+
+    {DisplayName:}
+    if (Flags and dsDisplayName) <> 0 then
+    begin
+      {Fetch drives displayname:}
+      SimpleName := GetSimpleName(Drive);
+      if Assigned(DriveInfoRec.PIDL) then DriveInfoRec.DisplayName := GetShellFileName(DriveInfoRec.PIDL)
+        else
+      begin
+        // typical reason we do not have PIDL is that it took too long to
+        // call ParseDisplayName, in what case calling SHGetFileInfo with
+        // path (instead of PIDL) will take long too, avoiding that and using
+        // fallback
+        DriveInfoRec.DisplayName := '(' + SimpleName + ')';
+      end;
+
+      if DriveInfoRec.DriveType <> DRIVE_REMOTE then
+      begin
+        DriveInfoRec.PrettyName := SimpleName + ' ' + DriveInfoRec.DisplayName;
+
+        S := ' (' + SimpleName + ')';
+        CPos := Pos(S, DriveInfoRec.PrettyName);
+        if CPos > 0 then
+          Delete(DriveInfoRec.PrettyName, CPos, Length(S));
+      end
+        else
+      if IsRealDrive(Drive) then
+      begin
+        DriveID := GetNetWorkName(Drive);
+        DriveInfoRec.PrettyName := Format('%s %s (%s)', [SimpleName, ExtractFileName(DriveID), ExtractFileDir(DriveID)]);
+      end
+        else
+      begin
+        Assert(IsUncPath(DriveRoot));
+        DriveInfoRec.PrettyName := SimpleName;
+      end;
+    end;
+
+    {ImageIndex:}
+    if (Flags and dsImageIndex) <> 0 then
+    begin
+      if Assigned(DriveInfoRec.PIDL) then
+      begin
+        SHGetFileInfo(PChar(DriveInfoRec.PIDL), 0, FileInfo, SizeOf(FileInfo), SHGFI_SYSICONINDEX or SHGFI_SMALLICON or SHGFI_PIDL)
+      end
+        else
+      begin
+        SHGetFileInfo(PChar(DriveRoot), 0, FileInfo, SizeOf(FileInfo), SHGFI_SYSICONINDEX or SHGFI_SMALLICON);
+      end;
+      DriveInfoRec.ImageIndex := FileInfo.iIcon;
+    end;
+  end
+    else
+  begin
+    if Assigned(DriveInfoRec.PIDL) then
+      FreePIDL(DriveInfoRec.PIDL);
+    ResetDrive(Drive);
   end;
 end; {TDriveInfoInt.ReadDriveStatus}
 
@@ -826,83 +821,80 @@ var
   Event: LONG;
   Lock: THandle;
 begin
-  with Msg do
+  if Msg.Msg = WM_USER_SHCHANGENOTIFY then
   begin
-    if Msg = WM_USER_SHCHANGENOTIFY then
-    begin
-      Lock := SHChangeNotification_Lock(wParam, lParam, PPIDL, Event);
-      try
-        if (Event = SHCNE_RENAMEFOLDER) or // = drive rename
-           (Event = SHCNE_MEDIAINSERTED) or // also bitlocker drive unlock (also sends SHCNE_UPDATEDIR)
-           (Event = SHCNE_MEDIAREMOVED) then
-        begin
-          ScheduleDriveRefresh;
-        end;
-      finally
-        SHChangeNotification_Unlock(Lock);
-      end;
-    end
-      else
-    // from RegisterDeviceNotification
-    if Msg = WM_DEVICECHANGE then
-    begin
-      if (wParam = DBT_CONFIGCHANGED) or
-         (wParam = DBT_DEVICEARRIVAL) or
-         (wParam = DBT_DEVICEREMOVECOMPLETE) then
+    Lock := SHChangeNotification_Lock(Msg.wParam, Msg.lParam, PPIDL, Event);
+    try
+      if (Event = SHCNE_RENAMEFOLDER) or // = drive rename
+         (Event = SHCNE_MEDIAINSERTED) or // also bitlocker drive unlock (also sends SHCNE_UPDATEDIR)
+         (Event = SHCNE_MEDIAREMOVED) then
       begin
         ScheduleDriveRefresh;
+      end;
+    finally
+      SHChangeNotification_Unlock(Lock);
+    end;
+  end
+    else
+  // from RegisterDeviceNotification
+  if Msg.Msg = WM_DEVICECHANGE then
+  begin
+    if (Msg.wParam = DBT_CONFIGCHANGED) or
+       (Msg.wParam = DBT_DEVICEARRIVAL) or
+       (Msg.wParam = DBT_DEVICEREMOVECOMPLETE) then
+    begin
+      ScheduleDriveRefresh;
+    end
+      else
+    if (Msg.wParam = DBT_DEVICEQUERYREMOVE) or
+       (Msg.wParam = DBT_DEVICEREMOVEPENDING) then
+    begin
+      DeviceType := PDevBroadcastHdr(Msg.lParam)^.dbch_devicetype;
+      // This is specifically for VeraCrypt.
+      // For normal drives, see DBT_DEVTYP_HANDLE below
+      // (and maybe now that we have generic implementation, this specific code for VeraCrypt might not be needed anymore)
+      if DeviceType = DBT_DEVTYP_VOLUME then
+      begin
+        UnitMask := PDevBroadcastVolume(Msg.lParam)^.dbcv_unitmask;
+        Drive := FirstDrive;
+        while UnitMask > 0 do
+        begin
+          if UnitMask and $01 <> 0 then
+          begin
+            DriveRemoving(Drive);
+          end;
+          UnitMask := UnitMask shr 1;
+          Drive := Chr(Ord(Drive) + 1);
+        end;
       end
         else
-      if (wParam = DBT_DEVICEQUERYREMOVE) or
-         (wParam = DBT_DEVICEREMOVEPENDING) then
+      if DeviceType = DBT_DEVTYP_HANDLE then
       begin
-        DeviceType := PDevBroadcastHdr(lParam)^.dbch_devicetype;
-        // This is specifically for VeraCrypt.
-        // For normal drives, see DBT_DEVTYP_HANDLE below
-        // (and maybe now that we have generic implementation, this specific code for VeraCrypt might not be needed anymore)
-        if DeviceType = DBT_DEVTYP_VOLUME then
-        begin
-          UnitMask := PDevBroadcastVolume(lParam)^.dbcv_unitmask;
-          Drive := FirstDrive;
-          while UnitMask > 0 do
-          begin
-            if UnitMask and $01 <> 0 then
-            begin
-              DriveRemoving(Drive);
-            end;
-            UnitMask := UnitMask shr 1;
-            Drive := Chr(Ord(Drive) + 1);
-          end;
-        end
-          else
-        if DeviceType = DBT_DEVTYP_HANDLE then
-        begin
-          DeviceHandle := PDEV_BROADCAST_HANDLE(lParam)^.dbch_handle;
-          DriveRemoving(DeviceHandle);
-        end;
+        DeviceHandle := PDEV_BROADCAST_HANDLE(Msg.lParam)^.dbch_handle;
+        DriveRemoving(DeviceHandle);
       end;
-    end
-      else
-    if Msg = WM_TIMER then
-    begin
-      CancelDriveRefresh;
-      try
-        for Drive := FirstFixedDrive to LastDrive do
-          ReadDriveStatus(Drive, dsSynchronous);
-        ReadAsynchronous;
-        DriveRefresh;
-      except
-        Application.HandleException(Self);
-      end;
-    end
-      else
-    if Msg = WM_DRIVEINFO_PROCESS then
-    begin
-      ProcessThreadResults;
     end;
-
-    Result := DefWindowProc(InternalWindowHandle, Msg, wParam, lParam);
+  end
+    else
+  if Msg.Msg = WM_TIMER then
+  begin
+    CancelDriveRefresh;
+    try
+      for Drive := FirstFixedDrive to LastDrive do
+        ReadDriveStatus(Drive, dsSynchronous);
+      ReadAsynchronous;
+      DriveRefresh;
+    except
+      Application.HandleException(Self);
+    end;
+  end
+    else
+  if Msg.Msg = WM_DRIVEINFO_PROCESS then
+  begin
+    ProcessThreadResults;
   end;
+
+  Msg.Result := DefWindowProc(InternalWindowHandle, Msg.Msg, Msg.wParam, Msg.lParam);
 end;
 
 procedure TDriveInfoInt.DriveRemoving(Drive: string);

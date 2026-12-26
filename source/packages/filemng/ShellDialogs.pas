@@ -186,6 +186,7 @@ Var PopupMenu    : HMenu;
     CallbackWnd  : HWnd;
     MenuHandle   : HWnd;
     i            : Integer;
+    MenuItem     : TMenuItem;
 
 Begin
   Verb := EmptyStr;
@@ -233,13 +234,15 @@ Begin
       Begin
         AppendMenu(PopupMenu, MF_SEPARATOR, 0, NIL);
         For i := 0 To CustomContextMenu.Items.Count -1 Do
-        With CustomContextMenu.Items[i] Do
-        IF Visible And Assigned(OnClick) Then
         Begin
-          Flags := MF_STRING;
-          IF Checked Then
-            Flags := Flags Or MF_CHECKED;
-          AppendMenu(PopUpMenu, Flags, MaxStdEntries + i + 1, PChar(Caption));
+          MenuItem := CustomContextMenu.Items[i];
+          IF MenuItem.Visible And Assigned(MenuItem.OnClick) Then
+          Begin
+            Flags := MF_STRING;
+            IF MenuItem.Checked Then
+              Flags := Flags Or MF_CHECKED;
+            AppendMenu(PopUpMenu, Flags, MaxStdEntries + i + 1, PChar(MenuItem.Caption));
+          End;
         End;
       End;
 

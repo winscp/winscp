@@ -146,6 +146,8 @@ type
     FCMList: TList;
     FOnDataObjectRelease: TNotifyEvent;
     FPreferCopy: Boolean;
+    procedure CreateDragDropHandler(const GUID: string; pidlFQ: PItemIDList;
+      DataObj: IDataObject; AMenu: HMenu; var AMinCustCmd: Integer);
   protected
     function CreateDataObject:TDataObject; override;
     procedure DataObjectRelease(Sender: TObject);
@@ -514,27 +516,21 @@ begin
     PIDL_Free(LastpidlRoot);
     if pidlStream.Size <> 0 then
     begin
-      with FE do
-      begin
-        cfFormat := CF_SHELLIDLIST;
-        ptd := nil;
-        dwAspect := DVASPECT_CONTENT;
-        lindex := -1;
-        tymed := TYMED_HGLOBAL;
-      end;
+      FE.cfFormat := CF_SHELLIDLIST;
+      FE.ptd := nil;
+      FE.dwAspect := DVASPECT_CONTENT;
+      FE.lindex := -1;
+      FE.tymed := TYMED_HGLOBAL;
       SetData(FE, SM, False);
     end;
   end;
   if RenderFilename then
   begin
-    with df do
-    begin
-      pfiles := SizeOf(TDropFiles);
-      pt.x := 0;
-      pt.y := 0;
-      LongInt(fnc) := 0;
-      LongInt(Fwide) := 1;
-    end;
+    df.pfiles := SizeOf(TDropFiles);
+    df.pt.x := 0;
+    df.pt.y := 0;
+    LongInt(df.fnc) := 0;
+    LongInt(df.Fwide) := 1;
     HDropStream.Write(df, SizeOf(df));
     for i := 0 to AFileList.Count - 1 do
     begin
@@ -550,42 +546,33 @@ begin
     end;
     if HDropStream.Size <> 0 then
     begin
-      with FE do
-      begin
-        cfFormat := CF_HDROP;
-        ptd := nil;
-        dwAspect := DVASPECT_CONTENT;
-        lindex := -1;
-        tymed := TYMED_HGLOBAL;
-      end;
+      FE.cfFormat := CF_HDROP;
+      FE.ptd := nil;
+      FE.dwAspect := DVASPECT_CONTENT;
+      FE.lindex := -1;
+      FE.tymed := TYMED_HGLOBAL;
       SetData(FE, SM, False);
       pc[0] := #0;
       HDropStream.Write(pc, SizeOf(pc[0]));
     end;
     if FilenamesAreMapped then
     begin
-      with FE do
-      begin
-        cfFormat := CF_FILENAMEMAPW;
-        ptd := nil;
-        dwAspect := DVASPECT_CONTENT;
-        lindex := -1;
-        tymed := TYMED_HGLOBAL;
-      end;
+      FE.cfFormat := CF_FILENAMEMAPW;
+      FE.ptd := nil;
+      FE.dwAspect := DVASPECT_CONTENT;
+      FE.lindex := -1;
+      FE.tymed := TYMED_HGLOBAL;
       SetData(FE, SM, False);
     end;
   end;
   FPreferCopy := PreferCopy;
   if PreferCopy then
   begin
-    with FE do
-    begin
-      cfFormat := CF_PREFERREDDROPEFFECT;
-      ptd := nil;
-      dwAspect := DVASPECT_CONTENT;
-      lindex := -1;
-      tymed := TYMED_HGLOBAL;
-    end;
+    FE.cfFormat := CF_PREFERREDDROPEFFECT;
+    FE.ptd := nil;
+    FE.dwAspect := DVASPECT_CONTENT;
+    FE.lindex := -1;
+    FE.tymed := TYMED_HGLOBAL;
     SetData(FE, SM, False);
   end;
 end;
@@ -620,12 +607,9 @@ begin
     pidlStream.Seek(0,0);
     pidlStream.Read(p^, pidlStream.Size);
     GlobalUnlock(h);
-    with StgMedium do
-    begin
-      tymed := TYMED_HGLOBAL;
-      hGlobal := h;
-      unkForRelease := nil;
-    end;
+    StgMedium.tymed := TYMED_HGLOBAL;
+    StgMedium.hGlobal := h;
+    StgMedium.unkForRelease := nil;
     Result := S_OK;
   end;
   if FormatEtc.cfFormat = CF_HDROP then
@@ -640,12 +624,9 @@ begin
     HDropStream.Seek(0,0);
     HDropStream.Read(p^, HDropStream.Size);
     GlobalUnlock(h);
-    with StgMedium do
-    begin
-      tymed :=TYMED_HGLOBAL;
-      hGlobal := h;
-      unkForRelease := nil;
-    end;
+    StgMedium.tymed := TYMED_HGLOBAL;
+    StgMedium.hGlobal := h;
+    StgMedium.unkForRelease := nil;
     Result := S_OK;
   end;
   if (FormatEtc.cfFormat = CF_FILENAMEMAP) or (FormatEtc.cfFormat = CF_FILENAMEMAPW) then
@@ -684,12 +665,9 @@ begin
     FilenameMapStream.Read(p^, FilenameMapStream.Size);
     FilenameMapStream.Free;
     GlobalUnlock(h);
-    with StgMedium do
-    begin
-      tymed := TYMED_HGLOBAL;
-      hGlobal := h;
-      unkForRelease := nil;
-    end;
+    StgMedium.tymed := TYMED_HGLOBAL;
+    StgMedium.hGlobal := h;
+    StgMedium.unkForRelease := nil;
     Result := S_OK;
   end;
   if (FormatEtc.cfFormat = CF_PREFERREDDROPEFFECT) and FPreferCopy then
@@ -703,12 +681,9 @@ begin
     p := GlobalLock(h);
     PDWORD(p)^ := DROPEFFECT_COPY;
     GlobalUnlock(h);
-    with StgMedium do
-    begin
-      tymed := TYMED_HGLOBAL;
-      hGlobal := h;
-      unkForRelease := nil;
-    end;
+    StgMedium.tymed := TYMED_HGLOBAL;
+    StgMedium.hGlobal := h;
+    StgMedium.unkForRelease := nil;
     Result := S_OK;
   end;
 end;
@@ -736,25 +711,19 @@ var
   HasHDrop, HasIDList: Boolean;
 begin
   Accept := False;
-  with FE do
-  begin
-    cfFormat := CF_HDROP;
-    ptd := nil;
-    dwAspect := DVASPECT_CONTENT;
-    lindex := -1;
-    tymed := TYMED_HGLOBAL;
-  end;
+  FE.cfFormat := CF_HDROP;
+  FE.ptd := nil;
+  FE.dwAspect := DVASPECT_CONTENT;
+  FE.lindex := -1;
+  FE.tymed := TYMED_HGLOBAL;
   HasHDrop := (DataObj.QueryGetData(FE) = S_OK);
   if HasHDrop or (not (nvFilename in TDragDropFilesEx(FOwner).FNeedValid)) then
   begin
-    with FE do
-    begin
-      cfFormat := CF_SHELLIDLIST;
-      ptd := nil;
-      dwAspect := DVASPECT_CONTENT;
-      lindex := -1;
-      tymed := TYMED_HGLOBAL;
-    end;
+    FE.cfFormat := CF_SHELLIDLIST;
+    FE.ptd := nil;
+    FE.dwAspect := DVASPECT_CONTENT;
+    FE.lindex := -1;
+    FE.tymed := TYMED_HGLOBAL;
     HasIDList := (DataObj.QueryGetData(FE) = S_OK);
     if HasIDList or (not (nvPIDL in TDragDropFilesEx(FOwner).FNeedValid)) then
     begin
@@ -775,14 +744,11 @@ var
 begin
   TDragDropFilesEx(FOwner).FFileList.Clear;
   // get "CF_HDROP" items
-  with FormatEtc do
-  begin
-    cfFormat := CF_HDROP;
-    ptd := nil;
-    dwAspect := DVASPECT_CONTENT;
-    lindex := -1;
-    tymed := TYMED_HGLOBAL;
-  end;
+  FormatEtc.cfFormat := CF_HDROP;
+  FormatEtc.ptd := nil;
+  FormatEtc.dwAspect := DVASPECT_CONTENT;
+  FormatEtc.lindex := -1;
+  FormatEtc.tymed := TYMED_HGLOBAL;
   if DataObj.GetData(FormatEtc, StgMedium) = S_OK then HDropHandle := StgMedium.HGlobal
     else HDropHandle := 0;
   if HDropHandle <> 0 then
@@ -797,27 +763,21 @@ begin
     end;
     // CF_FILENAMEMAP makes only sense if CF_HDROP exists ...
     // get "CF_FILENAMEMAP" or "CF_FILENAMEMAPW" items
-    with FormatEtc do
-    begin
-      cfFormat := CF_FILENAMEMAP;
-      ptd := nil;
-      dwAspect := DVASPECT_CONTENT;
-      lindex := -1;
-      tymed := TYMED_HGLOBAL;
-    end;
+    FormatEtc.cfFormat := CF_FILENAMEMAP;
+    FormatEtc.ptd := nil;
+    FormatEtc.dwAspect := DVASPECT_CONTENT;
+    FormatEtc.lindex := -1;
+    FormatEtc.tymed := TYMED_HGLOBAL;
     IsWideChar := False;
     FileNameMapHandle := 0;
     if DataObj.GetData(FormatEtc, StgMedium) = S_OK then FileNameMapHandle := StgMedium.HGlobal
       else
     begin
-      with FormatEtc do
-      begin
-        cfFormat := CF_FILENAMEMAPW;
-        ptd := nil;
-        dwAspect := DVASPECT_CONTENT;
-        lindex := -1;
-        tymed := TYMED_HGLOBAL;
-      end;
+      FormatEtc.cfFormat := CF_FILENAMEMAPW;
+      FormatEtc.ptd := nil;
+      FormatEtc.dwAspect := DVASPECT_CONTENT;
+      FormatEtc.lindex := -1;
+      FormatEtc.tymed := TYMED_HGLOBAL;
       if DataObj.GetData(FormatEtc, StgMedium) = S_OK then
       begin
         FileNameMapHandle := StgMedium.HGlobal;
@@ -840,14 +800,11 @@ begin
   end
     else TDragDropFilesEx(FOwner).FFileNamesAreMapped := False;
   // get "CF_SHELLIDLIST" items
-  with FormatEtc do
-  begin
-    cfFormat := CF_SHELLIDLIST;
-    ptd := nil;
-    dwAspect := DVASPECT_CONTENT;
-    lindex := -1;
-    tymed := TYMED_HGLOBAL;
-  end;
+  FormatEtc.cfFormat := CF_SHELLIDLIST;
+  FormatEtc.ptd := nil;
+  FormatEtc.dwAspect := DVASPECT_CONTENT;
+  FormatEtc.lindex := -1;
+  FormatEtc.tymed := TYMED_HGLOBAL;
   if DataObj.GetData(FormatEtc, StgMedium) = S_OK then pidlHandle := StgMedium.HGlobal
     else pidlHandle := 0;
   if pidlHandle <> 0 then
@@ -868,14 +825,14 @@ end;
 // TShellExtension ---------------------------------------------------
 
 procedure TShellExtension.AssignTo(Dest: TPersistent);
+var
+  DestExt: TShellExtension;
 begin
   if Dest is TShellExtension then
   begin
-    with TShellExtension(Dest) do
-    begin
-      FDropHandler := Self.FDropHandler;
-      FDragDropHandler := Self.FDragDropHandler;
-    end;
+    DestExt := TShellExtension(Dest);
+    DestExt.FDropHandler := FDropHandler;
+    DestExt.FDragDropHandler := FDragDropHandler;
   end
     else inherited AssignTo(Dest);
 end;
@@ -939,6 +896,45 @@ begin
   end;
 end;
 
+procedure TDragDropFilesEx.CreateDragDropHandler(const GUID: string; pidlFQ: PItemIDList;
+  DataObj: IDataObject; AMenu: HMenu; var AMinCustCmd: Integer);
+var
+  Unknown: IUnknown;
+  ShellExtInit: IShellExtInit;
+  CMListItem: PCMListItem;
+begin
+  try
+    Unknown := CreateComObject(StringToGUID(GUID));
+  except
+    Unknown := nil;
+  end;
+  try
+    if Assigned(Unknown) and
+       (Unknown.QueryInterface(IID_IShellExtInit, ShellExtInit) = S_OK) then
+    begin
+      if ShellExtInit.Initialize(pidlFQ, DataObj, 0) = NoError then
+      begin
+        New(CMListItem);
+        if ShellExtInit.QueryInterface(IID_IContextMenu, CMListItem^.CM) = S_OK then
+        begin
+          CMListItem^.FirstCmd := AMinCustCmd;
+          CMListItem^.LastCmd := AMinCustCmd;
+          Inc(CMListItem^.LastCmd, CMListItem^.CM.QueryContextMenu(AMenu, 0, CMListItem^.FirstCmd, $7FFF, CMF_NORMAL));
+          if CMListItem^.LastCmd = CMListItem^.FirstCmd then Dispose(CMListItem)
+            else
+          begin
+            AMinCustCmd := CMListItem^.LastCmd;
+            FCMList.Add(CMListItem);
+          end;
+        end;
+      end;
+    end;
+  finally
+    Unknown := nil;
+    ShellExtInit := nil;
+  end;
+end;
+
 procedure TDragDropFilesEx.DoMenuPopup(
   Sender: TObject; AMenu: HMenu; DataObj: IDataObject; AMinCustCmd:Integer; grfKeyState: LongInt; pt: TPoint);
 var
@@ -946,45 +942,6 @@ var
   Reg: TRegistry;
   pidlFQ: PItemIDList;
   FileName: string;
-
-  procedure CreateDragDropHandler(GUID:string);
-  var
-    Unknown: IUnknown;
-    ShellExtInit: IShellExtInit;
-    CMListItem: PCMListItem;
-  begin
-    try
-      Unknown := CreateComObject(StringToGUID(GUID));
-    except
-      Unknown := nil;
-    end;
-    try
-      if Assigned(Unknown) and
-         (Unknown.QueryInterface(IID_IShellExtInit, ShellExtInit) = S_OK) then
-      begin
-        if ShellExtInit.Initialize(pidlFQ, DataObj, 0) = NoError then
-        begin
-          New(CMListItem);
-          if ShellExtInit.QueryInterface(IID_IContextMenu, CMListItem^.CM) = S_OK then
-          begin
-            CMListItem^.FirstCmd := AMinCustCmd;
-            CMListItem^.LastCmd := AMinCustCmd;
-            Inc(CMListItem^.LastCmd, CMListItem^.CM.QueryContextMenu(AMenu, 0, CMListItem^.FirstCmd, $7FFF, CMF_NORMAL));
-            if CMListItem^.LastCmd = CMListItem^.FirstCmd then Dispose(CMListItem)
-              else
-            begin
-              AMinCustCmd := CMListItem^.LastCmd;
-              FCMList.Add(CMListItem);
-            end;
-          end;
-        end;
-      end;
-    finally
-      Unknown := nil;
-      ShellExtInit := nil;
-    end;
-  end;
-
 begin
   if Assigned(FOnSpecifyDropTarget) and FShellExtension.FDragDropHandler then
   begin
@@ -1013,7 +970,7 @@ begin
             it }
           if Reg.OpenKey('Folder\ShellEx\DragDropHandlers\' + StringList[StringList.Count - 1], False) then
           begin
-            CreateDragDropHandler(Reg.ReadString(''));
+            CreateDragDropHandler(Reg.ReadString(''), pidlFQ, DataObj, AMenu, AMinCustCmd);
             Reg.CloseKey;
           end;
           StringList.Delete(StringList.Count - 1);

@@ -293,6 +293,8 @@ type
     procedure FreeThumbnails;
     function FallbackThumbnail(Dir: Boolean; Size: TSize): TBitmap;
     procedure DrawThumbnail(Item: TListItem; DC: HDC);
+    procedure DrawOverlayImage(DC: HDC; Image: Integer; Item: TListItem);
+    procedure AddFileListItem(FileList: TStrings; Item: TListItem; FullPath: Boolean; ItemObject: Boolean);
     // ItemIsDirectory and ItemFullFileName is in public block
     function ItemIsRecycleBin(Item: TListItem): Boolean; virtual;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
@@ -598,6 +600,8 @@ begin
 end; {GetshFileInfo}
 
 procedure InitFileControls;
+var
+  DirFileInfo: TSHFileInfo;
 begin
   if not GlobalsInitialized then
   begin
@@ -615,12 +619,10 @@ begin
     DefaultExeIcon := GetshFileInfo('.COM',
       FILE_ATTRIBUTE_NORMAL, SHGFI_SYSICONINDEX or SHGFI_USEFILEATTRIBUTES).iIcon;
 
-    with GetshFileInfo(WinDir, FILE_ATTRIBUTE_NORMAL or FILE_ATTRIBUTE_DIRECTORY,
-      SHGFI_TYPENAME or SHGFI_SYSICONINDEX or SHGFI_USEFILEATTRIBUTES) do
-    begin
-      StdDirTypeName := szTypeName;
-      StdDirIcon := iIcon;
-    end;
+    DirFileInfo := GetshFileInfo(WinDir, FILE_ATTRIBUTE_NORMAL or FILE_ATTRIBUTE_DIRECTORY,
+      SHGFI_TYPENAME or SHGFI_SYSICONINDEX or SHGFI_USEFILEATTRIBUTES);
+    StdDirTypeName := DirFileInfo.szTypeName;
+    StdDirIcon := DirFileInfo.iIcon;
     StdDirSelIcon := GetIconIndex(WinDir,
       FILE_ATTRIBUTE_NORMAL or FILE_ATTRIBUTE_DIRECTORY, SHGFI_OPENICON);
   end;
@@ -681,11 +683,8 @@ end;
 
 procedure DefaultFileFilter(var Filter: TFileFilter);
 begin
-  with Filter do
-  begin
-    SetLength(Masks, 0);
-    Directories := False;
-  end;
+  SetLength(Filter.Masks, 0);
+  Filter.Directories := False;
 end;
 
 function StrCmpLogicalW(const sz1, sz2: UnicodeString): Integer; stdcall; external 'shlwapi.dll';
@@ -759,14 +758,11 @@ begin
     if not Succeeded(HRes) then Exit;
   end;
 
-  with ShellLink do
-  begin
-    HRes := SetPath(PChar(SourceFile));
-    if Succeeded(HRes) then
-      HRes := SetWorkingDirectory(PChar(ExtractFilePath(SourceFile)));
-    if Succeeded(HRes) and (DisplayName <> '') then
-      HRes := SetDescription(PChar(DisplayName));
-  end;
+  HRes := ShellLink.SetPath(PChar(SourceFile));
+  if Succeeded(HRes) then
+    HRes := ShellLink.SetWorkingDirectory(PChar(ExtractFilePath(SourceFile)));
+  if Succeeded(HRes) and (DisplayName <> '') then
+    HRes := ShellLink.SetDescription(PChar(DisplayName));
 
   if Succeeded(Hres) then
   begin
@@ -775,21 +771,20 @@ begin
   end;
 end; {CreateShortCut}
 
+procedure GetOverlayBitmap(ImageList: TImageList; BitmapName: string);
+var
+  Bitmap: TBitmap;
+begin
+  Bitmap := TBitmap.Create;
+  try
+    Bitmap.LoadFromResourceName(hInstance, BitmapName);
+    ImageList.AddMasked(Bitmap, Bitmap.Canvas.Pixels[0, 0]);
+  finally
+    Bitmap.Free;
+  end;
+end; {GetOverlayBitmap}
+
 function OverlayImageList(Size: Integer): TImageList;
-
-  procedure GetOverlayBitmap(ImageList: TImageList; BitmapName: string);
-  var
-    Bitmap: TBitmap;
-  begin
-    Bitmap := TBitmap.Create;
-    try
-      Bitmap.LoadFromResourceName(hInstance, BitmapName);
-      ImageList.AddMasked(Bitmap, Bitmap.Canvas.Pixels[0, 0]);
-    finally
-      Bitmap.Free;
-    end;
-  end; {GetOverlayBitmap}
-
 begin
   // Hardcoded according to sizes of overlays we have in resources
   if Size >= 64 then Size := 64
@@ -890,33 +885,30 @@ begin
   FOnGetItemColor := nil;
 
   FDragDropFilesEx := TCustomizableDragDropFilesEx.Create(Self);
-  with FDragDropFilesEx do
-  begin
-    AutoDetectDnD := False;
-    DragDetectDelta  := 4;
-    AcceptOwnDnD := True;
-    BringToFront := True;
-    CompleteFileList := True;
+  FDragDropFilesEx.AutoDetectDnD := False;
+  FDragDropFilesEx.DragDetectDelta  := 4;
+  FDragDropFilesEx.AcceptOwnDnD := True;
+  FDragDropFilesEx.BringToFront := True;
+  FDragDropFilesEx.CompleteFileList := True;
 
-    NeedValid := [nvFileName];
-    RenderDataOn := rdoEnterAndDropSync;
-    TargetPopUpMenu := True;
-    SourceEffects := DragSourceEffects;
-    TargetEffects := [deCopy, deMove];
+  FDragDropFilesEx.NeedValid := [nvFileName];
+  FDragDropFilesEx.RenderDataOn := rdoEnterAndDropSync;
+  FDragDropFilesEx.TargetPopUpMenu := True;
+  FDragDropFilesEx.SourceEffects := DragSourceEffects;
+  FDragDropFilesEx.TargetEffects := [deCopy, deMove];
 
-    OnDragEnter := DDDragEnter;
-    OnDragLeave := DDDragLeave;
-    OnDragOver := DDDragOver;
-    OnDrop := DDDrop;
-    OnQueryContinueDrag := DDQueryContinueDrag;
-    OnSpecifyDropTarget := DDSpecifyDropTarget;
-    OnMenuPopup := DDMenuPopup;
-    OnMenuDestroy := DDMenuDone;
-    OnDropHandlerSucceeded := DDDropHandlerSucceeded;
-    OnGiveFeedback := DDGiveFeedback;
-    OnProcessDropped := DDProcessDropped;
-    OnDragDetect := DDDragDetect;
-  end;
+  FDragDropFilesEx.OnDragEnter := DDDragEnter;
+  FDragDropFilesEx.OnDragLeave := DDDragLeave;
+  FDragDropFilesEx.OnDragOver := DDDragOver;
+  FDragDropFilesEx.OnDrop := DDDrop;
+  FDragDropFilesEx.OnQueryContinueDrag := DDQueryContinueDrag;
+  FDragDropFilesEx.OnSpecifyDropTarget := DDSpecifyDropTarget;
+  FDragDropFilesEx.OnMenuPopup := DDMenuPopup;
+  FDragDropFilesEx.OnMenuDestroy := DDMenuDone;
+  FDragDropFilesEx.OnDropHandlerSucceeded := DDDropHandlerSucceeded;
+  FDragDropFilesEx.OnGiveFeedback := DDGiveFeedback;
+  FDragDropFilesEx.OnProcessDropped := DDProcessDropped;
+  FDragDropFilesEx.OnDragDetect := DDDragDetect;
 
   FScrollOnDragOver := TListViewScrollOnDragOver.Create(Self, False);
 end;
@@ -981,44 +973,43 @@ begin
   end;
 end;
 
-procedure TCustomDirView.CNNotify(var Message: TWMNotify);
-
-  procedure DrawOverlayImage(DC: HDC; Image: Integer; Item: TListItem);
-  var
-    OverlayImages: TCustomImageList;
-    Rect: TRect;
-    Point: TPoint;
-    Index: Integer;
+procedure TCustomDirView.DrawOverlayImage(DC: HDC; Image: Integer; Item: TListItem);
+var
+  OverlayImages: TCustomImageList;
+  Rect: TRect;
+  Point: TPoint;
+  Index: Integer;
+begin
+  Rect := Item.DisplayRect(drIcon);
+  Point := Rect.TopLeft;
+  if ViewStyle = vsIcon then
   begin
-    Rect := Item.DisplayRect(drIcon);
-    Point := Rect.TopLeft;
-    if ViewStyle = vsIcon then
-    begin
-      OverlayImages := FOverlayLargeImages;
-    end
-      else
-    begin
-      OverlayImages := FOverlaySmallImages;
-    end;
-
-    // center on the rect
-    Inc(Point.X, (Rect.Width - OverlayImages.Width) div 2);
-    Inc(Point.Y, (Rect.Height - OverlayImages.Height) div 2);
-
-    Index := 0;
-    while Image > 1 do
-    begin
-      Inc(Index);
-      Image := Image shr 1;
-    end;
-
-    if (ViewStyle <> vsReport) or
-       (8 + OverlayImages.Width <= Columns[0].Width) then
-    begin
-      ImageList_Draw(OverlayImages.Handle, Index, DC, Point.X, Point.Y, ILD_TRANSPARENT);
-    end;
+    OverlayImages := FOverlayLargeImages;
+  end
+    else
+  begin
+    OverlayImages := FOverlaySmallImages;
   end;
 
+  // center on the rect
+  Inc(Point.X, (Rect.Width - OverlayImages.Width) div 2);
+  Inc(Point.Y, (Rect.Height - OverlayImages.Height) div 2);
+
+  Index := 0;
+  while Image > 1 do
+  begin
+    Inc(Index);
+    Image := Image shr 1;
+  end;
+
+  if (ViewStyle <> vsReport) or
+     (8 + OverlayImages.Width <= Columns[0].Width) then
+  begin
+    ImageList_Draw(OverlayImages.Handle, Index, DC, Point.X, Point.Y, ILD_TRANSPARENT);
+  end;
+end;
+
+procedure TCustomDirView.CNNotify(var Message: TWMNotify);
 var
   FileSize: Int64;
   Item: TListItem;
@@ -1028,22 +1019,25 @@ var
   UpdateStatusBarPending: Boolean;
   Nmcd: PNMCustomDraw;
   IsFile: Boolean;
+  NMListView: PNMListView;
+  DispInfo: PLVDispInfo;
 begin
   UpdateStatusBarPending := False;
   case Message.NMHdr^.code of
     LVN_ITEMCHANGED:
-      with PNMListView(Message.NMHdr)^ do
-        if (uChanged = LVIF_STATE) and Valid and (not FClearingItems) then
+      begin
+        NMListView := PNMListView(Message.NMHdr);
+        if (NMListView^.uChanged = LVIF_STATE) and Valid and (not FClearingItems) then
         begin
-          if ((uOldState and (LVIS_SELECTED or LVIS_FOCUSED)) <> (uNewState and (LVIS_SELECTED or LVIS_FOCUSED))) then
+          if ((NMListView^.uOldState and (LVIS_SELECTED or LVIS_FOCUSED)) <> (NMListView^.uNewState and (LVIS_SELECTED or LVIS_FOCUSED))) then
           begin
-            Item := Items[iItem];
+            Item := Items[NMListView^.iItem];
             UpdateStatusBarPending := True;
-            if (uOldState and LVIS_SELECTED) <> (uNewState and LVIS_SELECTED) then
+            if (NMListView^.uOldState and LVIS_SELECTED) <> (NMListView^.uNewState and LVIS_SELECTED) then
             begin
               FileSize := ItemFileSize(Item);
               IsFile := ItemIsFile(Item) and (not ItemIsDirectory(Item));
-              if (uOldState and LVIS_SELECTED) <> 0 then
+              if (NMListView^.uOldState and LVIS_SELECTED) <> 0 then
               begin
                 Dec(FFilesSelSize, FileSize);
                 if IsFile then
@@ -1056,20 +1050,23 @@ begin
                   Inc(FFilesSelected);
               end;
             end;
-            if (uOldState and LVIS_FOCUSED) <> (uNewState and LVIS_FOCUSED) then
+            if (NMListView^.uOldState and LVIS_FOCUSED) <> (NMListView^.uNewState and LVIS_FOCUSED) then
             begin
               if Assigned(OnChangeFocus) then
                 OnChangeFocus(Self, Item);
             end;
           end;
         end;
+      end;
     LVN_ENDLABELEDIT:
       // enable loading now only when editing was canceled.
       // when it was confirmed, it will be enabled only after actual
       // file renaming is completed. see Edit().
-      with PLVDispInfo(Message.NMHdr)^ do
-        if (item.pszText = nil) or (item.IItem = -1) then
+      begin
+        DispInfo := PLVDispInfo(Message.NMHdr);
+        if (DispInfo^.item.pszText = nil) or (DispInfo^.item.IItem = -1) then
           LoadEnabled := True;
+      end;
     LVN_BEGINDRAG:
       if FDragEnabled and (not Loading) then
       begin
@@ -1089,19 +1086,21 @@ begin
   if Message.NMHdr.code = LVN_GETDISPINFO then
   begin
     if FNotifyEnabled and Valid and (not Loading) then
-      with PLVDispInfo(Pointer(Message.NMHdr))^.Item do
-        try
-          InfoMask := PLVDispInfo(Pointer(Message.NMHdr))^.item.Mask;
+    begin
+      DispInfo := PLVDispInfo(Message.NMHdr);
+      try
+        InfoMask := DispInfo^.item.Mask;
 
-          if (InfoMask and LVIF_PARAM) <> 0 then Item := TListItem(lParam)
-            else
-          if iItem < Items.Count then Item := Items[iItem]
-            else Item := nil;
+        if (InfoMask and LVIF_PARAM) <> 0 then Item := TListItem(DispInfo^.item.lParam)
+          else
+        if DispInfo^.item.iItem < Items.Count then Item := Items[DispInfo^.item.iItem]
+          else Item := nil;
 
-          if Assigned(Item) and Assigned(Item.Data) then
-            GetDisplayInfo(Item, PLVDispInfo(Pointer(Message.NMHdr))^.item);
-        except
-        end;
+        if Assigned(Item) and Assigned(Item.Data) then
+          GetDisplayInfo(Item, DispInfo^.item);
+      except
+      end;
+    end;
   end;
 
   if (Message.NMHdr.code = NM_CUSTOMDRAW) and Valid and (not Loading) then
@@ -1788,15 +1787,12 @@ var
 begin
   if (FUpdatingSelection = 0) and Assigned(OnUpdateStatusBar) then
   begin
-    with StatusFileInfo do
-    begin
-      SelectedSize := FilesSelSize;
-      FilesSize := Self.FilesSize;
-      SelectedCount := SelCount;
-      FilesCount := Self.FilesCount;
-      HiddenCount := Self.HiddenCount;
-      FilteredCount := Self.FilteredCount;
-    end;
+    StatusFileInfo.SelectedSize := FilesSelSize;
+    StatusFileInfo.FilesSize := FilesSize;
+    StatusFileInfo.SelectedCount := SelCount;
+    StatusFileInfo.FilesCount := FilesCount;
+    StatusFileInfo.HiddenCount := HiddenCount;
+    StatusFileInfo.FilteredCount := FilteredCount;
 
     if Force or (not CompareMem(@StatusFileInfo, @FStatusFileInfo, SizeOf(StatusFileInfo))) then
     begin
@@ -2315,21 +2311,21 @@ begin
     ((Focused and (not ItemFocused.Selected)) or (SelCount = 0) or OnlyFocused);
 end;
 
+procedure TCustomDirView.AddFileListItem(FileList: TStrings; Item: TListItem;
+  FullPath: Boolean; ItemObject: Boolean);
+var
+  AObject: TObject;
+begin
+  Assert(Assigned(Item));
+  if ItemObject then AObject := Item
+    else AObject := ItemData(Item);
+
+  if FullPath then FileList.AddObject(ItemFullFileName(Item), AObject)
+    else FileList.AddObject(ItemFileName(Item), AObject);
+end;
+
 function TCustomDirView.CustomCreateFileList(Focused, OnlyFocused: Boolean;
   FullPath: Boolean; FileList: TStrings; ItemObject: Boolean): TStrings;
-
-  procedure AddItem(Item: TListItem);
-  var
-    AObject: TObject;
-  begin
-    Assert(Assigned(Item));
-    if ItemObject then AObject := Item
-      else AObject := ItemData(Item);
-
-    if FullPath then Result.AddObject(ItemFullFileName(Item), AObject)
-      else Result.AddObject(ItemFileName(Item), AObject);
-  end;
-
 var
   Item: TListItem;
 begin
@@ -2339,14 +2335,14 @@ begin
   try
     if OperateOnFocusedFile(Focused, OnlyFocused) then
     begin
-      AddItem(ItemFocused)
+      AddFileListItem(Result, ItemFocused, FullPath, ItemObject)
     end
       else
     begin
       Item := GetNextItem(nil, sdAll, [isSelected]);
       while Assigned(Item) do
       begin
-        AddItem(Item);
+        AddFileListItem(Result, Item, FullPath, ItemObject);
         Item := GetNextItem(Item, sdAll, [isSelected]);
       end;
     end;

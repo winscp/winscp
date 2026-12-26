@@ -271,19 +271,22 @@ begin
 end;
 
 procedure TUpDownEdit.RecreateButton;
+var
+  UpDown: TEmbededUpDown;
 begin
   if (csDestroying in ComponentState) then Exit;
   FUpDown.Free;
   FUpDown := nil;
-  FUpDown := TEmbededUpDown.Create(Self);
-  with TEmbededUpDown(FUpDown) do begin
-    Visible := True;
-    SetBounds(0, 0, DefBtnWidth, Self.Height);
-    if (BiDiMode = bdRightToLeft) then Align := alLeft
-      else Align := alRight;
-    Parent := Self;
-    OnClick := UpDownClick;
-  end;
+  UpDown := TEmbededUpDown.Create(Self);
+  FUpDown := UpDown;
+  UpDown.Visible := True;
+  UpDown.SetBounds(0, 0, DefBtnWidth, Height);
+  // Should better use Self.BiDiMode or read UpDown.BiDiMode only after setting Parent,
+  // as this way, it hardly has a meaningful value
+  if (UpDown.BiDiMode = bdRightToLeft) then UpDown.Align := alLeft
+    else UpDown.Align := alRight;
+  UpDown.Parent := Self;
+  UpDown.OnClick := UpDownClick;
 end;
 
 procedure TUpDownEdit.SetArrowKeys(Value: Boolean);

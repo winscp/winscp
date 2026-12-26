@@ -248,29 +248,26 @@ begin
   OnCompare := DoCompare;
 
   FDragDropFilesEx := TCustomizableDragDropFilesEx.Create(Self);
-  with FDragDropFilesEx do
-  begin
-    AcceptOwnDnd := True;
-    {MP}
-    AutoDetectDnD := False;
-    {/MP}
-    BringToFront := True;
-    CompleteFileList := True;
-    NeedValid := [nvFileName];
-    RenderDataOn := rdoEnterAndDropSync;
-    TargetPopUpMenu := True;
+  FDragDropFilesEx.AcceptOwnDnd := True;
+  {MP}
+  FDragDropFilesEx.AutoDetectDnD := False;
+  {/MP}
+  FDragDropFilesEx.BringToFront := True;
+  FDragDropFilesEx.CompleteFileList := True;
+  FDragDropFilesEx.NeedValid := [nvFileName];
+  FDragDropFilesEx.RenderDataOn := rdoEnterAndDropSync;
+  FDragDropFilesEx.TargetPopUpMenu := True;
 
-    OnDragEnter := DDDragEnter;
-    OnDragLeave := DDDragLeave;
-    OnDragOver := DDDragOver;
-    OnDrop := DDDrop;
-    OnQueryContinueDrag := DDQueryContinueDrag;
-    OnSpecifyDropTarget := DDSpecifyDropTarget;
-    OnDropHandlerSucceeded := DDDropHandlerSucceeded;
-    OnGiveFeedback := DDGiveFeedback;
-    OnProcessDropped := DDProcessDropped;
-    OnDragDetect := DDDragDetect;
-  end;
+  FDragDropFilesEx.OnDragEnter := DDDragEnter;
+  FDragDropFilesEx.OnDragLeave := DDDragLeave;
+  FDragDropFilesEx.OnDragOver := DDDragOver;
+  FDragDropFilesEx.OnDrop := DDDrop;
+  FDragDropFilesEx.OnQueryContinueDrag := DDQueryContinueDrag;
+  FDragDropFilesEx.OnSpecifyDropTarget := DDSpecifyDropTarget;
+  FDragDropFilesEx.OnDropHandlerSucceeded := DDDropHandlerSucceeded;
+  FDragDropFilesEx.OnGiveFeedback := DDGiveFeedback;
+  FDragDropFilesEx.OnProcessDropped := DDProcessDropped;
+  FDragDropFilesEx.OnDragDetect := DDDragDetect;
 
   OnCustomDrawItem := InternalOnDrawItem;
 
@@ -706,11 +703,10 @@ function TCustomDriveView.GetNodeFromHItem(Item: TTVItem): TTreeNode;
 begin
   Result := nil;
   if Items <> nil then
-    with Item do
-      if (state and TVIF_PARAM) <> 0 then
-        Result := Pointer(lParam)
-      else
-        Result := Items.GetNode(hItem);
+    if (Item.state and TVIF_PARAM) <> 0 then
+      Result := Pointer(Item.lParam)
+    else
+      Result := Items.GetNode(Item.hItem);
 end; {GetNodeFromItem}
 
 function TCustomDriveView.IsCustomDrawn(Target: TCustomDrawTarget;
@@ -984,39 +980,39 @@ begin
   Result := Assigned(ParentNode) and ParentNode.AlphaSort(Recurse);
 end; {SortChildren}
 
+function ScanSubTree(var StartNode: TTreeNode; CallBackFunc: TCallBackFunc;
+  Recurse: TRecursiveScan; Data: Pointer): Boolean;
+var
+  Node: TTreeNode;
+  NextNode: TTreeNode;
+  NodeHasChilds: Boolean;
+begin
+  Result := False;
+  if not Assigned(StartNode) then Exit;
+
+  Node := StartNode.GetFirstChild;
+
+  while Assigned(Node) do
+  begin
+    NextNode := StartNode.GetNextChild(Node);
+    NodeHasChilds := Node.HasChildren;
+
+    if not CallBackFunc(Node, Data) then Exit;
+
+    if Assigned(Node) and
+       (Recurse = rsRecursiveExisting) and NodeHasChilds then
+    begin
+      if not ScanSubTree(Node, CallBackFunc, Recurse, Data) then Exit;
+    end;
+
+    Node := NextNode;
+  end;
+  Result := True;
+end; {ScanSubTree}
+
 function TCustomDriveView.IterateSubTree(var StartNode : TTreeNode;
   CallBackFunc: TCallBackFunc; Recurse: TRecursiveScan;
   ScanStartNode: TScanStartNode; Data: Pointer): Boolean;
-
-  function ScanSubTree(var StartNode: TTreeNode): Boolean;
-  var
-    Node: TTreeNode;
-    NextNode: TTreeNode;
-    NodeHasChilds: Boolean;
-  begin
-    Result := False;
-    if not Assigned(StartNode) then Exit;
-
-    Node := StartNode.GetFirstChild;
-
-    while Assigned(Node) do
-    begin
-      NextNode := StartNode.GetNextChild(Node);
-      NodeHasChilds := Node.HasChildren;
-
-      if not CallBackFunc(Node, Data) then Exit;
-
-      if Assigned(Node) and
-         (Recurse = rsRecursiveExisting) and NodeHasChilds then
-      begin
-        if not ScanSubTree(Node) then Exit;
-      end;
-
-      Node := NextNode;
-    end;
-    Result := True;
-  end; {ScanSubTree}
-
 begin {IterateSubTree}
   Result := False;
   if Assigned(CallBackFunc) then
@@ -1027,7 +1023,7 @@ begin {IterateSubTree}
     end;
 
     if (not Assigned(StartNode)) or
-       ScanSubTree(StartNode) then
+       ScanSubTree(StartNode, CallBackFunc, Recurse, Data) then
     begin
       Result := True;
     end;

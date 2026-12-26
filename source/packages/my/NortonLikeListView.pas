@@ -339,6 +339,7 @@ end;
 procedure TCustomNortonLikeListView.WMNotify(var Msg: TWMNotify);
 var
   HDNotify: PHDNotify;
+  CustomDraw: PNMLVCustomDraw;
 begin
   if (FHeaderHandle <> 0) and (Msg.NMHdr^.hWndFrom = FHeaderHandle) then
   begin
@@ -375,20 +376,18 @@ begin
       NM_CUSTOMDRAW:
         if DarkMode and SupportsDarkMode then
         begin
-          with PNMLVCustomDraw(Msg.NMHdr)^ do
+          CustomDraw := PNMLVCustomDraw(Msg.NMHdr);
+          if CustomDraw^.nmcd.dwDrawStage = CDDS_PREPAINT then
           begin
-            if nmcd.dwDrawStage = CDDS_PREPAINT then
-            begin
-              inherited;
-              Msg.Result := Msg.Result or CDRF_NOTIFYITEMDRAW;
-              Exit;
-            end
-              else
-            if nmcd.dwDrawStage = CDDS_ITEMPREPAINT then
-            begin
-              SetTextColor(nmcd.hdc, ColorToRGB(GetDarkModeHeaderTextColor));
-              Msg.Result := CDRF_DODEFAULT;
-            end;
+            inherited;
+            Msg.Result := Msg.Result or CDRF_NOTIFYITEMDRAW;
+            Exit;
+          end
+            else
+          if CustomDraw^.nmcd.dwDrawStage = CDDS_ITEMPREPAINT then
+          begin
+            SetTextColor(CustomDraw^.nmcd.hdc, ColorToRGB(GetDarkModeHeaderTextColor));
+            Msg.Result := CDRF_DODEFAULT;
           end;
         end
     end;
@@ -463,62 +462,60 @@ end;
 procedure TCustomNortonLikeListView.CNNotify(var Message: TWMNotify);
 var
   Item: TListItem;
+  NMListView: PNMListView;
 begin
-  with Message do
-    case NMHdr^.code of
-      LVN_ITEMCHANGING:
-        with PNMListView(NMHdr)^ do
+  case Message.NMHdr^.code of
+    LVN_ITEMCHANGING:
+      begin
+        NMListView := PNMListView(Message.NMHdr);
+        Item := Items[NMListView^.iItem];
+        if Valid and (not FClearingItems) and (Item <> FLastDeletedItem) and
+           ((not CanChange(Item, NMListView^.uChanged)) or
+            (not ExCanChange(Item, NMListView^.uChanged, NMListView^.uNewState, NMListView^.uOldState)))
+            then
         begin
-          Item := Items[iItem];
-          if Valid and (not FClearingItems) and (Item <> FLastDeletedItem) and
-             ((not CanChange(Item, uChanged)) or
-              (not ExCanChange(Item, uChanged, uNewState, uOldState)))
-              then
-          begin
-            Result := 1;
-          end;
+          Message.Result := 1;
         end;
-      LVN_ITEMCHANGED:
+      end;
+    LVN_ITEMCHANGED:
+      begin
+        NMListView := PNMListView(Message.NMHdr);
+        Item := Items[NMListView^.iItem];
+        if Valid and (not FClearingItems) and
+           (NMListView^.uChanged = LVIF_STATE) and (Item <> FLastDeletedItem) then
         begin
-          with PNMListView(NMHdr)^ do
+         // Since Windows 7 we have to force item update when it looses focus,
+         // otherwise some remnants of focus rectangle remain
+         // Not sure about Vista
+          if (NortonLike <> nlOff) and
+             ((NMListView^.uOldState and LVIS_FOCUSED) > (NMListView^.uNewState and LVIS_FOCUSED)) then
           begin
-            Item := Items[iItem];
-            if Valid and (not FClearingItems) and
-               (uChanged = LVIF_STATE) and (Item <> FLastDeletedItem) then
+            Item.Update;
+          end;
+          if (NMListView^.uOldState and LVIS_SELECTED) <> (NMListView^.uNewState and LVIS_SELECTED) then
+          begin
+            if (NMListView^.uOldState and LVIS_SELECTED) <> 0 then
             begin
-             // Since Windows 7 we have to force item update when it looses focus,
-             // otherwise some remnants of focus rectangle remain
-             // Not sure about Vista
-              if (NortonLike <> nlOff) and
-                 ((uOldState and LVIS_FOCUSED) > (uNewState and LVIS_FOCUSED)) then
-              begin
-                Item.Update;
-              end;
-              if (uOldState and LVIS_SELECTED) <> (uNewState and LVIS_SELECTED) then
-              begin
-                if (uOldState and LVIS_SELECTED) <> 0 then
-                begin
-                  ItemUnselected(Item, iItem);
-                end
-                  else
-                begin
-                  ItemSelected(Item, iItem);
-                end;
-              end;
+              ItemUnselected(Item, NMListView^.iItem);
+            end
+              else
+            begin
+              ItemSelected(Item, NMListView^.iItem);
             end;
           end;
-          inherited;
         end;
-      LVN_ENDLABELEDIT:
-        begin
-          FIgnoreSetFocusFrom := ListView_GetEditControl(Handle);
-          inherited;
-        end;
-      else
-        begin
-          inherited;
-        end;
-    end;
+        inherited;
+      end;
+    LVN_ENDLABELEDIT:
+      begin
+        FIgnoreSetFocusFrom := ListView_GetEditControl(Handle);
+        inherited;
+      end;
+    else
+      begin
+        inherited;
+      end;
+  end;
 end;
 
 procedure TCustomNortonLikeListView.SelectCurrentItem(FocusNext: Boolean);
@@ -1070,9 +1067,8 @@ end;
 
 function TCustomNortonLikeListView.GetItemFromHItem(const Item: TLVItem): TListItem;
 begin
-  with Item do
-    if (state and LVIF_PARAM) <> 0 then Result := Pointer(lParam)
-      else Result := Items[iItem];
+  if (Item.state and LVIF_PARAM) <> 0 then Result := Pointer(Item.lParam)
+    else Result := Items[Item.iItem];
 end;
 
 function TCustomNortonLikeListView.GetMarkedCount: Integer;

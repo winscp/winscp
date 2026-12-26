@@ -181,13 +181,13 @@ begin
 end;
 
 procedure TCustomPathLabel.CMHintShow(var Message: TMessage);
+var
+  HintInfo: Controls.PHintInfo;
 begin
-  with TCMHintShow(Message).HintInfo^ do
-  begin
-    HintPos.X := ClientOrigin.X + IndentHorizontal;
-    HintPos.Y := ClientOrigin.Y + IndentVertical;
-    if UseHotTrack then Inc(HintPos.Y, Height);
-  end;
+  HintInfo := TCMHintShow(Message).HintInfo;
+  HintInfo^.HintPos.X := ClientOrigin.X + IndentHorizontal;
+  HintInfo^.HintPos.Y := ClientOrigin.Y + IndentVertical;
+  if UseHotTrack then Inc(HintInfo^.HintPos.Y, Height);
 end; { CMHintShow }
 
 procedure TCustomPathLabel.Click;
@@ -824,33 +824,30 @@ var
   Rect, CalcRect: TRect;
   DrawStyle: Longint;
 begin
-  with Canvas do
+  if not Transparent then
   begin
-    if not Transparent then
-    begin
-      Brush.Color := Self.Color;
-      Brush.Style := bsSolid;
-      FillRect(ClientRect);
-    end;
-    Brush.Style := bsClear;
-    Rect := ClientRect;
-    // DoDrawText takes care of BiDi alignments
-    DrawStyle := DT_EXPANDTABS or WordWraps[WordWrap] or Alignments[Alignment];
-    // MP
-    Rect.Left := Rect.Left + FIndentHorizontal;
-    Rect.Right := Rect.Right - FIndentHorizontal;
-    Rect.Top := Rect.Top + FIndentVertical;
-    Rect.Bottom := Rect.Bottom - FIndentVertical;
-    // Calculate vertical layout
-    if Layout <> tlTop then
-    begin
-      CalcRect := Rect;
-      DoDrawText(CalcRect, DrawStyle or DT_CALCRECT);
-      if Layout = tlBottom then OffsetRect(Rect, 0, Height - CalcRect.Bottom)
-      else OffsetRect(Rect, 0, (Height - CalcRect.Bottom) div 2);
-    end;
-    DoDrawText(Rect, DrawStyle);
+    Canvas.Brush.Color := Color;
+    Canvas.Brush.Style := bsSolid;
+    Canvas.FillRect(ClientRect);
   end;
+  Canvas.Brush.Style := bsClear;
+  Rect := ClientRect;
+  // DoDrawText takes care of BiDi alignments
+  DrawStyle := DT_EXPANDTABS or WordWraps[WordWrap] or Alignments[Alignment];
+  // MP
+  Rect.Left := Rect.Left + FIndentHorizontal;
+  Rect.Right := Rect.Right - FIndentHorizontal;
+  Rect.Top := Rect.Top + FIndentVertical;
+  Rect.Bottom := Rect.Bottom - FIndentVertical;
+  // Calculate vertical layout
+  if Layout <> tlTop then
+  begin
+    CalcRect := Rect;
+    DoDrawText(CalcRect, DrawStyle or DT_CALCRECT);
+    if Layout = tlBottom then OffsetRect(Rect, 0, Height - CalcRect.Bottom)
+    else OffsetRect(Rect, 0, (Height - CalcRect.Bottom) div 2);
+  end;
+  DoDrawText(Rect, DrawStyle);
 end;
 
 procedure TCustomPathLabel.AdjustBounds;

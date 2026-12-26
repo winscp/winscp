@@ -370,19 +370,20 @@ end;
 
 { Utility functions }
 
-function ValidFileName(const FileName: string): Boolean;
-  function HasAny(const Str, Substr: string): Boolean;
-  var
-    I: Integer;
-  begin
-    Result := False;
-    for I := 1 to Length(Substr) do begin
-      if Pos(Substr[I], Str) > 0 then begin
-        Result := True;
-        Break;
-      end;
+function HasAny(const Str, Substr: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to Length(Substr) do begin
+    if Pos(Substr[I], Str) > 0 then begin
+      Result := True;
+      Break;
     end;
   end;
+end;
+
+function ValidFileName(const FileName: string): Boolean;
 begin
   Result := (FileName <> '') and (not HasAny(FileName, '<>"[]|'));
   if Result then Result := Pos('\', ExtractFileName(FileName)) = 0;
@@ -397,26 +398,20 @@ begin
   AutoSize := False;
   FClickKey := scCtrlEnter;
   FBtnControl := TWinControl.Create(Self);
-  with FBtnControl do
-  begin
-    ControlStyle := ControlStyle + [csReplicatable];
-    Width := DefEditBtnWidth;
-    Height := 17;
-    Visible := True;
-    Parent := Self;
-  end;
+  FBtnControl.ControlStyle := FBtnControl.ControlStyle + [csReplicatable];
+  FBtnControl.Width := DefEditBtnWidth;
+  FBtnControl.Height := 17;
+  FBtnControl.Visible := True;
+  FBtnControl.Parent := Self;
 
   FButton := TButton.Create(Self);
-  with FButton do
-  begin
-    SetBounds(0, 0, FBtnControl.Width, FBtnControl.Height);
-    ControlStyle := ControlStyle + [csReplicatable];
-    ParentShowHint := True;
-    Caption := DefButtonCaption;
-    Visible := True;
-    Parent := FBtnControl;
-    OnClick := EditButtonClick;
-  end;
+  FButton.SetBounds(0, 0, FBtnControl.Width, FBtnControl.Height);
+  FButton.ControlStyle := FButton.ControlStyle + [csReplicatable];
+  FButton.ParentShowHint := True;
+  FButton.Caption := DefButtonCaption;
+  FButton.Visible := True;
+  FButton.Parent := FBtnControl;
+  FButton.OnClick := EditButtonClick;
   Height := 21;
 end;
 
@@ -462,14 +457,12 @@ begin
     begin
       FBtnControl.Width := Value;
       FButton.Width := Value;
-      with FButton do
-        ControlStyle := ControlStyle - [csFixedWidth];
+      FButton.ControlStyle := FButton.ControlStyle - [csFixedWidth];
     end
     else if (Value <> ButtonWidth) then
     begin
       FButton.Width := Value;
-      with FButton do
-        ControlStyle := ControlStyle - [csFixedWidth];
+      FButton.ControlStyle := FButton.ControlStyle - [csFixedWidth];
       if HandleAllocated then UpdateBtnBounds;
     end;
   end;
@@ -537,8 +530,7 @@ begin
   end
   else
     BtnRect := Bounds(Width - FButton.Width, 0, FButton.Width, Height);
-  with BtnRect do
-    FBtnControl.SetBounds(Left, Top, Right - Left, Bottom - Top);
+  FBtnControl.SetBounds(BtnRect.Left, BtnRect.Top, BtnRect.Right - BtnRect.Left, BtnRect.Bottom - BtnRect.Top);
   FButton.Height := FBtnControl.Height;
   if HandleAllocated then SetEditRect;
 end;
@@ -817,18 +809,16 @@ begin
 
   try
     if FDialog <> nil then begin
-      with NewDialog do begin
-        DefaultExt := FDialog.DefaultExt;
-        FileEditStyle := FDialog.FileEditStyle;
-        FileName := FDialog.FileName;
-        Filter := FDialog.Filter;
-        FilterIndex := FDialog.FilterIndex;
-        InitialDir := FDialog.InitialDir;
-        HistoryList := FDialog.HistoryList;
-        Files.Assign(FDialog.Files);
-        Options := FDialog.Options;
-        Title := FDialog.Title;
-      end;
+      NewDialog.DefaultExt := FDialog.DefaultExt;
+      NewDialog.FileEditStyle := FDialog.FileEditStyle;
+      NewDialog.FileName := FDialog.FileName;
+      NewDialog.Filter := FDialog.Filter;
+      NewDialog.FilterIndex := FDialog.FilterIndex;
+      NewDialog.InitialDir := FDialog.InitialDir;
+      NewDialog.HistoryList := FDialog.HistoryList;
+      NewDialog.Files.Assign(FDialog.Files);
+      NewDialog.Options := FDialog.Options;
+      NewDialog.Title := FDialog.Title;
       FDialog.Free;
     end
     else begin

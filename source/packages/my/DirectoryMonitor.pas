@@ -125,12 +125,9 @@ begin
     if CompletionKey <> 0 then
     begin
       Synchronize(HandleEvent);
-      with FParent do
-      begin
-        FBytesWritten := 0;
-        ZeroMemory(@FNotificationBuffer, SizeOf(FNotificationBuffer));
-        ReadDirectoryChanges(FDirectoryHandle, @FNotificationBuffer, SizeOf(FNotificationBuffer), FParent.WatchSubtree, WatchFilters, @FBytesWritten, @FOverlapped, nil);
-      end;
+      FParent.FBytesWritten := 0;
+      ZeroMemory(@FParent.FNotificationBuffer, SizeOf(FParent.FNotificationBuffer));
+      ReadDirectoryChanges(FParent.FDirectoryHandle, @FParent.FNotificationBuffer, SizeOf(FParent.FNotificationBuffer), FParent.WatchSubtree, FParent.WatchFilters, @FParent.FBytesWritten, @FParent.FOverlapped, nil);
     end
       else
     begin
