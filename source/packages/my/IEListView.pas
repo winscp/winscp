@@ -82,10 +82,11 @@ type
     procedure CreateWnd; override;
     procedure ColClick(Column: TListColumn); override;
     procedure SetSort(Column: Integer; Ascending: Boolean);
-    procedure WMNotify(var Msg: TWMNotify); message WM_NOTIFY;
-    procedure CMRecreateWnd(var Message: TMessage); message CM_RECREATEWND;
+    procedure WMNotify(var Msg: TWMNotify);
+    procedure CMRecreateWnd(var Message: TMessage);
   public
     constructor Create(AOwner: TComponent); override;
+    procedure Dispatch(var Message); override;
     procedure SetColumnImages; virtual;
 
     procedure SortBy(Column: Integer);
@@ -512,28 +513,38 @@ begin
          begin
            SetColumnImages;
            Invalidate;
-           inherited;
+           inherited Dispatch(Msg);
            if Assigned(FOnHeaderEndTrack) then
              FOnHeaderEndTrack(Self);
            Exit;
          end;
        HDN_DIVIDERDBLCLICKA, HDN_DIVIDERDBLCLICKW:
          begin
-           inherited;
+           inherited Dispatch(Msg);
            if Assigned(FOnHeaderEndTrack) then
              FOnHeaderEndTrack(Self);
            SetColumnImages;
          end;
     end;
 
-  inherited;
+  inherited Dispatch(Msg);
 end; { TCustomIEListView.WMNotify }
 
 // Might not be always called, see comment in TDriveView.DestroyWnd
 procedure TCustomIEListView.CMRecreateWnd(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   if Assigned(OnRecreate) then OnRecreate(Self);
+end;
+
+procedure TCustomIEListView.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_NOTIFY: WMNotify(TWMNotify(Message));
+    CM_RECREATEWND: CMRecreateWnd(TMessage(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 procedure TCustomIEListView.HeaderEndDrag(Sender : TObject);

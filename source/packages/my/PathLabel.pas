@@ -33,9 +33,9 @@ type
     FIsEnabled: Boolean;
     FMask: string;
     FAutoSizeVertical: Boolean;
-    procedure CMHintShow(var Message: TMessage); message CM_HINTSHOW;
-    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
-    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMHintShow(var Message: TMessage);
+    procedure CMMouseEnter(var Message: TMessage);
+    procedure CMMouseLeave(var Message: TMessage);
     function GetColors(Index: Integer): TColor;
     procedure SetColors(Index: Integer; Value: TColor);
     procedure SetIndentHorizontal(AIndent: Integer);
@@ -69,6 +69,7 @@ type
 
   public
     constructor Create(AnOwner: TComponent); override;
+    procedure Dispatch(var Message); override;
     procedure UpdateStatus;
     function UseRightToLeftAlignment: Boolean; override;
 
@@ -991,7 +992,7 @@ end;
 
 procedure TCustomPathLabel.CMMouseEnter(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   FMouseInView := True;
   Invalidate;
 end;
@@ -1000,7 +1001,18 @@ procedure TCustomPathLabel.CMMouseLeave(var Message: TMessage);
 begin
   FMouseInView := False;
   Invalidate;
-  inherited;
+  inherited Dispatch(Message);
+end;
+
+procedure TCustomPathLabel.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    CM_HINTSHOW: CMHintShow(TMessage(Message));
+    CM_MOUSEENTER: CMMouseEnter(TMessage(Message));
+    CM_MOUSELEAVE: CMMouseLeave(TMessage(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 end.

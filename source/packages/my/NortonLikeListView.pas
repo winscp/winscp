@@ -34,24 +34,24 @@ type
     FLastSelectMethod: TSelectMethod;
     FDarkMode: Boolean;
     FAllowingDarkMode: Boolean;
-    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
-    procedure WMRButtonDown(var Message: TWMRButtonDown); message WM_RBUTTONDOWN;
-    procedure WMLButtonUp(var Message: TWMLButtonUp); message WM_LBUTTONUP;
-    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
-    procedure WMSysCommand(var Message: TWMSysCommand); message WM_SYSCOMMAND;
-    procedure WMChar(var Message: TWMChar); message WM_CHAR;
-    procedure WMNotify(var Msg: TWMNotify); message WM_NOTIFY;
-    procedure CNNotify(var Message: TWMNotify); message CN_NOTIFY;
-    procedure LVMEditLabel(var Message: TMessage); message LVM_EDITLABEL;
-    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
-    procedure CMWantSpecialKey(var Message: TCMWantSpecialKey); message CM_WANTSPECIALKEY;
-    procedure WMNCDestroy(var Message: TWMNCDestroy); message WM_NCDESTROY;
+    procedure WMLButtonDown(var Message: TWMLButtonDown);
+    procedure WMRButtonDown(var Message: TWMRButtonDown);
+    procedure WMLButtonUp(var Message: TWMLButtonUp);
+    procedure WMKeyDown(var Message: TWMKeyDown);
+    procedure WMSysCommand(var Message: TWMSysCommand);
+    procedure WMChar(var Message: TWMChar);
+    procedure WMNotify(var Msg: TWMNotify);
+    procedure CNNotify(var Message: TWMNotify);
+    procedure LVMEditLabel(var Message: TMessage);
+    procedure WMSetFocus(var Message: TWMSetFocus);
+    procedure CMWantSpecialKey(var Message: TCMWantSpecialKey);
+    procedure WMNCDestroy(var Message: TWMNCDestroy);
     function GetMarkedCount: Integer;
     function GetMarkedFile: TListItem;
     procedure ItemSelected(Item: TListItem; Index: Integer);
     procedure ItemUnselected(Item: TListItem; Index: Integer);
     procedure SelectAll(Mode: TSelectMode; Exclude: TListItem); reintroduce; overload;
-    procedure WMThemeChanged(var Msg: TMessage); message WM_THEMECHANGED;
+    procedure WMThemeChanged(var Msg: TMessage);
     procedure SetDarkMode(Value: Boolean);
   protected
     { Protected declarations }
@@ -90,6 +90,7 @@ type
     { Public declarations }
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
     function ClosestUnselected(Item: TListItem): TListItem;
     procedure SelectAll(Mode: TSelectMode); reintroduce; overload;
     procedure SelectCurrentItem(FocusNext: Boolean);
@@ -379,7 +380,7 @@ begin
           CustomDraw := PNMLVCustomDraw(Msg.NMHdr);
           if CustomDraw^.nmcd.dwDrawStage = CDDS_PREPAINT then
           begin
-            inherited;
+            inherited Dispatch(Msg);
             Msg.Result := Msg.Result or CDRF_NOTIFYITEMDRAW;
             Exit;
           end
@@ -393,7 +394,7 @@ begin
     end;
   end;
 
-  inherited;
+  inherited Dispatch(Msg);
 end;
 
 function TCustomNortonLikeListView.GetDarkModeHeaderTextColor: TColor;
@@ -412,7 +413,7 @@ begin
     end;
   end;
 
-  inherited;
+  inherited Dispatch(Msg);
 end;
 
 procedure TCustomNortonLikeListView.UpdateDarkMode;
@@ -504,16 +505,16 @@ begin
             end;
           end;
         end;
-        inherited;
+        inherited Dispatch(Message);
       end;
     LVN_ENDLABELEDIT:
       begin
         FIgnoreSetFocusFrom := ListView_GetEditControl(Handle);
-        inherited;
+        inherited Dispatch(Message);
       end;
     else
       begin
-        inherited;
+        inherited Dispatch(Message);
       end;
   end;
 end;
@@ -556,19 +557,19 @@ begin
   if Message.CharCode = VK_ADD then
   begin
     FNextCharToIgnore := Word('+');
-    inherited;
+    inherited Dispatch(Message);
   end
     else
   if Message.CharCode = VK_SUBTRACT then
   begin
     FNextCharToIgnore := Word('-');
-    inherited;
+    inherited Dispatch(Message);
   end
     else
   if Message.CharCode = VK_MULTIPLY then
   begin
     FNextCharToIgnore := Word('*');
-    inherited;
+    inherited Dispatch(Message);
   end
     else
   if (NortonLike <> nlOff) and (Message.CharCode in [VK_LEFT, VK_RIGHT]) and
@@ -595,7 +596,7 @@ begin
     PLastSelectMethod := FLastSelectMethod;
     FLastSelectMethod := smKeyboard;
     try
-      inherited;
+      inherited Dispatch(Message);
     finally
       FLastSelectMethod := PLastSelectMethod;
     end;
@@ -618,14 +619,14 @@ begin
       (NortonLike = nlOn) or
       ((NortonLike = nlKeyboard) and (not FAnyAndAllSelectedImplicitly));
     try
-      inherited;
+      inherited Dispatch(Message);
     finally
       FDontSelectItem := PDontSelectItem;
       FDontUnSelectItem := PDontUnSelectItem;
       FLastSelectMethod := PLastSelectMethod;
     end;
   end
-    else inherited;
+    else inherited Dispatch(Message);
 end;
 
 procedure TCustomNortonLikeListView.WMSysCommand(var Message: TWMSysCommand);
@@ -638,7 +639,7 @@ begin
   begin
     Message.Result := 1;
   end
-    else inherited;
+    else inherited Dispatch(Message);
 end;
 
 procedure TCustomNortonLikeListView.WMChar(var Message: TWMChar);
@@ -665,7 +666,7 @@ begin
           ItemFocused.Selected := not ItemFocused.Selected;
       end;
     end
-      else inherited;
+      else inherited Dispatch(Message);
   end
     else
   begin
@@ -679,7 +680,7 @@ begin
       (NortonLike = nlOn) or
       ((NortonLike = nlKeyboard) and (not FAnyAndAllSelectedImplicitly));
     try
-      inherited;
+      inherited Dispatch(Message);
     finally
       FLastSelectMethod := PLastSelectMethod;
       FDontSelectItem := PDontSelectItem;
@@ -874,7 +875,7 @@ begin
   FLButtonDownShiftState := Shift;
   FLButtonDownPos := Point(Message.XPos, Message.YPos);
   try
-    inherited;
+    inherited Dispatch(Message);
   finally
     FLastSelectMethod := PLastSelectMethod;
     FDontSelectItem := PDontSelectItem;
@@ -905,7 +906,7 @@ begin
   // (is not done automatically when focused item is not selected)
   FSelectingImplicitly := FSelectingImplicitly or SelectingImplicitly;
   try
-    inherited;
+    inherited Dispatch(Message);
   finally
     FLastSelectMethod := PLastSelectMethod;
     FDontSelectItem := PDontSelectItem;
@@ -936,7 +937,7 @@ begin
     // This probably means that we can get rid of the code in ItemSelected.
     FAnyAndAllSelectedImplicitly := True;
   end;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 function TCustomNortonLikeListView.GetMarkedFile: TListItem;
@@ -1103,7 +1104,7 @@ procedure TCustomNortonLikeListView.WMNCDestroy(var Message: TWMNCDestroy);
 begin
   // VCLCOPY
   FHeaderHandle := 0;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TCustomNortonLikeListView.CreateWnd;
@@ -1147,7 +1148,7 @@ begin
   // explicitly requesting editing (e.g. F2),
   // so we do not care anymore when the view was focused
   FFocused := 0;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 function TCustomNortonLikeListView.CanEdit(Item: TListItem): Boolean;
@@ -1168,7 +1169,7 @@ end;
 
 procedure TCustomNortonLikeListView.WMSetFocus(var Message: TWMSetFocus);
 begin
-  inherited;
+  inherited Dispatch(Message);
 
   if Message.FocusedWnd <> FIgnoreSetFocusFrom then
     FFocused := Now;
@@ -1176,10 +1177,31 @@ end;
 
 procedure TCustomNortonLikeListView.CMWantSpecialKey(var Message: TCMWantSpecialKey);
 begin
-  inherited;
+  inherited Dispatch(Message);
 
   if IsEditing and (Message.CharCode = VK_TAB) then
     Message.Result := 1;
+end;
+
+procedure TCustomNortonLikeListView.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_LBUTTONDOWN: WMLButtonDown(TWMLButtonDown(Message));
+    WM_RBUTTONDOWN: WMRButtonDown(TWMRButtonDown(Message));
+    WM_LBUTTONUP: WMLButtonUp(TWMLButtonUp(Message));
+    WM_KEYDOWN: WMKeyDown(TWMKeyDown(Message));
+    WM_SYSCOMMAND: WMSysCommand(TWMSysCommand(Message));
+    WM_CHAR: WMChar(TWMChar(Message));
+    WM_NOTIFY: WMNotify(TWMNotify(Message));
+    CN_NOTIFY: CNNotify(TWMNotify(Message));
+    LVM_EDITLABEL: LVMEditLabel(TMessage(Message));
+    WM_SETFOCUS: WMSetFocus(TWMSetFocus(Message));
+    CM_WANTSPECIALKEY: CMWantSpecialKey(TCMWantSpecialKey(Message));
+    WM_NCDESTROY: WMNCDestroy(TWMNCDestroy(Message));
+    WM_THEMECHANGED: WMThemeChanged(TMessage(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 procedure TCustomNortonLikeListView.MakeTopItem(Item: TListItem);

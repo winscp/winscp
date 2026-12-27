@@ -85,17 +85,17 @@ type
     function DoCompareText(Text1, Text2: string): Integer;
     procedure UpdateItemHeight;
 
-    procedure CNNotify(var Msg: TWMNotify); message CN_NOTIFY;
-    procedure CMColorChanged(var Msg: TMessage); message CM_COLORCHANGED;
-    procedure CMRecreateWnd(var Msg: TMessage); message CM_RECREATEWND;
-    procedure WMLButtonDown(var Msg: TWMLButtonDown); message WM_LBUTTONDOWN;
-    procedure WMLButtonUp(var Msg: TWMLButtonDown); message WM_LBUTTONUP;
-    procedure WMRButtonDown(var Msg: TWMRButtonDown); message WM_RBUTTONDOWN;
-    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
-    procedure WMContextMenu(var Msg: TWMContextMenu); message WM_CONTEXTMENU;
-    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
-    procedure CMDPIChanged(var Message: TMessage); message CM_DPICHANGED;
-    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CNNotify(var Msg: TWMNotify);
+    procedure CMColorChanged(var Msg: TMessage);
+    procedure CMRecreateWnd(var Msg: TMessage);
+    procedure WMLButtonDown(var Msg: TWMLButtonDown);
+    procedure WMLButtonUp(var Msg: TWMLButtonDown);
+    procedure WMRButtonDown(var Msg: TWMRButtonDown);
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk);
+    procedure WMContextMenu(var Msg: TWMContextMenu);
+    procedure WMKeyDown(var Message: TWMKeyDown);
+    procedure CMDPIChanged(var Message: TMessage);
+    procedure CMFontChanged(var Message: TMessage);
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
 
     procedure Delete(Node: TTreeNode); override;
@@ -160,6 +160,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
 
     procedure ValidateDirectory(Node: TTreeNode);
     function SortChildren(ParentNode: TTreeNode; Recurse: Boolean): Boolean;
@@ -309,7 +310,7 @@ end;
 
 procedure TCustomDriveView.CMFontChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   UpdateItemHeight;
 end;
 
@@ -343,7 +344,7 @@ end;
 
 procedure TCustomDriveView.CMDPIChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   NeedImageLists;
 end;
 
@@ -763,13 +764,13 @@ begin
     TVN_BEGINDRAG:  DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
     TVN_BEGINRDRAG: DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
   else
-    inherited;
+    inherited Dispatch(Msg);
   end;
 end; {CNNotify}
 
 procedure TCustomDriveView.CMColorChanged(var Msg: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Msg);
   if Assigned(Images) then
     Images.BkColor := Color;
   ForceColorChange(Self);
@@ -781,7 +782,7 @@ begin
   begin
     FCanChange := False;
     GetCursorPos(FStartPos);
-    inherited;
+    inherited Dispatch(Msg);
   end;
 end; {WMLButtonDown}
 
@@ -791,7 +792,7 @@ begin
   if Assigned(DropTarget) and Assigned(DropTarget.Data) then
     Selected := DropTarget;
   DropTarget := nil;
-  inherited;
+  inherited Dispatch(Msg);
 end; {WMLButtonUp}
 
 procedure TCustomDriveView.WMRButtonDown(var Msg: TWMRButtonDown);
@@ -801,7 +802,7 @@ begin
     GetCursorPos(FStartPos);
     if FDragDropFilesEx.DragDetectStatus <> ddsDrag then
       FContextMenu := True;
-    inherited;
+    inherited Dispatch(Msg);
   end;
 end; {WMRButtonDown}
 
@@ -809,7 +810,7 @@ procedure TCustomDriveView.WMLButtonDblClk(var Message: TWMLButtonDblClk);
 begin
   if not IsBusy then
   begin
-    inherited;
+    inherited Dispatch(Message);
   end;
 end;
 
@@ -829,7 +830,7 @@ begin
       PopupMenu.AutoPopup := False;
     end;
 
-    inherited;
+    inherited Dispatch(Msg);
   finally
     if Assigned(PopupMenu) then
       PopupMenu.AutoPopup := PrevAutoPopup;
@@ -870,7 +871,7 @@ var
   HadHandle: Boolean;
 begin
   HadHandle := HandleAllocated;
-  inherited;
+  inherited Dispatch(Msg);
   // If the control is not showing (e.g. because the machine is locked), the handle is not recreated.
   // If contents is reloaded (LoadPath) without handle allocated, it crashes
   // (as the handle is implicitly created somewhere in the middle of the reload and chaos ensures).
@@ -904,7 +905,26 @@ procedure TCustomDriveView.WMKeyDown(var Message: TWMKeyDown);
 begin
   if not IsBusy then
   begin
-    inherited;
+    inherited Dispatch(Message);
+  end;
+end;
+
+procedure TCustomDriveView.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    CN_NOTIFY: CNNotify(TWMNotify(Message));
+    CM_COLORCHANGED: CMColorChanged(TMessage(Message));
+    CM_RECREATEWND: CMRecreateWnd(TMessage(Message));
+    WM_LBUTTONDOWN: WMLButtonDown(TWMLButtonDown(Message));
+    WM_LBUTTONUP: WMLButtonUp(TWMLButtonDown(Message));
+    WM_RBUTTONDOWN: WMRButtonDown(TWMRButtonDown(Message));
+    WM_LBUTTONDBLCLK: WMLButtonDblClk(TWMLButtonDblClk(Message));
+    WM_CONTEXTMENU: WMContextMenu(TWMContextMenu(Message));
+    WM_KEYDOWN: WMKeyDown(TWMKeyDown(Message));
+    CM_DPICHANGED: CMDPIChanged(TMessage(Message));
+    CM_FONTCHANGED: CMFontChanged(TMessage(Message));
+  else
+    inherited Dispatch(Message);
   end;
 end;
 

@@ -180,21 +180,21 @@ type
     FFallbackThumbnailSize: TSize;
     FRecreatingWnd: Integer;
 
-    procedure CNNotify(var Message: TWMNotify); message CN_NOTIFY;
-    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
-    procedure WMLButtonUp(var Message: TWMLButtonUp); message WM_LBUTTONUP;
-    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
-    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
-    procedure WMRButtonDown(var Message: TWMRButtonDown); message WM_RBUTTONDOWN;
-    procedure WMXButtonUp(var Message: TWMXMouse); message WM_XBUTTONUP;
-    procedure WMAppCommand(var Message: TMessage); message WM_APPCOMMAND;
-    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
-    procedure LVMSetExtendedListViewStyle(var Message: TMessage); message LVM_SETEXTENDEDLISTVIEWSTYLE;
-    procedure CMRecreateWnd(var Message: TMessage); message CM_RECREATEWND;
-    procedure CMDPIChanged(var Message: TMessage); message CM_DPICHANGED;
-    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
-    procedure CNKeyDown(var Message: TWMKeyDown); message CN_KEYDOWN;
-    procedure WMUserInvalidateItem(var Message: TMessage); message WM_USER_INVALIDATEITEM;
+    procedure CNNotify(var Message: TWMNotify);
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk);
+    procedure WMLButtonUp(var Message: TWMLButtonUp);
+    procedure WMContextMenu(var Message: TWMContextMenu);
+    procedure WMLButtonDown(var Message: TWMLButtonDown);
+    procedure WMRButtonDown(var Message: TWMRButtonDown);
+    procedure WMXButtonUp(var Message: TWMXMouse);
+    procedure WMAppCommand(var Message: TMessage);
+    procedure CMColorChanged(var Message: TMessage);
+    procedure LVMSetExtendedListViewStyle(var Message: TMessage);
+    procedure CMRecreateWnd(var Message: TMessage);
+    procedure CMDPIChanged(var Message: TMessage);
+    procedure CMEnabledChanged(var Message: TMessage);
+    procedure CNKeyDown(var Message: TWMKeyDown);
+    procedure WMUserInvalidateItem(var Message: TMessage);
 
     procedure DumbCustomDrawItem(Sender: TCustomListView; Item: TListItem;
       State: TCustomDrawState; var DefaultDraw: Boolean);
@@ -214,7 +214,7 @@ type
     procedure SetMaxHistoryCount(Value: Integer);
     procedure SetPathLabel(Value: TCustomPathLabel);
     procedure SetTargetPopupMenu(Value: Boolean);
-    procedure WMUserRename(var Message: TMessage); message WM_User_Rename;
+    procedure WMUserRename(var Message: TMessage);
     procedure ClearItemsStats;
   protected
     FCaseSensitive: Boolean;
@@ -336,8 +336,8 @@ type
     procedure SetNaturalOrderNumericalSorting(Value: Boolean);
     procedure SetAlwaysSortDirectoriesByName(Value: Boolean);
     procedure DoHistoryGo(Index: Integer);
-    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
-    procedure WMKillFocus(var Message: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMSetFocus(var Message: TWMSetFocus);
+    procedure WMKillFocus(var Message: TWMKillFocus);
     procedure EnsureSelectionRedrawn;
     function HiddenCount: Integer; virtual; abstract;
     function FilteredCount: Integer; virtual; abstract;
@@ -363,6 +363,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
     procedure Reload(CacheIcons: Boolean); virtual;
     function CreateFocusedFileList(FullPath: Boolean; FileList: TStrings = nil): TStrings;
     function CreateFileList(Focused: Boolean; FullPath: Boolean; FileList: TStrings = nil;
@@ -1081,7 +1082,7 @@ begin
       end;
   end;
 
-  inherited;
+  inherited Dispatch(Message);
 
   if Message.NMHdr.code = LVN_GETDISPINFO then
   begin
@@ -1262,7 +1263,7 @@ end;
 
 procedure TCustomDirView.CMDPIChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   NeedImageLists(True);
 end;
 
@@ -1273,7 +1274,7 @@ procedure TCustomDirView.CMEnabledChanged(var Message: TMessage);
 var
   ListViewStyle: DWORD;
 begin
-  inherited;
+  inherited Dispatch(Message);
   // We need this so that we can control background color of disabled file panel for dark theme.
   // See comment in LVMSetExtendedListViewStyle for an explanation.
   ListViewStyle := ListView_GetExtendedListViewStyle(Handle);
@@ -1324,7 +1325,7 @@ begin
   end
     else
   begin
-    inherited;
+    inherited Dispatch(Message);
   end;
 end;
 
@@ -1349,7 +1350,7 @@ begin
       // Prevent nesting
       while FRecreatingWnd > 0 do
       begin
-        inherited;
+        inherited Dispatch(Message);
         Dec(FRecreatingWnd);
       end;
     finally
@@ -1609,7 +1610,7 @@ begin
   // (among other as the mechanism there makes sure it works differently while incrementally searching).
   if Message.CharCode <> VK_BACK then
   begin
-    inherited;
+    inherited Dispatch(Message);
   end;
 end;
 
@@ -1852,7 +1853,7 @@ procedure TCustomDirView.WMLButtonDown(var Message: TWMLButtonDown);
 begin
   GetCursorPos(FStartPos);
   FDragEnabled := EnableDragOnClick;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TCustomDirView.WMRButtonDown(var Message: TWMRButtonDown);
@@ -1861,12 +1862,12 @@ begin
   if FDragDropFilesEx.DragDetectStatus <> ddsDrag then
     FDragEnabled := EnableDragOnClick;
   FContextMenu := True;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TCustomDirView.WMLButtonDblClk(var Message: TWMLButtonDblClk);
 begin
-  inherited;
+  inherited Dispatch(Message);
   if Assigned(ItemFocused) and (not Loading) and
      (GetItemAt(Message.XPos, Message.YPos) = ItemFocused) then
   begin
@@ -1878,7 +1879,7 @@ end;
 procedure TCustomDirView.WMLButtonUp(var Message: TWMLButtonUp);
 begin
   FDragEnabled := False;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TCustomDirView.WMXButtonUp(var Message: TWMXMouse);
@@ -2746,14 +2747,14 @@ begin
       Message.Result := 1;
       BusyOperation(ExecuteHomeDirectory);
     end
-      else inherited;
+      else inherited Dispatch(Message);
   end
-    else inherited;
+    else inherited Dispatch(Message);
 end;
 
 procedure TCustomDirView.CMColorChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   ForceColorChange(Self);
 end;
 
@@ -3366,14 +3367,14 @@ end;
 // while .Enter works only when focus is moved to other control of the same window.
 procedure TCustomDirView.WMSetFocus(var Message: TWMSetFocus);
 begin
-  inherited;
+  inherited Dispatch(Message);
   EnsureSelectionRedrawn;
   UpdatePathLabel;
 end;
 
 procedure TCustomDirView.WMKillFocus(var Message: TWMKillFocus);
 begin
-  inherited;
+  inherited Dispatch(Message);
   EnsureSelectionRedrawn;
   UpdatePathLabel;
 end;
@@ -3500,6 +3501,32 @@ begin
   Index := Integer(Message.WParam);
   if (Index >= 0) and (Index < Items.Count) then
     InvalidateItem(Items[Index]);
+end;
+
+procedure TCustomDirView.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    CN_NOTIFY: CNNotify(TWMNotify(Message));
+    WM_LBUTTONDBLCLK: WMLButtonDblClk(TWMLButtonDblClk(Message));
+    WM_LBUTTONUP: WMLButtonUp(TWMLButtonUp(Message));
+    WM_CONTEXTMENU: WMContextMenu(TWMContextMenu(Message));
+    WM_LBUTTONDOWN: WMLButtonDown(TWMLButtonDown(Message));
+    WM_RBUTTONDOWN: WMRButtonDown(TWMRButtonDown(Message));
+    WM_XBUTTONUP: WMXButtonUp(TWMXMouse(Message));
+    WM_APPCOMMAND: WMAppCommand(TMessage(Message));
+    CM_COLORCHANGED: CMColorChanged(TMessage(Message));
+    LVM_SETEXTENDEDLISTVIEWSTYLE: LVMSetExtendedListViewStyle(TMessage(Message));
+    CM_RECREATEWND: CMRecreateWnd(TMessage(Message));
+    CM_DPICHANGED: CMDPIChanged(TMessage(Message));
+    CM_ENABLEDCHANGED: CMEnabledChanged(TMessage(Message));
+    CN_KEYDOWN: CNKeyDown(TWMKeyDown(Message));
+    WM_USER_INVALIDATEITEM: WMUserInvalidateItem(TMessage(Message));
+    WM_User_Rename: WMUserRename(TMessage(Message));
+    WM_SETFOCUS: WMSetFocus(TWMSetFocus(Message));
+    WM_KILLFOCUS: WMKillFocus(TWMKillFocus(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 initialization

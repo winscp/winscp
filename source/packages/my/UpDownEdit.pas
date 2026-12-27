@@ -56,15 +56,15 @@ type
     procedure SetAlignment(Value: TAlignment);
     procedure SetButtonsVisible(Value: Boolean);
     procedure SetDarkMode(Value: Boolean);
-    procedure WMSize(var Message: TWMSize); message WM_SIZE;
-    procedure CMEnter(var Message: TMessage); message CM_ENTER;
-    procedure CMExit(var Message: TCMExit); message CM_EXIT;
-    procedure WMPaste(var Message: TWMPaste); message WM_PASTE;
-    procedure WMCut(var Message: TWMCut); message WM_CUT;
-    procedure CMCtl3DChanged(var Message: TMessage); message CM_CTL3DCHANGED;
-    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
-    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
-    procedure CMBiDiModeChanged(var Message: TMessage); message CM_BIDIMODECHANGED;
+    procedure WMSize(var Message: TWMSize);
+    procedure CMEnter(var Message: TMessage);
+    procedure CMExit(var Message: TCMExit);
+    procedure WMPaste(var Message: TWMPaste);
+    procedure WMCut(var Message: TWMCut);
+    procedure CMCtl3DChanged(var Message: TMessage);
+    procedure CMEnabledChanged(var Message: TMessage);
+    procedure CMFontChanged(var Message: TMessage);
+    procedure CMBiDiModeChanged(var Message: TMessage);
   protected
     procedure Change; override;
     function IsValidChar(Key: Char): Boolean; virtual;
@@ -78,6 +78,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
     property AsInteger: Longint read GetAsInteger write SetAsInteger default 0;
     property Text;
   published
@@ -163,14 +164,15 @@ type
   private
     FChanging: Boolean;
     procedure ScrollMessage(var Message: TWMVScroll);
-    procedure WMHScroll(var Message: TWMHScroll); message CN_HSCROLL;
-    procedure WMVScroll(var Message: TWMVScroll); message CN_VSCROLL;
-    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure WMHScroll(var Message: TWMHScroll);
+    procedure WMVScroll(var Message: TWMVScroll);
+    procedure WMSize(var Message: TWMSize);
   protected
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
   published
     property OnClick;
   end;
@@ -237,9 +239,20 @@ procedure TEmbededUpDown.WMSize(var Message: TWMSize);
 var
   Def: Integer;
 begin
-  inherited;
+  inherited Dispatch(Message);
   Def := TUpDownEdit(Parent).DefBtnWidth;
   if Width <> Def then Width := Def;
+end;
+
+procedure TEmbededUpDown.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    CN_HSCROLL: WMHScroll(TWMHScroll(Message));
+    CN_VSCROLL: WMVScroll(TWMVScroll(Message));
+    WM_SIZE: WMSize(TWMSize(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 { TUpDownEdit }
@@ -433,7 +446,7 @@ procedure TUpDownEdit.WMSize(var Message: TWMSize);
 var
   MinHeight: Integer;
 begin
-  inherited;
+  inherited Dispatch(Message);
   MinHeight := GetMinHeight;
   { text edit bug: if size to less than minheight, then edit ctrl does
     not display the text }
@@ -516,28 +529,28 @@ end;
 
 procedure TUpDownEdit.CMBiDiModeChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   ResizeButton;
   SetEditRect;
 end;
 
 procedure TUpDownEdit.CMFontChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   ResizeButton;
   SetEditRect;
 end;
 
 procedure TUpDownEdit.CMCtl3DChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   ResizeButton;
   SetEditRect;
 end;
 
 procedure TUpDownEdit.CMEnabledChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   if FUpDown <> nil then
   begin
     FUpDown.Enabled := Enabled;
@@ -548,25 +561,42 @@ end;
 procedure TUpDownEdit.WMPaste(var Message: TWMPaste);
 begin
   if not FEditorEnabled or ReadOnly then Exit;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TUpDownEdit.WMCut(var Message: TWMCut);
 begin
   if not FEditorEnabled or ReadOnly then Exit;
-  inherited;
+  inherited Dispatch(Message);
 end;
 
 procedure TUpDownEdit.CMExit(var Message: TCMExit);
 begin
-  inherited;
+  inherited Dispatch(Message);
   SetValue(Value);
 end;
 
 procedure TUpDownEdit.CMEnter(var Message: TMessage);
 begin
   if AutoSelect and not (csLButtonDown in ControlState) then SelectAll;
-  inherited;
+  inherited Dispatch(Message);
+end;
+
+procedure TUpDownEdit.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_SIZE: WMSize(TWMSize(Message));
+    CM_ENTER: CMEnter(TMessage(Message));
+    CM_EXIT: CMExit(TCMExit(Message));
+    WM_PASTE: WMPaste(TWMPaste(Message));
+    WM_CUT: WMCut(TWMCut(Message));
+    CM_CTL3DCHANGED: CMCtl3DChanged(TMessage(Message));
+    CM_ENABLEDCHANGED: CMEnabledChanged(TMessage(Message));
+    CM_FONTCHANGED: CMFontChanged(TMessage(Message));
+    CM_BIDIMODECHANGED: CMBiDiModeChanged(TMessage(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 function TUpDownEdit.GetValue: Extended;

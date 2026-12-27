@@ -236,8 +236,8 @@ type
     procedure DestroyWnd; override;
     procedure Edit(const Item: TTVItem); override;
 
-    procedure WMUserRename(var Message: TMessage); message WM_USER_RENAME;
-    procedure CMSysColorChange(var Message: TMessage); message CM_SYSCOLORCHANGE;
+    procedure WMUserRename(var Message: TMessage);
+    procedure CMSysColorChange(var Message: TMessage);
 
     function GetCustomDirView: TCustomDirView; override;
     procedure SetCustomDirView(Value: TCustomDirView); override;
@@ -286,6 +286,7 @@ type
 
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
 
     // Menu-handling:
     procedure DisplayContextMenu(Node: TTreeNode; Point: TPoint); override;
@@ -2819,7 +2820,7 @@ procedure TDriveViewInt.CMSysColorChange(var Message: TMessage);
 begin
   if not FValidateFlag then
   begin
-    inherited;
+    inherited Dispatch(Message);
   end
     else
   begin
@@ -2827,6 +2828,16 @@ begin
     // This is not perfect, as the handle can be recreated for other reasons.
     // But system color change is by far the most common case.
     FSysColorChangePending := True;
+  end;
+end;
+
+procedure TDriveViewInt.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_USER_RENAME: WMUserRename(TMessage(Message));
+    CM_SYSCOLORCHANGE: CMSysColorChange(TMessage(Message));
+  else
+    inherited Dispatch(Message);
   end;
 end;
 

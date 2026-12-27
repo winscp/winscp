@@ -213,7 +213,7 @@ type
     procedure IconUpdateEnqueue(ListItem: TListItem); virtual; abstract;
     function IconUpdatePeek: Integer; virtual; abstract;
     procedure IconUpdateDequeue(Index: Integer); virtual; abstract;
-    procedure WMDestroy(var Msg: TWMDestroy); message WM_DESTROY;
+    procedure WMDestroy(var Msg: TWMDestroy);
     procedure Load(DoFocusSomething: Boolean); override;
     procedure DoFetchIcon(
       FilePath: string; IsSpecialExt: Boolean; CanTimeout: Boolean; FileRec: PFileRec; var ImageIndex: Integer; var TypeName: string);
@@ -286,6 +286,7 @@ type
 
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
     procedure ExecuteHomeDirectory; override;
     procedure ReloadDirectory; override;
     procedure ExecuteDrive(Drive: string);
@@ -702,7 +703,16 @@ begin
   Selected := nil;
   ClearItems;
   TerminateThreads;
-  inherited;
+  inherited Dispatch(Msg);
+end;
+
+procedure TDirViewInt.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_DESTROY: WMDestroy(TWMDestroy(Message));
+  else
+    inherited Dispatch(Message);
+  end;
 end;
 
 procedure TDirViewInt.TerminateThreads;

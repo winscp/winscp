@@ -48,11 +48,11 @@ type
     procedure SetButtonHint(const Value: string);
     function GetButtonTabStop: Boolean;
     procedure SetButtonTabStop(Value: Boolean);
-    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
-    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
-    procedure CNCtlColor(var Message: TMessage); message CN_CTLCOLOREDIT;
-    procedure WMSize(var Message: TWMSize); message WM_SIZE;
-    procedure CMCtl3DChanged(var Message: TMessage); message CM_CTL3DCHANGED;
+    procedure CMEnabledChanged(var Message: TMessage);
+    procedure CMFontChanged(var Message: TMessage);
+    procedure CNCtlColor(var Message: TMessage);
+    procedure WMSize(var Message: TWMSize);
+    procedure CMCtl3DChanged(var Message: TMessage);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
     procedure CreateWnd; override;
@@ -70,6 +70,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure Dispatch(var Message); override;
     procedure DoClick;
   end;
 
@@ -147,7 +148,7 @@ type
     FOnAfterDialog: TExecOpenDialogEvent;
     procedure SetDragAccept(Value: Boolean);
     procedure SetAcceptFiles(Value: Boolean);
-    procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
+    procedure WMDropFiles(var Msg: TWMDropFiles);
   protected
     procedure CreateHandle; override;
     procedure DestroyWindowHandle; override;
@@ -156,6 +157,8 @@ type
     procedure ReceptFileDir(const AFileName: string); virtual; abstract;
     procedure ClearFileList; virtual;
     property MaxLength;
+  public
+    procedure Dispatch(var Message); override;
   published
     property AcceptFiles: Boolean read FAcceptFiles write SetAcceptFiles default False;
     property OnBeforeDialog: TExecOpenDialogEvent read FOnBeforeDialog
@@ -537,7 +540,7 @@ end;
 
 procedure TCustomComboEdit.CMCtl3DChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   UpdateBtnBounds;
 end;
 
@@ -545,7 +548,7 @@ procedure TCustomComboEdit.WMSize(var Message: TWMSize);
 var
   MinHeight: Integer;
 begin
-  inherited;
+  inherited Dispatch(Message);
   if not (csLoading in ComponentState) then
   begin
     MinHeight := GetMinHeight;
@@ -589,7 +592,7 @@ end;
 
 procedure TCustomComboEdit.CMFontChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   // Among other, this counters the EM_SETMARGINS call in TCustomEdit.WMSetFont.
   // Equivalent to TCustomButtonedEdit.WndProc.
   if HandleAllocated then UpdateBtnBounds;
@@ -597,7 +600,7 @@ end;
 
 procedure TCustomComboEdit.CMEnabledChanged(var Message: TMessage);
 begin
-  inherited;
+  inherited Dispatch(Message);
   FButton.Enabled := Enabled;
 end;
 
@@ -605,12 +608,25 @@ procedure TCustomComboEdit.CNCtlColor(var Message: TMessage);
 var
   TextColor: Longint;
 begin
-  inherited;
+  inherited Dispatch(Message);
   if NewStyleControls then begin
     TextColor := ColorToRGB(Font.Color);
     if not Enabled and (ColorToRGB(Color) <> ColorToRGB(clGrayText)) then
       TextColor := ColorToRGB(clGrayText);
     SetTextColor(Message.WParam, TextColor);
+  end;
+end;
+
+procedure TCustomComboEdit.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    CM_ENABLEDCHANGED: CMEnabledChanged(TMessage(Message));
+    CM_FONTCHANGED: CMFontChanged(TMessage(Message));
+    CN_CTLCOLOREDIT: CNCtlColor(TMessage(Message));
+    WM_SIZE: WMSize(TWMSize(Message));
+    CM_CTL3DCHANGED: CMCtl3DChanged(TMessage(Message));
+  else
+    inherited Dispatch(Message);
   end;
 end;
 
@@ -690,6 +706,15 @@ begin
     end;
   finally
     DragFinish(Msg.Drop);
+  end;
+end;
+
+procedure TFileDirEdit.Dispatch(var Message);
+begin
+  case TMessage(Message).Msg of
+    WM_DROPFILES: WMDropFiles(TWMDropFiles(Message));
+  else
+    inherited Dispatch(Message);
   end;
 end;
 
