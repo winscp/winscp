@@ -259,7 +259,7 @@ end;
 
 procedure TCustomPathLabel.SetColors(Index: integer; Value: TColor);
 begin
-  Assert(Index in [0..3]);
+  Assert((Index >= 0) and (Index <= 3));
   if FColors[Index] <> Value then
   begin
     FColors[Index] := Value;
@@ -806,7 +806,7 @@ end;
 
 function TCustomPathLabel.GetColors(Index: Integer): TColor;
 begin
-  Assert(Index in [0..5]);
+  Assert((Index >= 0) and (Index <= 5));
   Result := FColors[Index];
 end; { GetColors }
 
@@ -819,8 +819,8 @@ end;
 
 procedure TCustomPathLabel.Paint;
 const
-  Alignments: array[TAlignment] of Word = (DT_LEFT, DT_RIGHT, DT_CENTER);
-  WordWraps: array[Boolean] of Word = (0, DT_WORDBREAK);
+  Alignments: array[0..2] of Word = (DT_LEFT, DT_RIGHT, DT_CENTER);
+  WordWraps: array[0..1] of Word = (0, DT_WORDBREAK);
 var
   Rect, CalcRect: TRect;
   DrawStyle: Longint;
@@ -834,7 +834,7 @@ begin
   Canvas.Brush.Style := bsClear;
   Rect := ClientRect;
   // DoDrawText takes care of BiDi alignments
-  DrawStyle := DT_EXPANDTABS or WordWraps[WordWrap] or Alignments[Alignment];
+  DrawStyle := DT_EXPANDTABS or WordWraps[Ord(WordWrap)] or Alignments[Ord(Alignment)];
   // MP
   Rect.Left := Rect.Left + FIndentHorizontal;
   Rect.Right := Rect.Right - FIndentHorizontal;
@@ -853,7 +853,7 @@ end;
 
 procedure TCustomPathLabel.AdjustBounds;
 const
-  WordWraps: array[Boolean] of Word = (0, DT_WORDBREAK);
+  WordWraps: array[0..1] of Word = (0, DT_WORDBREAK);
 var
   DC: HDC;
   X: Integer;
@@ -871,7 +871,7 @@ begin
     Canvas.Handle := DC;
     S := Caption;
     if S = '' then S := 'SomeTextForSizing';
-    DoDrawTextIntern(Rect, (DT_EXPANDTABS or DT_CALCRECT) or WordWraps[WordWrap], S);
+    DoDrawTextIntern(Rect, (DT_EXPANDTABS or DT_CALCRECT) or WordWraps[Ord(WordWrap)], S);
     Canvas.Handle := 0;
     ReleaseDC(0, DC);
     X := Left;

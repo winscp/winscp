@@ -176,7 +176,7 @@ type
     FStatusFileInfo: TStatusFileInfo;
     FOnBusy: TDirViewBusy;
     FOnChangeFocus: TDirViewChangeFocusEvent;
-    FFallbackThumbnail: array[Boolean] of TBitmap;
+    FFallbackThumbnail: array[0..1] of TBitmap;
     FFallbackThumbnailSize: TSize;
     FRecreatingWnd: Integer;
 
@@ -712,7 +712,7 @@ var
   SL: IShellLink;     // Interface for ShellLink
   PF: IPersistFile;   // Interface for PersistentFile
   SRec: TWIN32FINDDATA; // SearchRec of targetfile
-  TargetDir: array[1..Max_Path] of Char; // Working directory of targetfile
+  TargetDir: array[0..MAX_PATH - 1] of Char; // Working directory of targetfile
   Flags: DWORD;
 begin
   Result := '';
@@ -1084,7 +1084,7 @@ begin
 
   inherited Dispatch(Message);
 
-  if Message.NMHdr.code = LVN_GETDISPINFO then
+  if Message.NMHdr^.code = LVN_GETDISPINFO then
   begin
     if FNotifyEnabled and Valid and (not Loading) then
     begin
@@ -1104,27 +1104,27 @@ begin
     end;
   end;
 
-  if (Message.NMHdr.code = NM_CUSTOMDRAW) and Valid and (not Loading) then
+  if (Message.NMHdr^.code = NM_CUSTOMDRAW) and Valid and (not Loading) then
   begin
-    Nmcd := @PNMLVCustomDraw(Message.NMHdr).nmcd;
+    Nmcd := @PNMLVCustomDraw(Message.NMHdr)^.nmcd;
     try
-      if (Nmcd.dwDrawStage and CDDS_SUBITEM) = 0 then
+      if (Nmcd^.dwDrawStage and CDDS_SUBITEM) = 0 then
       begin
-        if (Nmcd.dwDrawStage and CDDS_ITEMPREPAINT) = CDDS_ITEMPREPAINT then
+        if (Nmcd^.dwDrawStage and CDDS_ITEMPREPAINT) = CDDS_ITEMPREPAINT then
         begin
           Message.Result := Message.Result or CDRF_NOTIFYPOSTPAINT;
         end
           else
-        if ((Nmcd.dwDrawStage and CDDS_ITEMPOSTPAINT) = CDDS_ITEMPOSTPAINT) and
-           (Nmcd.rc.Width > 0) then // We get called many times with empty rect while view is recreating (e.g. when switching to thumnails mode)
+        if ((Nmcd^.dwDrawStage and CDDS_ITEMPOSTPAINT) = CDDS_ITEMPOSTPAINT) and
+           (Nmcd^.rc.Width > 0) then // We get called many times with empty rect while view is recreating (e.g. when switching to thumnails mode)
         begin
-          Item := Items[Nmcd.dwItemSpec];
+          Item := Items[Nmcd^.dwItemSpec];
 
           if IsItemVisible(Item) then // particularly the thumbnail drawing is expensive
           begin
             if FThumbnail then
             begin
-              DrawThumbnail(Item, Nmcd.hdc);
+              DrawThumbnail(Item, Nmcd^.hdc);
             end
               else
             begin
@@ -1134,7 +1134,7 @@ begin
               begin
                 if (OverlayIndex and OverlayIndexes) <> 0 then
                 begin
-                  DrawOverlayImage(Nmcd.hdc, OverlayIndex, Item);
+                  DrawOverlayImage(Nmcd^.hdc, OverlayIndex, Item);
                   Dec(OverlayIndexes, OverlayIndex);
                 end;
                 OverlayIndex := OverlayIndex shl 1;
@@ -1518,8 +1518,8 @@ end;
 
 procedure TCustomDirView.FreeThumbnails;
 begin
-  FreeAndNil(FFallbackThumbnail[True]);
-  FreeAndNil(FFallbackThumbnail[False]);
+  FreeAndNil(FFallbackThumbnail[1]);
+  FreeAndNil(FFallbackThumbnail[0]);
 end;
 
 function TCustomDirView.FallbackThumbnail(Dir: Boolean; Size: TSize): TBitmap;
@@ -1535,7 +1535,7 @@ begin
       FreeThumbnails;
     end;
 
-    if not Assigned(FFallbackThumbnail[Dir]) then
+    if not Assigned(FFallbackThumbnail[Ord(Dir)]) then
     begin
       Index := 1;
       repeat
@@ -1552,7 +1552,7 @@ begin
       until not Existed;
 
       FFallbackThumbnailSize := Size;
-      FFallbackThumbnail[Dir] := GetThumbnail(FallbackPath, Size);
+      FFallbackThumbnail[Ord(Dir)] := GetThumbnail(FallbackPath, Size);
       if Existed then
       begin
         if Dir then
@@ -1562,7 +1562,7 @@ begin
       end;
     end;
 
-    Result := FFallbackThumbnail[Dir];
+    Result := FFallbackThumbnail[Ord(Dir)];
   except
   end;
 end;

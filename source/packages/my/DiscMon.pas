@@ -435,9 +435,9 @@ function TDiscMonitorThread.StartMonitor(const Directory: string; ForceSubTree: 
 // fails. The result is FindF... produces and error message.  This fix (bodge) is
 // needed to produce a 0,1 bool pair, rather that 0,-1 as declared in D3
 {$IFDEF BUGFIX}
-const R : array[False..True] of TWinBOOL = (WinFalse, WinTrue);
+const R : array[0..1] of TWinBOOL = (WinFalse, WinTrue);
 {$ELSE}
-const R : array[False..True] of LongBool = (LongBool(0), LongBool(1));
+const R : array[0..1] of LongBool = (LongBool(0), LongBool(1));
 {$ENDIF}
 var
   Again: Boolean;
@@ -446,9 +446,9 @@ begin
   repeat
     SubTree := FSubTree or ForceSubTree;
     {$IFDEF BUGFIX}
-    Result := FixFindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
+    Result := FixFindFirstChangeNotification(PChar(Directory), R[Ord(SubTree)], FFilters);
     {$ELSE}
-    Result := FindFirstChangeNotification(PChar(Directory), R[SubTree], FFilters);
+    Result := FindFirstChangeNotification(PChar(Directory), R[Ord(SubTree)], FFilters);
     {$ENDIF}
 
     Again := (Result = INVALID_HANDLE_VALUE);
@@ -602,7 +602,7 @@ begin
   begin
     if Cardinal(DirCount) - Start > Offset then C := Offset
       else C := Cardinal(DirCount) - Start;
-    Result := WaitForMultipleObjects(C, @DirHandles[Start], false, 0);
+    Result := WaitForMultipleObjects(C, @DirHandles^[Start], false, 0);
     Directory := Start + Result - WAIT_OBJECT_0;
     // (Result - WAIT_OBJECT_0 >= 0) is always true
     if Result - WAIT_OBJECT_0 < C then
@@ -692,8 +692,8 @@ begin {Execute}
           else
         if HierMode and (Result - WAIT_OBJECT_0 = HierNotifySlot) then
         begin
-          FindNextChangeNotification(Handles[HierNotifySlot]);
-          Result := CheckAllObjects(Count - SysHandles, @Handles[SysHandles], Handles, SysHandles, Count);
+          FindNextChangeNotification(Handles^[HierNotifySlot]);
+          Result := CheckAllObjects(Count - SysHandles, @Handles^[SysHandles], Handles, SysHandles, Count);
           // (Result >= WAIT_OBJECT_0) = always true
           if Result < Cardinal(WAIT_OBJECT_0 + (Count - SysHandles)) then
           begin
@@ -910,7 +910,7 @@ end;
 // an integer value for the thread.
 procedure TDiscMonitor.SetFilters(Value: TMonitorFilters);
 const
-  XlatFileNotify: array [moFilename..moSecurity] of DWORD =
+  XlatFileNotify: array [0..Ord(moSecurity)] of DWORD =
     (FILE_NOTIFY_CHANGE_FILE_NAME,  FILE_NOTIFY_CHANGE_DIR_NAME,
      FILE_NOTIFY_CHANGE_ATTRIBUTES, FILE_NOTIFY_CHANGE_SIZE,
      FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SECURITY);
@@ -926,7 +926,7 @@ begin
       I := 0;
       for L := moFilename to moSecurity do
         if L in Value then
-          I := I or XlatFileNotify [L];
+          I := I or XlatFileNotify[Ord(L)];
       FMonitor.Filters := I;
     end
 end;

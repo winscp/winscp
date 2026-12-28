@@ -347,7 +347,7 @@ end;
 procedure TUpDownEdit.KeyDown(var Key: Word; Shift: TShiftState);
 begin
   inherited KeyDown(Key, Shift);
-  if ArrowKeys and (Key in [VK_UP, VK_DOWN]) then
+  if ArrowKeys and ((Key = VK_UP) or (Key = VK_DOWN)) then
   begin
     if Key = VK_UP then UpClick(Self)
       else
@@ -381,35 +381,27 @@ begin
 end;
 
 function TUpDownEdit.IsValidChar(Key: Char): Boolean;
-var
-  ValidChars: TSysCharSet;
 begin
-  ValidChars := ['+', '-', '0'..'9'];
-  if ValueType = vtFloat then
-  begin
-    if Pos(FormatSettings.DecimalSeparator, Text) = 0 then
-      ValidChars := ValidChars + [FormatSettings.DecimalSeparator];
-    if Pos('E', AnsiUpperCase(Text)) = 0 then
-      ValidChars := ValidChars + ['e', 'E'];
-  end
-    else
-  if ValueType = vtHex then
-  begin
-    ValidChars := ValidChars + ['A'..'F', 'a'..'f'];
-  end;
-  Result := CharInSet(Key, ValidChars) or (Key < #32);
+  Result :=
+    (Key = '+') or (Key = '-') or ((Key >= '0') and (Key <= '9')) or
+    ((ValueType = vtFloat) and
+     (((Key = FormatSettings.DecimalSeparator) and (Pos(FormatSettings.DecimalSeparator, Text) = 0)) or
+      ((UpCase(Key) = 'E') and (Pos('E', AnsiUpperCase(Text)) = 0)))) or
+    ((ValueType = vtHex) and
+     (UpCase(Key) >= 'A') and (UpCase(Key) <= 'F')) or
+    (Key < #32);
   if not FEditorEnabled and Result and ((Key >= #32) or
     (Key = Char(VK_BACK)) or (Key = Char(VK_DELETE))) then Result := False;
 end;
 
 procedure TUpDownEdit.CreateParams(var Params: TCreateParams);
 const
-  Alignments: array[Boolean, TAlignment] of DWORD =
+  Alignments: array[0..1, 0..2] of DWORD =
     ((ES_LEFT, ES_RIGHT, ES_CENTER), (ES_RIGHT, ES_LEFT, ES_CENTER));
 begin
   inherited CreateParams(Params);
   Params.Style := Params.Style or ES_MULTILINE or WS_CLIPCHILDREN or
-    Alignments[UseRightToLeftAlignment, FAlignment];
+    Alignments[Ord(UseRightToLeftAlignment), Ord(FAlignment)];
 end;
 
 procedure TUpDownEdit.CreateWnd;
@@ -661,7 +653,7 @@ begin
   begin
     FValueType := NewType;
     Value := GetValue;
-    if FValueType in [vtInt, vtHex] then
+    if (FValueType = vtInt) or (FValueType = vtHex) then
     begin
       FIncrement := Round(FIncrement);
       if FIncrement = 0 then FIncrement := 1;

@@ -429,7 +429,7 @@ var
   SourcePath: string;
   SourceFile: string;
 begin
-  SourceFile := Item.Name;
+  SourceFile := Item^.Name;
   if IsRootPath(SourceFile) then
   begin
     Drive := DriveInfo.GetDriveKey(SourceFile);
@@ -771,7 +771,9 @@ begin
   end;
 
   // GetLongPath would resolve to it the current working directory
-  if (Length(Value) = 2) and CharInSet(UpperCase(Value)[1], ['A'..'Z']) and (Value[2] = ':') then
+  if (Length(Value) = 2) and
+     (UpCase(Value[1]) >= 'A') and (UpCase(Value[1]) <= 'Z') and
+     (Value[2] = ':') then
   begin
     Value := Value + '\';
   end
@@ -1022,7 +1024,7 @@ begin
            FileRec^.PIDL := FQPIDL;
            FileRec^.TypeName := FileInfo.szTypeName;
            if FileRec^.Typename = EmptyStr then
-             FileRec^.TypeName := Format(STextFileExt, [FileRec.FileExt]);
+             FileRec^.TypeName := Format(STextFileExt, [FileRec^.FileExt]);
            FileRec^.ImageIndex := FileInfo.iIcon;
          end
            else
@@ -1348,9 +1350,9 @@ begin
           begin
             New(PEFile);
             var PItem := PFileRec(Items[Index].Data);
-            PEFile^.iSize := PItem.Size;
-            PEFile^.iAttr := PItem.Attr;
-            PEFile^.iFileTime := PItem.FileTime;
+            PEFile^.iSize := PItem^.Size;
+            PEFile^.iAttr := PItem^.Attr;
+            PEFile^.iFileTime := PItem^.FileTime;
             PEFile^.iIndex := Index;
             EItems.AddObject(PItem^.FileName, Pointer(PEFile));
           end;
@@ -1548,21 +1550,18 @@ end;
 
 function TDirViewInt.GetAttrString(Attr: Integer): string;
 const
-  Attrs: array[1..5] of Integer =
+  Attrs: array[0..4] of Integer =
     (FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_ARCHIVE,
      FILE_ATTRIBUTE_SYSTEM, FILE_ATTRIBUTE_HIDDEN,
      FILE_ATTRIBUTE_READONLY);
-  AttrChars: array[1..5] of Char = ('c', 'a', 's', 'h', 'r');
+  AttrChars: array[0..4] of Char = ('c', 'a', 's', 'h', 'r');
 var
   Index: Integer;
-  LowBound: Integer;
 begin
   Result := '';
   if Attr <> 0 then
   begin
-    LowBound := Low(Attrs);
-
-    for Index := LowBound to High(Attrs) do
+    for Index := 0 to High(Attrs) do
       if (Attr and Attrs[Index] <> 0) then
         Result := Result + AttrChars[Index]
       else
@@ -1781,17 +1780,17 @@ function CompareFileType(I1, I2: TListItem; P1, P2: PFileRec): Integer;
 var
   Key1, Key2: string;
 begin
-  if P1.Empty then TDirViewInt(I1.ListView).GetDisplayData(I1, False);
-  if P2.Empty then TDirViewInt(I2.ListView).GetDisplayData(I2, False);
-  if P1.IsDirectory then
+  if P1^.Empty then TDirViewInt(I1.ListView).GetDisplayData(I1, False);
+  if P2^.Empty then TDirViewInt(I2.ListView).GetDisplayData(I2, False);
+  if P1^.IsDirectory then
   begin
-    Key1 := P1.TypeName + ' ' + P1.DisplayName;
-    Key2 := P2.TypeName + ' ' + P2.DisplayName;
+    Key1 := P1^.TypeName + ' ' + P1^.DisplayName;
+    Key2 := P2^.TypeName + ' ' + P2^.DisplayName;
   end
     else
   begin
-    Key1 := P1.TypeName + ' ' + P1.FileExt + ' ' + P1.DisplayName;
-    Key2 := P2.TypeName + ' ' + P2.FileExt + ' ' + P2.DisplayName;
+    Key1 := P1^.TypeName + ' ' + P1^.FileExt + ' ' + P1^.DisplayName;
+    Key2 := P2^.TypeName + ' ' + P2^.FileExt + ' ' + P2^.DisplayName;
   end;
   Result := CompareLogicalTextPas(Key1, Key2, TDirViewInt(I1.ListView).NaturalOrderNumericalSorting);
 end;
@@ -1800,8 +1799,8 @@ function CompareFileTime(P1, P2: PFileRec): Integer;
 var
   Time1, Time2: Int64;
 begin
-  Time1 := Int64(P1.FileTime.dwHighDateTime) shl 32 + P1.FileTime.dwLowDateTime;
-  Time2 := Int64(P2.FileTime.dwHighDateTime) shl 32 + P2.FileTime.dwLowDateTime;
+  Time1 := Int64(P1^.FileTime.dwHighDateTime) shl 32 + P1^.FileTime.dwLowDateTime;
+  Time2 := Int64(P2^.FileTime.dwHighDateTime) shl 32 + P2^.FileTime.dwLowDateTime;
   if Time1 < Time2 then Result := -1
     else
   if Time1 > Time2 then Result := 1
@@ -1811,9 +1810,9 @@ end;
 function GetItemFileSize(P: PFileRec): Int64; inline;
 begin
   Result := 0;
-  if P.Size >= 0 then Result := P.Size
+  if P^.Size >= 0 then Result := P^.Size
     else
-  if P.CalculatedSize >= 0 then Result := P.CalculatedSize;
+  if P^.CalculatedSize >= 0 then Result := P^.CalculatedSize;
 end;
 
 function CompareFile(I1, I2: TListItem; AOwner: TDirViewInt): Integer; stdcall;
@@ -1831,22 +1830,22 @@ begin
   begin
     P1 := PFileRec(I1.Data);
     P2 := PFileRec(I2.Data);
-    if P1.isParentDir then
+    if P1^.isParentDir then
     begin
       Result := -1;
       ConsiderDirection := False;
     end
       else
-    if P2.isParentDir then
+    if P2^.isParentDir then
     begin
       Result := 1;
       ConsiderDirection := False;
     end
       else
     // Directories should always appear "grouped":
-    if P1.isDirectory <> P2.isDirectory then
+    if P1^.isDirectory <> P2^.isDirectory then
     begin
-      if P1.isDirectory then
+      if P1^.isDirectory then
       begin
         Result := -1;
         ConsiderDirection := False;
@@ -1861,7 +1860,7 @@ begin
     begin
       Result := 0;
 
-      if P1.isDirectory and AOwner.AlwaysSortDirectoriesByName then
+      if P1^.isDirectory and AOwner.AlwaysSortDirectoriesByName then
       begin
         // fallback
       end
@@ -1884,16 +1883,16 @@ begin
             Result := CompareFileTime(P1, P2);
 
           dvAttr:
-            if P1.Attr < P2.Attr then Result := -1
+            if P1^.Attr < P2^.Attr then Result := -1
               else
-            if P1.Attr > P2.Attr then Result := 1
+            if P1^.Attr > P2^.Attr then Result := 1
               else ; // fallback
 
           dvExt:
-            if not P1.isDirectory then
+            if not P1^.isDirectory then
             begin
               Result := CompareLogicalTextPas(
-                P1.FileExt + ' ' + P1.DisplayName, P2.FileExt + ' ' + P2.DisplayName,
+                P1^.FileExt + ' ' + P1^.DisplayName, P2^.FileExt + ' ' + P2^.DisplayName,
                 AOwner.NaturalOrderNumericalSorting);
             end
               else ; //fallback
@@ -1905,7 +1904,7 @@ begin
 
       if Result = 0 then
       begin
-        Result := CompareLogicalTextPas(P1.DisplayName, P2.DisplayName, AOwner.NaturalOrderNumericalSorting)
+        Result := CompareLogicalTextPas(P1^.DisplayName, P2^.DisplayName, AOwner.NaturalOrderNumericalSorting)
       end;
     end;
   end;
@@ -2103,7 +2102,7 @@ begin
                 PidlArray^[0], False, Verb, False);
             finally
               for Index := 0 to Count - 1 do
-                FreePIDL(PIDLArray[Index]);
+                FreePIDL(PIDLArray^[Index]);
             end;
           finally
             FreeMem(PIDLArray, Count);
@@ -2292,14 +2291,14 @@ end;
 
 function TDirViewInt.ItemColor(Item: TListItem): TColor;
 begin
-  if PFileRec(Item.Data).Attr and FILE_ATTRIBUTE_COMPRESSED <> 0 then
+  if PFileRec(Item.Data)^.Attr and FILE_ATTRIBUTE_COMPRESSED <> 0 then
   begin
     if SupportsDarkMode and DarkMode then Result := clSkyBlue
       else Result := clBlue;
   end
     else
   if DimmHiddenFiles and not Item.Selected and
-     (PFileRec(Item.Data).Attr and FILE_ATTRIBUTE_HIDDEN <> 0) then
+     (PFileRec(Item.Data)^.Attr and FILE_ATTRIBUTE_HIDDEN <> 0) then
       Result := clGrayText
     else
   Result := clDefaultItemColor;
@@ -2317,17 +2316,17 @@ begin
     else
   begin
     ItemData := PFileRec(Item.Data);
-    if (not Assigned(ItemData.Thumbnail)) or
-       (ItemData.ThumbnailSize <> Size) then
+    if (not Assigned(ItemData^.Thumbnail)) or
+       (ItemData^.ThumbnailSize <> Size) then
     begin
-      FreeAndNil(ItemData.Thumbnail);
-      ItemData.ThumbnailSize := Size;
+      FreeAndNil(ItemData^.Thumbnail);
+      ItemData^.ThumbnailSize := Size;
       Result := nil;
       IconUpdateEnqueue(Item);
     end
       else
     begin
-      Result := ItemData.Thumbnail;
+      Result := ItemData^.Thumbnail;
     end;
   end;
 end;
@@ -2347,7 +2346,7 @@ end;
 
 function TDirViewInt.ThumbnailNeeded(ItemData: PFileRec): Boolean;
 begin
-  Result := (not Assigned(ItemData.Thumbnail)) and (ItemData.ThumbnailSize <> ThumbnailNotNeeded);
+  Result := (not Assigned(ItemData^.Thumbnail)) and (ItemData^.ThumbnailSize <> ThumbnailNotNeeded);
 end;
 
 procedure TDirViewInt.DoFetchIconUpdate;
@@ -2379,9 +2378,9 @@ begin
       Invisible := not IsItemVisible(Item);
 
       if (Invisible or (not FThumbnail)) and
-         (not Assigned(ItemData.Thumbnail)) then
+         (not Assigned(ItemData^.Thumbnail)) then
       begin
-        ItemData.ThumbnailSize := ThumbnailNotNeeded; // not needed anymore
+        ItemData^.ThumbnailSize := ThumbnailNotNeeded; // not needed anymore
       end;
 
       // Deprioritizing unvisible item taken from priority queue.
@@ -2393,7 +2392,7 @@ begin
       end
         else
       begin
-        if ItemData.IconEmpty or
+        if ItemData^.IconEmpty or
            ThumbnailNeeded(ItemData) then
         begin
           FIconUpdateThread.FCurrentFilePath := ItemFullFileName(Item);
@@ -2739,11 +2738,11 @@ begin
   if Assigned(Item) and Assigned(Item.Data) and not (csRecreating in ControlState) then
   begin
     var PItem := PFileRec(Item.Data);
-    SetLength(PItem.FileName, 0);
-    SetLength(PItem.TypeName, 0);
-    SetLength(PItem.DisplayName, 0);
-    FreePIDL(PItem.PIDL);
-    FreeAndNil(PItem.Thumbnail);
+    SetLength(PItem^.FileName, 0);
+    SetLength(PItem^.TypeName, 0);
+    SetLength(PItem^.DisplayName, 0);
+    FreePIDL(PItem^.PIDL);
+    FreeAndNil(PItem^.Thumbnail);
 
     Dispose(PFileRec(Item.Data));
     Item.Data := nil;
@@ -3053,7 +3052,7 @@ begin
           Screen.Cursor := crHourGlass;
           WatchForChanges := False;
 
-          if Effect in [DROPEFFECT_COPY, DROPEFFECT_MOVE] then
+          if (Effect = DROPEFFECT_COPY) or (Effect = DROPEFFECT_MOVE) then
           begin
             StopWatchThread;
 
@@ -3248,7 +3247,8 @@ end;
 
 function TDirViewInt.SortAscendingByDefault(Index: Integer): Boolean;
 begin
-  Result := not (TDirViewCol(Index) in [dvSize, dvChanged]);
+  var Col := TDirViewCol(Index);
+  Result := (Col <> dvSize) and (Col <> dvChanged);
 end;
 
 procedure TDirViewInt.SetItemImageIndex(Item: TListItem; Index: Integer);

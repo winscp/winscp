@@ -366,7 +366,7 @@ Begin
               ShellDisplayContextMenu(Handle, P, ShellFolder, Index, PIDLArray^[0], False, Verb, PerformPaste);
             Finally
               For i := 0 To Index - 1 Do
-              PIDL_Free(PIDLArray[i]);
+              PIDL_Free(PIDLArray^[i]);
             End;
           End;
         End;

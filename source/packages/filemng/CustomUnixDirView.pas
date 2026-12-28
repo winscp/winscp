@@ -41,7 +41,8 @@ end;
 
 function TCustomUnixDirView.SortAscendingByDefault(Index: Integer): Boolean;
 begin
-  Result := not (TUnixDirViewCol(Index) in [uvSize, uvChanged]);
+  var Col := TUnixDirViewCol(Index);
+  Result := (Col <> uvSize) and (Col <> uvChanged);
 end;
 
 procedure TCustomUnixDirView.SetUnixColProperties(Value: TUnixDirViewColProperties);

@@ -68,7 +68,7 @@ type
   end;
 
   TRealDrive = char;
-  TSpecialFolder = FirstSpecialFolder..LastSpecialFolder;
+  TSpecialFolder = Integer;
   PSpecialFolderRec = ^TSpecialFolderRec;
   TSpecialFolderRec = record
     Valid: Boolean;
@@ -86,7 +86,7 @@ type
     FNoDrives: DWORD;
     FNoViewOnDrive: DWORD;
     FDesktop: IShellFolder;
-    FFolders: array[TSpecialFolder] of TSpecialFolderRec;
+    FFolders: array[0..LastSpecialFolder - FirstSpecialFolder] of TSpecialFolderRec;
     FHonorDrivePolicy: Integer;
     FUseABDrives: Boolean;
     FLoaded: Boolean;
@@ -167,10 +167,6 @@ implementation
 
 uses
   Math, PIDL, OperationWithTimeout, PasTools, CompThread;
-
-type
-  PRGBQuadArray = ^TRGBQuadArray;    // From graphics.pas
-  TRGBQuadArray = array[Byte] of TRGBQuad;  // From graphics.pas
 
 // Globals so that we do not have to fear that thread run after DriveInfo is released
 var
@@ -356,9 +352,9 @@ var
   FolderRec: PSpecialFolderRec;
 begin
   NeedData;
-  Assert((Folder >= Low(FFolders)) and (Folder <= High(FFolders)));
+  Assert((Folder >= FirstSpecialFolder) and (Folder <= LastSpecialFolder));
 
-  FolderRec := @FFolders[Folder];
+  FolderRec := @FFolders[Folder - FirstSpecialFolder];
   if not FolderRec^.Valid then
   begin
     SpecialFolderLocation(Folder, FolderRec^.Location, FolderRec^.PIDL);
@@ -428,7 +424,11 @@ begin
   HiddenByDrivePolicy :=
     ((HonorDrivePolicy and 1) <> 0) and ((DriveBitMask and FNoDrives) <> 0);
   ValidDriveType :=
-    (DriveInfoRec.DriveType in [DRIVE_REMOVABLE, DRIVE_FIXED, DRIVE_CDROM, DRIVE_RAMDISK, DRIVE_REMOTE]) and
+    ((DriveInfoRec.DriveType = DRIVE_REMOVABLE) or
+     (DriveInfoRec.DriveType = DRIVE_FIXED) or
+     (DriveInfoRec.DriveType = DRIVE_CDROM) or
+     (DriveInfoRec.DriveType = DRIVE_RAMDISK) or
+     (DriveInfoRec.DriveType = DRIVE_REMOTE)) and
     (not InaccessibleByDrivePolicy);
   DriveInfoRec.ValidButHiddenByDrivePolicy := ValidDriveType and HiddenByDrivePolicy;
   DriveInfoRec.Valid := ValidDriveType and (not HiddenByDrivePolicy);
@@ -500,7 +500,7 @@ begin
 
   ReadAsynchronous;
 
-  for Folder := Low(FFolders) to High(FFolders) do
+  for Folder := 0 to High(FFolders) do
     FFolders[Folder].Valid := False;
 end;
 
@@ -1112,7 +1112,6 @@ function GetThumbnail(Path: string; Size: TSize): TBitmap;
 var
   ImageFactory: IShellItemImageFactory;
   X, Y: Integer;
-  Row: PRGBQuadArray;
   Pixel: PRGBQuad;
   Alpha: Byte;
   Handle: HBITMAP;
@@ -1130,14 +1129,14 @@ begin
 
         for Y := 0 to Result.Height - 1 do
         begin
-          Row  := Result.ScanLine[Y];
+          Pixel := Result.ScanLine[Y];
           for X := 0 to Result.Width - 1 do
           begin
-            Pixel := @Row[X];
-            Alpha := Pixel.rgbReserved;
-            Pixel.rgbBlue := (Pixel.rgbBlue * Alpha) div 255;
-            Pixel.rgbGreen := (Pixel.rgbGreen * Alpha) div 255;
-            Pixel.rgbRed := (Pixel.rgbRed * Alpha) div 255;
+            Alpha := Pixel^.rgbReserved;
+            Pixel^.rgbBlue := (Pixel^.rgbBlue * Alpha) div 255;
+            Pixel^.rgbGreen := (Pixel^.rgbGreen * Alpha) div 255;
+            Pixel^.rgbRed := (Pixel^.rgbRed * Alpha) div 255;
+            Inc(Pixel);
           end;
         end;
       except

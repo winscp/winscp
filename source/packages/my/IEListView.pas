@@ -492,7 +492,7 @@ end; {ColClick}
 procedure TCustomIEListView.WMNotify(var Msg: TWMNotify);
 begin
   if (FHeaderHandle <> 0) and (Msg.NMHdr^.hWndFrom = FHeaderHandle) then
-    case Msg.NMHdr.code of
+    case Msg.NMHdr^.code of
       HDN_BEGINDRAG:
         begin
           // We probably do not need to eat this message anymore,

@@ -760,7 +760,7 @@ end;
 
 procedure TCustomDriveView.CNNotify(var Msg: TWMNotify);
 begin
-  case Msg.NMHdr.code of
+  case Msg.NMHdr^.code of
     TVN_BEGINDRAG:  DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
     TVN_BEGINRDRAG: DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
   else

@@ -348,9 +348,9 @@ begin
     // Disallow resizing of "invisible" (width=0) columns.
     // (We probably get only Unicode versions of the messages here as
     // controls are created as Unicode by VCL)
-    case HDNotify.Hdr.code of
+    case HDNotify^.Hdr.code of
       HDN_BEGINTRACKA, HDN_TRACKA, HDN_BEGINTRACKW, HDN_TRACKW:
-        if not ColProperties.Visible[HDNotify.Item] then
+        if not ColProperties.Visible[HDNotify^.Item] then
         begin
           Msg.Result := 1;
           Exit;
@@ -365,9 +365,9 @@ begin
       // not sure it's good thing to do, so we swallow width-only messages only.
       // That's why there's "= HDI_WIDTH" not "and HDI_WIDTH <> 0".
       HDN_ITEMCHANGINGA, HDN_ITEMCHANGINGW:
-        if (HDNotify.PItem.Mask = HDI_WIDTH) and
-           (HDNotify.PItem.cxy <> 0) and
-           (not ColProperties.Visible[HDNotify.Item]) then
+        if (HDNotify^.PItem^.Mask = HDI_WIDTH) and
+           (HDNotify^.PItem^.cxy <> 0) and
+           (not ColProperties.Visible[HDNotify^.Item]) then
         begin
           Msg.Result := 1;
           Exit;
@@ -572,7 +572,7 @@ begin
     inherited Dispatch(Message);
   end
     else
-  if (NortonLike <> nlOff) and (Message.CharCode in [VK_LEFT, VK_RIGHT]) and
+  if (NortonLike <> nlOff) and ((Message.CharCode = VK_LEFT) or (Message.CharCode = VK_RIGHT)) and
      (ViewStyle = vsReport) and
      ((GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL) = 0) then
   begin
@@ -602,8 +602,11 @@ begin
     end;
   end
     else
-  if (Message.CharCode in [VK_SPACE, VK_PRIOR, VK_NEXT, VK_END, VK_HOME, VK_LEFT,
-    VK_UP, VK_RIGHT, VK_DOWN, VK_SELECT]) then
+  if ((Message.CharCode = VK_SPACE) or (Message.CharCode = VK_PRIOR) or
+      (Message.CharCode = VK_NEXT) or (Message.CharCode = VK_END) or
+      (Message.CharCode = VK_HOME) or (Message.CharCode = VK_LEFT) or
+      (Message.CharCode = VK_UP) or (Message.CharCode = VK_RIGHT) or
+      (Message.CharCode = VK_DOWN) or (Message.CharCode = VK_SELECT)) then
   begin
     PLastSelectMethod := FLastSelectMethod;
     PDontSelectItem := FDontSelectItem;
@@ -1090,7 +1093,7 @@ end;
 procedure TCustomNortonLikeListView.BeginSelectionUpdate;
 begin
   // Higher value is probably some nesting error
-  Assert(FUpdatingSelection in [0..4]);
+  Assert((FUpdatingSelection >= 0) and (FUpdatingSelection <= 4));
   Inc(FUpdatingSelection);
 end; { BeginUpdatingSelection }
 

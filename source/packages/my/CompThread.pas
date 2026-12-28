@@ -281,7 +281,7 @@ begin
 end;
 
 const
-  Priorities: array [TThreadPriority] of Integer =
+  Priorities: array [0..6] of Integer =
    (THREAD_PRIORITY_IDLE, THREAD_PRIORITY_LOWEST, THREAD_PRIORITY_BELOW_NORMAL,
     THREAD_PRIORITY_NORMAL, THREAD_PRIORITY_ABOVE_NORMAL,
     THREAD_PRIORITY_HIGHEST, THREAD_PRIORITY_TIME_CRITICAL);
@@ -294,12 +294,12 @@ begin
   P := GetThreadPriority(FHandle);
   Result := tpNormal;
   for I := Low(TThreadPriority) to High(TThreadPriority) do
-    if Priorities[I] = P then Result := I;
+    if Priorities[Ord(I)] = P then Result := I;
 end;
 
 procedure TCompThread.SetPriority(Value: TThreadPriority);
 begin
-  SetThreadPriority(FHandle, Priorities[Value]);
+  SetThreadPriority(FHandle, Priorities[Ord(Value)]);
 end;
 
 procedure TCompThread.Synchronize(Method: TThreadMethod);
