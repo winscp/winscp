@@ -889,11 +889,11 @@ bool __fastcall TUnixDirView::GetActive()
 }
 //---------------------------------------------------------------------------
 void __fastcall TUnixDirView::DDDragDetect(int grfKeyState,
-  const TPoint &DetectStart, const TPoint &Point, TDragDetectStatus DragStatus)
+  const TPoint &DetectStart, const TPoint &Point)
 {
-  if ((DragStatus == ddsDrag) && (!Loading) && (MarkedCount > 0))
+  if ((!Loading) && (MarkedCount > 0))
   {
-    TCustomUnixDirView::DDDragDetect(grfKeyState, DetectStart, Point, DragStatus);
+    TCustomUnixDirView::DDDragDetect(grfKeyState, DetectStart, Point);
   }
 }
 //---------------------------------------------------------------------------

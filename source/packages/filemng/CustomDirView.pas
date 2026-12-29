@@ -54,7 +54,7 @@ type
   TDDOnQueryContinueDrag = procedure(Sender: TObject; FEscapePressed: BOOL; grfKeyState: Longint; var Result: HResult) of object;
   TDDOnGiveFeedback = procedure(Sender: TObject; dwEffect: Longint; var Result: HResult) of object;
   TDDOnChooseEffect = procedure(Sender: TObject; grfKeyState: Longint; var dwEffect: Longint) of object;
-  TDDOnDragDetect = procedure(Sender: TObject; grfKeyState: Longint; DetectStart, Point: TPoint; DragStatus: TDragDetectStatus) of object;
+  TDDOnDragDetect = procedure(Sender: TObject; grfKeyState: Longint; DetectStart, Point: TPoint) of object;
   TDDOnCreateDragFileList = procedure(Sender: TObject; FileList: TFileList; var Created: Boolean) of object;
   TDDOnCreateDataObject = procedure(Sender: TObject; var DataObject: TDataObject) of object;
   TDDOnTargetHasDropHandler = procedure(Sender: TObject; Item: TListItem; var Effect: Integer; var DropHandler: Boolean) of object;
@@ -243,7 +243,7 @@ type
     procedure CancelEdit;
     procedure ClearItems; override;
     function GetDirOK: Boolean; virtual; abstract;
-    procedure DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint; DragStatus: TDragDetectStatus); virtual;
+    procedure DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint); virtual;
     procedure DDDragEnter(DataObj: IDataObject; grfKeyState: Longint; Point: TPoint; var dwEffect: longint; var Accept: Boolean);
     procedure DDDragLeave(Dummy: Integer);
     procedure DDDragOver(grfKeyState: Longint; Point: TPoint; var dwEffect: Longint; PreferredEffect: LongInt);
@@ -886,8 +886,6 @@ begin
   FOnGetItemColor := nil;
 
   FDragDropFilesEx := TCustomizableDragDropFilesEx.Create(Self);
-  FDragDropFilesEx.AutoDetectDnD := False;
-  FDragDropFilesEx.DragDetectDelta  := 4;
   FDragDropFilesEx.AcceptOwnDnD := True;
   FDragDropFilesEx.BringToFront := True;
   FDragDropFilesEx.CompleteFileList := True;
@@ -909,7 +907,6 @@ begin
   FDragDropFilesEx.OnDropHandlerSucceeded := DDDropHandlerSucceeded;
   FDragDropFilesEx.OnGiveFeedback := DDGiveFeedback;
   FDragDropFilesEx.OnProcessDropped := DDProcessDropped;
-  FDragDropFilesEx.OnDragDetect := DDDragDetect;
 
   FScrollOnDragOver := TListViewScrollOnDragOver.Create(Self, False);
 end;
@@ -1072,13 +1069,13 @@ begin
       if FDragEnabled and (not Loading) then
       begin
         DDBeforeDrag;
-        DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
+        DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos);
       end;
     LVN_BEGINRDRAG:
       if FDragEnabled and (not Loading) then
       begin
         DDBeforeDrag;
-        DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
+        DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos);
       end;
   end;
 
@@ -1859,7 +1856,7 @@ end;
 procedure TCustomDirView.WMRButtonDown(var Message: TWMRButtonDown);
 begin
   GetCursorPos(FStartPos);
-  if FDragDropFilesEx.DragDetectStatus <> ddsDrag then
+  if not FDragDropFilesEx.Dragging then
     FDragEnabled := EnableDragOnClick;
   FContextMenu := True;
   inherited Dispatch(Message);
@@ -2621,18 +2618,18 @@ begin
 end;
 
 procedure TCustomDirView.DDDragDetect(grfKeyState: Integer; DetectStart,
-  Point: TPoint; DragStatus: TDragDetectStatus);
+  Point: TPoint);
 var
   Item: TListItem;
   FileListCreated: Boolean;
   DataObject: TDataObject;
 begin
   if Assigned(FOnDDDragDetect) then
-    FOnDDDragDetect(Self, grfKeyState, DetectStart, Point, DragStatus);
+    FOnDDDragDetect(Self, grfKeyState, DetectStart, Point);
 
   FLastDDResult := drCancelled;
 
-  if (DragStatus = ddsDrag) and (not Loading) and (MarkedCount > 0) then
+  if (not Loading) and (MarkedCount > 0) then
   begin
     DragDropFilesEx.CompleteFileList := DragCompleteFileList;
     DragDropFilesEx.FileList.Clear;

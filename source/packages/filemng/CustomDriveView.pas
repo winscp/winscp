@@ -122,8 +122,7 @@ type
     procedure DDError(Error: TDDError); virtual;
     procedure DDSpecifyDropTarget(Sender: TObject; DragDropHandler: Boolean;
       Point: TPoint; var PIDL: PItemIDList; var Filename: string);
-    procedure DDDragDetect(KeyState: Longint; DetectStart, Point: TPoint;
-      DragStatus: TDragDetectStatus); virtual;
+    procedure DDDragDetect(KeyState: Longint; DetectStart, Point: TPoint); virtual;
     procedure PerformDragDropFileOperation(Node: TTreeNode; Effect: Integer); virtual; abstract;
 
     procedure DDChooseEffect(KeyState: Integer; var Effect: Integer; PreferredEffect: Integer); virtual;
@@ -250,9 +249,6 @@ begin
 
   FDragDropFilesEx := TCustomizableDragDropFilesEx.Create(Self);
   FDragDropFilesEx.AcceptOwnDnd := True;
-  {MP}
-  FDragDropFilesEx.AutoDetectDnD := False;
-  {/MP}
   FDragDropFilesEx.BringToFront := True;
   FDragDropFilesEx.CompleteFileList := True;
   FDragDropFilesEx.NeedValid := [nvFileName];
@@ -268,7 +264,6 @@ begin
   FDragDropFilesEx.OnDropHandlerSucceeded := DDDropHandlerSucceeded;
   FDragDropFilesEx.OnGiveFeedback := DDGiveFeedback;
   FDragDropFilesEx.OnProcessDropped := DDProcessDropped;
-  FDragDropFilesEx.OnDragDetect := DDDragDetect;
 
   OnCustomDrawItem := InternalOnDrawItem;
 
@@ -611,23 +606,22 @@ begin
     else FileName := EmptyStr;
 end; {DDSpecifyDropTarget}
 
-procedure TCustomDriveView.DDDragDetect(KeyState: Longint; DetectStart, Point: TPoint;
-  DragStatus: TDragDetectStatus);
+procedure TCustomDriveView.DDDragDetect(KeyState: Longint; DetectStart, Point: TPoint);
 var
   P: TPoint;
   NodeRect: TRect;
   FileListCreated: Boolean;
 begin
-  if (DragStatus = ddsDrag) and (not Assigned(FDragNode)) then
+  if not Assigned(FDragNode) then
   begin
     P := ScreenToClient(FStartPos);
     FDragNode := GetNodeAt(P.X, P.Y);
   end;
 
   if Assigned(FOnDDDragDetect) then
-    FOnDDDragDetect(Self, KeyState, DetectStart, Point, DragStatus);
+    FOnDDDragDetect(Self, KeyState, DetectStart, Point);
 
-  if (DragStatus = ddsDrag) and Assigned(FDragNode) then
+  if Assigned(FDragNode) then
   begin
     NodeRect := FDragNode.DisplayRect(True);
     Dec(NodeRect.Left, 16);
@@ -761,8 +755,8 @@ end;
 procedure TCustomDriveView.CNNotify(var Msg: TWMNotify);
 begin
   case Msg.NMHdr^.code of
-    TVN_BEGINDRAG:  DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
-    TVN_BEGINRDRAG: DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos, ddsDrag);
+    TVN_BEGINDRAG:  DDDragDetect(MK_LBUTTON, FStartPos, Mouse.CursorPos);
+    TVN_BEGINRDRAG: DDDragDetect(MK_RBUTTON, FStartPos, Mouse.CursorPos);
   else
     inherited Dispatch(Msg);
   end;
@@ -800,7 +794,7 @@ begin
   if not IsBusy then
   begin
     GetCursorPos(FStartPos);
-    if FDragDropFilesEx.DragDetectStatus <> ddsDrag then
+    if not FDragDropFilesEx.Dragging then
       FContextMenu := True;
     inherited Dispatch(Msg);
   end;

@@ -9106,7 +9106,7 @@ void __fastcall TCustomScpExplorerForm::RemoteFileControlDDDragFileName(
 //---------------------------------------------------------------------------
 void __fastcall TCustomScpExplorerForm::RemoteFileControlDDDragDetect(
   TObject * /*Sender*/, int /*grfKeyState*/, const TPoint & /*DetectStart*/,
-  const TPoint & /*Point*/, TDragDetectStatus /*DragStatus*/)
+  const TPoint & /*Point*/)
 {
   // sometimes we do not get DDEnd so the list is not released
   SAFE_DESTROY(FDDFileList);
@@ -10706,7 +10706,6 @@ void __fastcall TCustomScpExplorerForm::DirViewEditing(
 TDragDropFilesEx * __fastcall TCustomScpExplorerForm::CreateDragDropFilesEx()
 {
   TDragDropFilesEx * Result = new TDragDropFilesEx(this);
-  Result->AutoDetectDnD = false;
   Result->NeedValid = TFileExMustDnDSet() << nvFilename;
   Result->RenderDataOn = rdoEnterAndDropSync;
   Result->TargetEffects = TDropEffectSet() << deCopy << deMove;

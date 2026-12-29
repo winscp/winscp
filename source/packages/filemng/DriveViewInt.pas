@@ -1045,7 +1045,7 @@ begin
     Result := Assigned(Node.Parent) and
       (not TNodeData(Node.Data).IsRecycleBin) and
       (not ReadOnly) and
-      (FDragDropFilesEx.DragDetectStatus <> ddsDrag) and
+      (not FDragDropFilesEx.Dragging) and
       ((TNodeData(Node.Data).Attr and (faReadOnly or faSysFile)) = 0) and
       (UpperCase(Node.Text) = UpperCase(GetDirName(Node)));
   end;

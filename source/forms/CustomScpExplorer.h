@@ -158,8 +158,7 @@ __published:
   void __fastcall RemoteFileControlDDDragFileName(TObject * Sender,
     TRemoteFile * File, UnicodeString & FileName);
   void __fastcall RemoteFileControlDDDragDetect(TObject * Sender,
-    int grfKeyState, const TPoint & DetectStart, const TPoint & Point,
-    TDragDetectStatus DragStatus);
+    int grfKeyState, const TPoint & DetectStart, const TPoint & Point);
   void __fastcall RemoteFileControlDDQueryContinueDrag(TObject *Sender,
           LongBool FEscapePressed, int grfKeyState, HRESULT &Result);
   void __fastcall RemoteDirViewEnter(TObject *Sender);

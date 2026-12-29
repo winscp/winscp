@@ -165,8 +165,7 @@ type
     function GetDirOK: Boolean; override;
     procedure GetDisplayInfo(ListItem: TListItem; var DispInfo: TLVItem); override;
 
-    procedure DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint;
-      DragStatus: TDragDetectStatus); override;
+    procedure DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint); override;
     procedure DDMenuPopup(Sender: TObject; AMenu: HMenu; DataObj: IDataObject;
       AMinCustCmd:integer; grfKeyState: Longint; pt: TPoint); override;
     procedure DDMenuDone(Sender: TObject; AMenu: HMenu); override;
@@ -2972,12 +2971,11 @@ begin
     else inherited;
 end;
 
-procedure TDirViewInt.DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint;
-  DragStatus: TDragDetectStatus);
+procedure TDirViewInt.DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint);
 var
   WasWatchThreadActive: Boolean;
 begin
-  if (DragStatus = ddsDrag) and (MarkedCount > 0) then
+  if MarkedCount > 0 then
   begin
     WasWatchThreadActive := WatchThreadActive;
     inherited;
