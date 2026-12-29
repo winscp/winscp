@@ -196,7 +196,7 @@ procedure TEmbededUpDown.CreateWnd;
 var
   UpDownEdit: TUpDownEdit;
 begin
-  inherited;
+  inherited CreateWnd;
   UpDownEdit := Owner as TUpDownEdit;
   if Assigned(UpDownEdit) then
   begin

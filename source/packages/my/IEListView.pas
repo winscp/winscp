@@ -295,7 +295,7 @@ end;
 
 constructor TIEListViewColProperties.Create(ListView: TCustomListView; ColCount: Integer);
 begin
-  inherited;
+  inherited Create(ListView, ColCount);
 end;
 
 procedure TIEListViewColProperties.SetParamsStr(Value: string);
@@ -351,7 +351,7 @@ end;
 
 constructor TCustomIEListView.Create(AOwner: TComponent);
 begin
-  inherited;
+  inherited Create(AOwner);
 
   ColProperties.OnChange := ColPropertiesChange;
   FShowColumnIcon := True;
@@ -486,7 +486,7 @@ end;
 procedure TCustomIEListView.ColClick(Column: TListColumn);
 begin
   SortBy(Column.Index);
-  inherited;
+  inherited ColClick(Column);
 end; {ColClick}
 
 procedure TCustomIEListView.WMNotify(var Msg: TWMNotify);
@@ -560,7 +560,7 @@ end;
 
 procedure TCustomIEListView.CreateWnd;
 begin
-  inherited;
+  inherited CreateWnd;
 
   FParentForm := GetParentForm(Self);
   SetColumnImages;

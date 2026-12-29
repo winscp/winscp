@@ -222,7 +222,7 @@ end;
 
 constructor TDriveInfoInt.Create;
 begin
-  inherited;
+  inherited Create;
 
   FHonorDrivePolicy := 1;
   FUseABDrives := True;
@@ -235,7 +235,7 @@ destructor TDriveInfoInt.Destroy;
 begin
   Assert(FHandlers.Count = 0);
   FHandlers.Free;
-  inherited;
+  inherited Destroy;
 end; {TDriveInfoInt.Destroy}
 
 procedure TDriveInfoInt.NeedData;

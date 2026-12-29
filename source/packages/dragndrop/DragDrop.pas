@@ -398,7 +398,7 @@ var
 
 constructor TFormatEtcList.Create;
 begin
-  inherited;
+  inherited Create;
   FCount := 0;
   SetLength(FList, 0);
 end;
@@ -406,7 +406,7 @@ end;
 destructor TFormatEtcList.Destroy;
 begin
   if (FCount > 0) and (FList <> nil) then SetLength(FList, 0);
-  inherited;
+  inherited Destroy;
 end;
 
 function TFormatEtcList.Get(Index: Integer): TFormatEtc;
@@ -492,7 +492,7 @@ end;
 destructor TEnumFormatEtc.Destroy;
 begin
   if Assigned(FFormatEtcList) then FFormatEtcList.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 function TEnumFormatEtc.Next(celt: LongInt; out elt; pceltFetched: PLongint): HResult;
@@ -548,7 +548,7 @@ end;
 
 constructor TDataObject.Create;
 begin
-  inherited;
+  inherited Create;
   _AddRef;
   FFormatEtcList := TFormatEtcList.Create;
 end;
@@ -556,7 +556,7 @@ end;
 destructor TDataObject.Destroy;
 begin
   FFormatEtcList.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 function TDataObject.GetData(const formatetcIn: TFormatEtc; out medium: TStgMedium): HResult;
@@ -709,7 +709,7 @@ end;
 
 destructor TDropSource.Destroy;
 begin
-  inherited;
+  inherited Destroy;
 end;
 
 function TDropSource.QueryContinueDrag(fEscapePressed: BOOL; grfKeyState: LongInt): HResult; stdcall;
@@ -1410,7 +1410,7 @@ begin
   FTop.Free;
   FRight.Free;
   FBottom.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TScrollDetectOptions.AssignTo(Dest: TPersistent);
@@ -1486,7 +1486,7 @@ begin
   FDropTarget := nil;
   FDragDropControl := nil;
   FScrollDetectOptions.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TDragDrop.WndMethod(var Msg: TMessage); // message-hook to receive DDM_ProcessDropped

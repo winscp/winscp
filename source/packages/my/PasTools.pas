@@ -784,7 +784,7 @@ procedure TTreeViewScrollOnDragOver.StartDrag;
 var
   KeyBoardState : TKeyBoardState;
 begin
-  inherited;
+  inherited StartDrag;
 
   FLastDragNode := nil;
 

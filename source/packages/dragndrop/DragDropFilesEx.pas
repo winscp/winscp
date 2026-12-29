@@ -858,7 +858,7 @@ begin
   FCMList.Free;
   FFileList.Free;
   FShellExtension.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TDragDropFilesEx.DataObjectRelease(Sender: TObject);

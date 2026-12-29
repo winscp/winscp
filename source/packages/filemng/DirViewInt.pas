@@ -596,7 +596,7 @@ end; // TIconUpdateThread.Create
 destructor TIconUpdateThread.Destroy;
 begin
   FreeAndNil(FSyncThumbnail);
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TIconUpdateThread.Execute;
@@ -1165,7 +1165,7 @@ begin
     FChangeTimer.Enabled  := False;
     FChangeTimer.Interval := 0;
 
-    inherited;
+    inherited Load(DoFocusSomething);
   finally
     if DirOK and not AbortLoading then
     begin
@@ -1544,7 +1544,7 @@ end;
 procedure TDirViewInt.ReLoad(CacheIcons: Boolean);
 begin
   if not FLoadEnabled then FDirty := True
-    else inherited;
+    else inherited ReLoad(CacheIcons);
 end;
 
 function TDirViewInt.GetAttrString(Attr: Integer): string;
@@ -2919,7 +2919,7 @@ begin
     TDriveViewInt(FDriveView).SuspendChangeTimer;
   end;
 
-  inherited;
+  inherited DDMenuPopup(Sender, AMenu, DataObj, AMinCustCmd, grfKeyState, pt);
 end;
 
 procedure TDirViewInt.DDMenuDone(Sender: TObject; AMenu: HMenu);
@@ -2935,7 +2935,7 @@ begin
     TDriveViewInt(FDriveView).ResumeChangeTimer;
   end;
 
-  inherited;
+  inherited DDMenuDone(Sender, AMenu);
 end;
 
 procedure TDirViewInt.DDDropHandlerSucceeded(Sender: TObject; grfKeyState: Longint;
@@ -2948,7 +2948,7 @@ begin
     FChangeTimer.Enabled  := True;
   end;
 
-  inherited;
+  inherited DDDropHandlerSucceeded(Sender, grfKeyState, Point, dwEffect);
 end;
 
 procedure TDirViewInt.AddToDragFileList(FileList: TFileList; Item: TListItem);
@@ -2968,7 +2968,7 @@ begin
             ExtractFileExt(PFileRec(Item.Data)^.FileName));
     end;
   end
-    else inherited;
+    else inherited AddToDragFileList(FileList, Item);
 end;
 
 procedure TDirViewInt.DDDragDetect(grfKeyState: Longint; DetectStart, Point: TPoint);
@@ -2978,7 +2978,7 @@ begin
   if MarkedCount > 0 then
   begin
     WasWatchThreadActive := WatchThreadActive;
-    inherited;
+    inherited DDDragDetect(grfKeyState, DetectStart, Point);
 
     if (LastDDResult = drMove) and (not WasWatchThreadActive) then
       StartFileDeleteThread;
@@ -3015,7 +3015,7 @@ begin
     end;
   end;
 
-  inherited;
+  inherited DDChooseEffect(grfKeyState, dwEffect, PreferredEffect);
 end;
 
 procedure TDirViewInt.PerformDragDropFileOperation(TargetPath: string; Effect: Integer);

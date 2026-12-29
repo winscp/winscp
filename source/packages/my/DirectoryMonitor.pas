@@ -140,7 +140,7 @@ end;
 
 constructor TDirectoryMonitor.Create(AOwner: TComponent);
 begin
-  inherited;
+  inherited Create(AOwner);
   FCompletionPort := 0;
   FDirectoryHandle := 0;
   FPOverlapped := @FOverlapped;
@@ -151,7 +151,7 @@ end;
 destructor TDirectoryMonitor.Destroy;
 begin
   if FActive then Stop;
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TDirectoryMonitor.SetActive(AActive: Boolean);

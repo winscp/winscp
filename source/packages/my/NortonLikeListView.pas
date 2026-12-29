@@ -152,7 +152,7 @@ end;
 destructor TCustomNortonLikeListView.Destroy;
 begin
   FColProperties.Free;
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TCustomNortonLikeListView.ItemSelected(Item: TListItem; Index: Integer);
@@ -243,7 +243,7 @@ begin
     end;
   end;
   FLastDeletedItem := Item;
-  inherited;
+  inherited Delete(Item);
   FLastDeletedItem := nil;
 end;
 
@@ -333,7 +333,7 @@ begin
   end
     else
   begin
-    Result := inherited;
+    Result := inherited GetPopupMenu;
   end;
 end;
 
@@ -1060,7 +1060,7 @@ end;
 
 procedure TCustomNortonLikeListView.InsertItem(Item: TListItem);
 begin
-  inherited;
+  inherited InsertItem(Item);
 
   if (not FInsertingNewUnselectedItem) and // Optimization to avoid expensive Item.Selected
      Item.Selected then
@@ -1114,7 +1114,7 @@ procedure TCustomNortonLikeListView.CreateWnd;
 begin
   try
     Assert(ColProperties <> nil);
-    inherited;
+    inherited CreateWnd;
     // VCL gets the handle from WM_CREATE
     FHeaderHandle := ListView_GetHeader(Handle);
 
@@ -1140,7 +1140,7 @@ procedure TCustomNortonLikeListView.DestroyWnd;
 begin
   ColProperties.ListViewWndDestroying;
   try
-    inherited;
+    inherited DestroyWnd;
   finally
     ColProperties.ListViewWndDestroyed;
   end;
@@ -1245,7 +1245,7 @@ begin
     // but for now, we actually prefer larger impact to test this change better.
     HandleNeeded;
   end;
-  inherited;
+  inherited ChangeScale(M, D, isDpiChange);
   ColProperties.ChangeScale(M, D);
 end;
 

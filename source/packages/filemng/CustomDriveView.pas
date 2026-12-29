@@ -232,7 +232,7 @@ uses
 
 constructor TCustomDriveView.Create(AOwner: TComponent);
 begin
-  inherited;
+  inherited Create(AOwner);
 
   DragMode := dmAutomatic;
   FDragFileList := TStringList.Create;
@@ -345,7 +345,7 @@ end;
 
 procedure TCustomDriveView.ChangeScale(M, D: Integer; isDpiChange: Boolean);
 begin
-  inherited;
+  inherited ChangeScale(M, D, isDpiChange);
   // WORKAROUND
   // The Indent seems to be scaled by Windows.
   // The TCustomTreeView.ChangeScale redundantly scales it again when Images.IsScaled
@@ -359,7 +359,7 @@ end;
 
 procedure TCustomDriveView.CreateWnd;
 begin
-  inherited;
+  inherited CreateWnd;
 
   if DarkMode then AllowDarkModeForWindow(Self, DarkMode);
 
@@ -372,7 +372,7 @@ end;
 
 procedure TCustomDriveView.Notification(AComponent: TComponent; Operation: TOperation);
 begin
-  inherited;
+  inherited Notification(AComponent, Operation);
 
   if Operation = opRemove then
   begin
@@ -892,7 +892,7 @@ begin
     Update;
   end;
 
-  inherited;
+  inherited Delete(Node);
 end; {OnDelete}
 
 procedure TCustomDriveView.WMKeyDown(var Message: TWMKeyDown);
@@ -930,7 +930,7 @@ begin
     DisplayPropertiesMenu(Selected);
     Key := 0;
   end;
-  inherited;
+  inherited KeyDown(Key, Shift);
 end; {KeyDown}
 
 procedure TCustomDriveView.KeyPress(var Key : Char);
@@ -957,14 +957,14 @@ begin
     end
   end;
 
-  inherited;
+  inherited KeyPress(Key);
 end; {KeyPress}
 
 procedure TCustomDriveView.KeyUp(var Key: Word; Shift: TShiftState);
 var
   Point: TPoint;
 begin
-  inherited;
+  inherited KeyUp(Key, Shift);
 
   if (Key = VK_APPS) and Assigned(Selected) then
   begin

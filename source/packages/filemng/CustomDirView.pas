@@ -647,14 +647,14 @@ type
 
 constructor TDirViewState.Create;
 begin
-  inherited;
+  inherited Create;
 end;
 
 destructor TDirViewState.Destroy;
 begin
   HistoryPaths.Free;
 
-  inherited;
+  inherited Destroy;
 end;
 
 function IsExecutable(FileName: string): Boolean;
@@ -828,7 +828,7 @@ constructor TCustomDirView.Create(AOwner: TComponent);
 begin
   InitFileControls;
 
-  inherited;
+  inherited Create(AOwner);
 
   FWatchForChanges := False;
   ClearItemsStats;
@@ -923,7 +923,7 @@ begin
   CancelEdit;
   if Assigned(DropTarget) then DropTarget := nil;
   try
-    inherited;
+    inherited ClearItems;
   finally
     ClearItemsStats;
     DoUpdateStatusBar;
@@ -1297,7 +1297,7 @@ end;
 
 procedure TCustomDirView.CreateWnd;
 begin
-  inherited;
+  inherited CreateWnd;
 
   if Assigned(PopupMenu) then
     PopupMenu.Autopopup := False;
@@ -1331,7 +1331,7 @@ begin
   // to force drag&drop re-registration when recreating handle
   // (occurs when changing ViewStyle)
   FDragDropFilesEx.DragDropControl := nil;
-  inherited;
+  inherited DestroyWnd;
 end;
 
 // Might not be always called, see comment in TDriveView.DestroyWnd
@@ -1427,7 +1427,7 @@ begin
   FreeImageLists;
   FreeThumbnails;
 
-  inherited;
+  inherited Destroy;
 end;
 
 procedure TCustomDirView.SelectFiles(Filter: TFileFilter; Select: Boolean);
@@ -1633,7 +1633,7 @@ begin
     if ((Key = VK_BACK) or ((Key = VK_PRIOR) and (ssCtrl in Shift))) and
        (not IsRoot) then
     begin
-      inherited;
+      inherited KeyDown(Key, Shift);
       // If not handled in TCustomScpExplorerForm::DirViewKeyDown
       if Key <> 0 then
       begin
@@ -1671,12 +1671,12 @@ begin
     end
       else
     begin
-      inherited;
+      inherited KeyDown(Key, Shift);
     end;
   end
     else
   begin
-    inherited;
+    inherited KeyDown(Key, Shift);
   end;
 end;
 
@@ -1687,7 +1687,7 @@ begin
     Beep;
     Key := #0;
   end;
-  inherited;
+  inherited KeyPress(Key);
 end;
 
 procedure TCustomDirView.DisplayContextMenuInSitu;
@@ -2129,7 +2129,7 @@ begin
   if (Value <> ViewStyle) and (not FLoading) then
   begin
     FNotifyEnabled := False;
-    inherited;
+    inherited SetViewStyle(Value);
     FNotifyEnabled := True;
     ViewStyleChanged;
   end;
@@ -2140,7 +2140,7 @@ var
   ScrollToFocused: Boolean;
 begin
   ScrollToFocused := Assigned(ItemFocused);
-  inherited;
+  inherited ColClick(Column);
   if ScrollToFocused and Assigned(ItemFocused) then
     ItemFocused.MakeVisible(False);
 end;
@@ -2550,7 +2550,7 @@ end; {Edit}
 
 procedure TCustomDirView.EndSelectionUpdate;
 begin
-  inherited;
+  inherited EndSelectionUpdate;
   if FUpdatingSelection = 0 then
     DoUpdateStatusBar;
 end; { EndUpdatingSelection }
@@ -2704,7 +2704,7 @@ end;
 
 procedure TCustomDirView.Notification(AComponent: TComponent; Operation: TOperation);
 begin
-  inherited;
+  inherited Notification(AComponent, Operation);
   if Operation = opRemove then
   begin
     if AComponent = PathLabel then FPathLabel := nil;
@@ -3046,7 +3046,7 @@ begin
     if ForceMakeVisible then FPendingFocusSomething := 1
       else FPendingFocusSomething := 0
   end
-    else inherited;
+    else inherited FocusSomething(ForceMakeVisible);
 end;
 
 procedure TCustomDirView.SaveSelection;

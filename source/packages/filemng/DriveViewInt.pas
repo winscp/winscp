@@ -433,7 +433,7 @@ const
 
 constructor TNodeData.Create;
 begin
-  inherited;
+  inherited Create;
 
   FAttr := 0;
   FScanned := False;
@@ -449,7 +449,7 @@ destructor TNodeData.Destroy;
 begin
   Assert(not Assigned(FSchedule));
   SetLength(FDirName, 0);
-  inherited;
+  inherited Destroy;
 end;
 
 // TSubDirReaderThread
@@ -484,7 +484,7 @@ end;
 
 destructor TSubDirReaderThread.Destroy;
 begin
-  inherited;
+  inherited Destroy;
 
   DeallocateHWnd(FWindowHandle);
 
@@ -642,7 +642,7 @@ end;
 
 procedure TSubDirReaderThread.Terminate;
 begin
-  inherited;
+  inherited Terminate;
   TriggerEvent;
 end;
 
@@ -799,7 +799,7 @@ end;
 
 constructor TDriveViewInt.Create(AOwner: TComponent);
 begin
-  inherited;
+  inherited Create(AOwner);
 
   FCreating := True;
 
@@ -886,7 +886,7 @@ end;
 
 procedure TDriveViewInt.CreateWnd;
 begin
-  inherited;
+  inherited CreateWnd;
 
   FDragDropFilesEx.SourceEffects := [deCopy, deMove, deLink];
   FDragDropFilesEx.TargetEffects := [deCopy, deMove, deLink];
@@ -961,7 +961,7 @@ begin
       end;
     end;
   end;
-  inherited;
+  inherited DestroyWnd;
 end;
 
 function TDriveViewInt.NodeColor(Node: TTreeNode): TColor;
@@ -1090,7 +1090,7 @@ begin
         TNodeData(Node.Data).DirName := Item.pszText;
         SortChildren(Node.Parent, False);
 
-        inherited;
+        inherited Edit(Item);
       end
         else
       begin
@@ -1174,12 +1174,12 @@ procedure TDriveViewInt.GetImageIndex(Node: TTreeNode);
 begin
   if TNodeData(Node.Data).IconEmpty then
     SetImageIndex(Node);
-  inherited;
+  inherited GetImageIndex(Node);
 end;
 
 procedure TDriveViewInt.Loaded;
 begin
-  inherited;
+  inherited Loaded;
   // Create the drive nodes:
   RefreshRootNodes(True);
   // Set the initial directory:
@@ -1207,7 +1207,7 @@ begin
     NodeData := TNodeData(Node.Data);
   Node.Data := nil;
 
-  inherited;
+  inherited Delete(Node);
 
   if Assigned(NodeData) and not (csRecreating in ControlState) then
   begin
@@ -1226,7 +1226,7 @@ end; // OnDelete
 
 procedure TDriveViewInt.KeyPress(var Key: Char);
 begin
-  inherited;
+  inherited KeyPress(Key);
 
   if Assigned(Selected) then
   begin
@@ -1365,7 +1365,7 @@ begin
     end;
   end;
 
-  inherited;
+  inherited Change(Node);
 end;
 
 procedure TDriveViewInt.SetImageIndex(Node: TTreeNode);
@@ -2455,7 +2455,7 @@ begin
   Value := IncludeTrailingBackslash(Value);
   FDirectory := Value;
 
-  inherited;
+  inherited SetDirectory(Value);
 
   if Assigned(Selected) and (not Assigned(Selected.Parent)) then
   begin
@@ -2603,7 +2603,7 @@ begin
     end;
   end;
 
-  inherited;
+  inherited DDChooseEffect(KeyState, Effect, PreferredEffect);
 end;
 
 function TDriveViewInt.DragCompleteFileList: Boolean;

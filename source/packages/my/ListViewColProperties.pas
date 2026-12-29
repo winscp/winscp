@@ -139,7 +139,7 @@ end;
 
 destructor TCustomListViewColProperties.Destroy;
 begin
-  inherited;
+  inherited Destroy;
   FProperties.Free;
 end;
 

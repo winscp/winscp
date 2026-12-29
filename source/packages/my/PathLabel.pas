@@ -233,7 +233,7 @@ begin
 
     if Assigned(FocusControl) then FocusControl.SetFocus;
 
-    inherited;
+    inherited Click;
   end;
 end; { Click }
 
@@ -940,7 +940,7 @@ var
 begin
   NeedUpdate :=
     (Operation = opRemove) and (AComponent = FocusControl);
-  inherited;
+  inherited Notification(AComponent, Operation);
   if NeedUpdate then UpdateStatus;
 end; { Notification }
 
@@ -951,7 +951,7 @@ end;
 
 procedure TCustomPathLabel.MouseMove(Shift: TShiftState; X: Integer; Y: Integer);
 begin
-  inherited;
+  inherited MouseMove(Shift, X, Y);
   if FMouseInView and UseHotTrack and (FDisplayHotTrack <> HotTrackPath) then
   begin
     Invalidate;
@@ -974,7 +974,7 @@ procedure TCustomPathLabel.DblClick;
 begin
   if FIsEnabled then
   begin
-    inherited;
+    inherited DblClick;
   end;
 end;
 
@@ -982,7 +982,7 @@ procedure TCustomPathLabel.DoContextPopup(MousePos: TPoint; var Handled: Boolean
 begin
   if FIsEnabled then
   begin
-    inherited;
+    inherited DoContextPopup(MousePos, Handled);
   end
     else
   begin
