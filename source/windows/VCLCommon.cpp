@@ -611,7 +611,34 @@ void __fastcall RealignControl(TControl * Control)
   PublicControl->RequestAlign();
 }
 //---------------------------------------------------------------------------
-static Forms::TMonitor * LastMonitor = NULL;
+static HMONITOR LastMonitorHandle = NULL;
+//---------------------------------------------------------------------------
+static Forms::TMonitor * __fastcall GetLastMonitorObject()
+{
+  Forms::TMonitor * Result = nullptr;
+  if (LastMonitorHandle != NULL)
+  {
+    MONITORINFO Info;
+    Info.cbSize = sizeof(Info);
+    if (GetMonitorInfo(LastMonitorHandle, &Info))
+    {
+      for (int Index = 0; Index < Screen->MonitorCount; Index++)
+      {
+        Forms::TMonitor * Monitor = Screen->Monitors[Index];
+        if (Monitor->Handle == LastMonitorHandle)
+        {
+          Result = Monitor;
+          break;
+        }
+      }
+    }
+    if (Result == nullptr)
+    {
+      LastMonitorHandle = NULL;
+    }
+  }
+  return Result;
+}
 //---------------------------------------------------------------------------
 class TRescaleComponent : public TComponent
 {
@@ -758,7 +785,8 @@ static void __fastcall FormShowingChanged(TForm * Form, TWndMethod WndProc, TMes
       }
       SendMessage(Form->Handle, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(Application->Icon->Handle));
 
-      if ((LastMonitor != NULL) && (LastMonitor != Form->Monitor))
+      Forms::TMonitor * LastMonitor = GetLastMonitorObject();
+      if ((LastMonitor != nullptr) && (LastMonitor != Form->Monitor))
       {
         // would actually always be poScreenCenter, see _SafeFormCreate
         if ((Form->Position == poMainFormCenter) ||
@@ -784,7 +812,7 @@ static void __fastcall FormShowingChanged(TForm * Form, TWndMethod WndProc, TMes
     {
       // when closing main form, remember its monitor,
       // so that the next form is shown on the same one
-      LastMonitor = Form->Monitor;
+      LastMonitorHandle = (Form->Monitor != nullptr) ? Form->Monitor->Handle : NULL;
 
       if (MainLikeForm == Form)
       {
@@ -2648,32 +2676,36 @@ bool __fastcall HasLabelHintPopup(TControl * Control, const UnicodeString & Hint
 //---------------------------------------------------------------------------
 Forms::TMonitor *  __fastcall FormMonitor(TCustomForm * Form)
 {
-  Forms::TMonitor * Result;
+  Forms::TMonitor * Result = nullptr;
   TForm * MainForm = GetMainForm();
   if ((MainForm != nullptr) && (MainForm != Form) && !IsMainFormHidden())
   {
     Result = MainForm->Monitor;
   }
-  else if (LastMonitor != NULL)
-  {
-    Result = LastMonitor;
-  }
   else
   {
-    int i = 0;
-    while ((i < Screen->MonitorCount) && !Screen->Monitors[i]->Primary)
+    Result = GetLastMonitorObject();
+    if (Result != nullptr)
     {
-      i++;
     }
-    DebugAssert(Screen->Monitors[i]->Primary);
-    Result = Screen->Monitors[i];
+    else
+    {
+      int i = 0;
+      while ((i < Screen->MonitorCount) && !Screen->Monitors[i]->Primary)
+      {
+        i++;
+      }
+      DebugAssert(Screen->Monitors[i]->Primary);
+      Result = Screen->Monitors[i];
+    }
   }
   return Result;
 }
 //---------------------------------------------------------------------------
 int __fastcall GetLastMonitor()
 {
-  if (LastMonitor != NULL)
+  Forms::TMonitor * LastMonitor = GetLastMonitorObject();
+  if (LastMonitor != nullptr)
   {
     return LastMonitor->MonitorNum;
   }
@@ -2687,11 +2719,11 @@ void __fastcall SetLastMonitor(int MonitorNum)
 {
   if ((MonitorNum >= 0) && (MonitorNum < Screen->MonitorCount))
   {
-    LastMonitor = Screen->Monitors[MonitorNum];
+    LastMonitorHandle = Screen->Monitors[MonitorNum]->Handle;
   }
   else
   {
-    LastMonitor = NULL;
+    LastMonitorHandle = NULL;
   }
 }
 //---------------------------------------------------------------------------
@@ -3189,3 +3221,4 @@ void DeleteChildren(TWinControl * Control)
     delete Control->Controls[0];
   }
 }
+//---------------------------------------------------------------------------
